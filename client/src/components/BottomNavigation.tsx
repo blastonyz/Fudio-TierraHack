@@ -23,7 +23,7 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
     {
       id: "shopping-list",
       label: "Lista",
-      icon: "fas fa-shopping-list",
+      icon: "fas fa-shopping-cart",
       path: "/shopping-list",
     },
     {
