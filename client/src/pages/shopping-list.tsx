@@ -139,101 +139,142 @@ export default function ShoppingList() {
 
   return (
     <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+      {/* Modern Header */}
+      <header className="sticky top-0 z-50 glass-card px-4 py-2 animate-fade-in">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-foreground">Lista de compras</h1>
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
+              <i className="fas fa-shopping-cart text-white text-sm"></i>
+            </div>
+            <h1 className="text-lg font-bold text-foreground">Lista de compras</h1>
+          </div>
           <button 
-            className="p-2 hover:bg-muted rounded-lg transition-colors"
+            className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105"
             onClick={() => setShowGenerateModal(true)}
             data-testid="button-add-shopping-list"
           >
-            <i className="fas fa-plus text-muted-foreground"></i>
+            <i className="fas fa-plus text-muted-foreground text-sm"></i>
           </button>
         </div>
       </header>
 
-      <main className="px-4 py-6">
+      <main className="px-3 py-4 pb-20">
         {!user?.isPremium && !shoppingList ? (
           /* Premium Feature Placeholder */
-          <div className="text-center py-12">
-            <div className="w-20 h-20 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-6">
-              <i className="fas fa-shopping-list text-white text-2xl"></i>
+          <div className="text-center py-8">
+            <div className="w-16 h-16 food-gradient rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg animate-bounce-soft">
+              <i className="fas fa-shopping-list text-white text-xl"></i>
             </div>
             
-            <h2 className="text-2xl font-bold text-foreground mb-4">Lista de compras automática</h2>
+            <h2 className="text-xl font-bold text-foreground mb-3">Lista de compras automática</h2>
             
-            <p className="text-muted-foreground mb-8 max-w-sm mx-auto">
+            <p className="text-sm text-muted-foreground mb-6 max-w-xs mx-auto leading-relaxed">
               Genera listas de compras basadas en tus recetas guardadas y menús semanales con IA.
             </p>
 
-            <div className="space-y-4">
-              <div className="bg-muted/50 rounded-xl p-4 border border-border">
+            <div className="space-y-3">
+              <div className="glass-card rounded-xl p-3 border border-primary/20 animate-slide-up" style={{animationDelay: '0.1s'}}>
                 <div className="flex items-center space-x-3">
-                  <i className="fas fa-magic text-primary"></i>
-                  <span className="text-sm text-muted-foreground">Generación automática de listas</span>
+                  <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+                    <i className="fas fa-magic text-primary text-sm"></i>
+                  </div>
+                  <span className="text-sm text-foreground font-medium">Generación automática de listas</span>
                 </div>
               </div>
 
-              <div className="bg-muted/50 rounded-xl p-4 border border-border">
+              <div className="glass-card rounded-xl p-3 border border-accent/20 animate-slide-up" style={{animationDelay: '0.2s'}}>
                 <div className="flex items-center space-x-3">
-                  <i className="fas fa-check-circle text-accent"></i>
-                  <span className="text-sm text-muted-foreground">Organización por categorías</span>
+                  <div className="w-8 h-8 bg-accent/10 rounded-lg flex items-center justify-center">
+                    <i className="fas fa-check-circle text-accent text-sm"></i>
+                  </div>
+                  <span className="text-sm text-foreground font-medium">Organización por categorías</span>
                 </div>
               </div>
 
-              <div className="bg-muted/50 rounded-xl p-4 border border-border">
+              <div className="glass-card rounded-xl p-3 border border-secondary/20 animate-slide-up" style={{animationDelay: '0.3s'}}>
                 <div className="flex items-center space-x-3">
-                  <i className="fas fa-share text-secondary"></i>
-                  <span className="text-sm text-muted-foreground">Compartir con la familia</span>
+                  <div className="w-8 h-8 bg-secondary/10 rounded-lg flex items-center justify-center">
+                    <i className="fas fa-share text-secondary text-sm"></i>
+                  </div>
+                  <span className="text-sm text-foreground font-medium">Compartir con la familia</span>
                 </div>
               </div>
 
               <Button 
-                className="w-full bg-primary text-primary-foreground mt-8"
+                className="w-full food-gradient text-white rounded-xl hover:scale-105 transition-all duration-300 shadow-md mt-6 animate-slide-up"
+                style={{animationDelay: '0.4s'}}
                 data-testid="button-upgrade-for-shopping-list"
               >
+                <i className="fas fa-crown mr-2"></i>
                 Obtener Premium (Próximamente)
               </Button>
             </div>
           </div>
           ) : shoppingList ? (
             /* Show Generated Shopping List */
-            <div className="space-y-6">
-              <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-xl p-4 border border-border">
+            <div className="space-y-4">
+              <div className="glass-card rounded-xl p-3 border border-primary/20 animate-fade-in">
                 <div className="flex items-center justify-between mb-2">
-                  <h3 className="font-semibold text-foreground">Lista de compras</h3>
-                  <span className="text-xs text-muted-foreground">
-                    {shoppingList.totalItems} ingredientes
+                  <div className="flex items-center space-x-2">
+                    <div className="w-6 h-6 food-gradient rounded-lg flex items-center justify-center">
+                      <i className="fas fa-list text-white text-xs"></i>
+                    </div>
+                    <h3 className="font-semibold text-sm text-foreground">Tu lista de compras</h3>
+                  </div>
+                  <span className="text-xs bg-primary/10 text-primary px-2 py-1 rounded-lg font-medium">
+                    {shoppingList.totalItems} items
                   </span>
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  Costo estimado: {shoppingList.estimatedCost}
-                </p>
+                <div className="flex items-center justify-between">
+                  <p className="text-sm text-muted-foreground">
+                    Costo estimado: <span className="font-semibold text-foreground">{shoppingList.estimatedCost}</span>
+                  </p>
+                  <div className="flex items-center space-x-1">
+                    <i className="fas fa-clock text-muted-foreground text-xs"></i>
+                    <span className="text-xs text-muted-foreground">Actualizada</span>
+                  </div>
+                </div>
               </div>
 
-              {groupedIngredients && Object.entries(groupedIngredients).map(([category, ingredients]) => (
-                <div key={category} className="space-y-2">
-                  <h4 className="font-medium text-foreground text-sm uppercase tracking-wide">
-                    {category}
-                  </h4>
+              {groupedIngredients && Object.entries(groupedIngredients).map(([category, ingredients], categoryIndex) => (
+                <div key={category} className="space-y-2 animate-slide-up" style={{animationDelay: `${categoryIndex * 0.1}s`}}>
+                  <div className="flex items-center space-x-2 mb-2">
+                    <div className="w-5 h-5 bg-muted/50 rounded-lg flex items-center justify-center">
+                      <i className="fas fa-tag text-muted-foreground text-xs"></i>
+                    </div>
+                    <h4 className="font-semibold text-foreground text-sm uppercase tracking-wide">
+                      {category}
+                    </h4>
+                  </div>
                   <div className="space-y-2">
                     {ingredients.map((ingredient, idx) => {
                       const globalIndex = shoppingList.ingredients.findIndex(
                         item => item.name === ingredient.name && item.category === ingredient.category
                       );
                       return (
-                        <div key={`${ingredient.name}-${idx}`} className="flex items-center space-x-3 p-3 bg-background border border-border rounded-lg">
-                          <Checkbox
-                            checked={ingredient.checked}
-                            onCheckedChange={() => toggleIngredientCheck(globalIndex)}
-                            data-testid={`checkbox-ingredient-${globalIndex}`}
-                          />
-                          <div className="flex-1">
-                            <span className={`${ingredient.checked ? 'line-through text-muted-foreground' : 'text-foreground'}`}>
-                              {ingredient.name}
-                            </span>
-                            <p className="text-xs text-muted-foreground">{ingredient.quantity}</p>
+                        <div key={`${ingredient.name}-${idx}`} className="glass-card rounded-xl p-3 border border-border/50 hover:border-primary/30 transition-all duration-300">
+                          <div className="flex items-center space-x-3">
+                            <Checkbox
+                              checked={ingredient.checked}
+                              onCheckedChange={() => toggleIngredientCheck(globalIndex)}
+                              data-testid={`checkbox-ingredient-${globalIndex}`}
+                              className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                            />
+                            <div className="flex-1">
+                              <span className={`text-sm transition-all duration-300 ${
+                                ingredient.checked 
+                                  ? 'line-through text-muted-foreground' 
+                                  : 'text-foreground font-medium'
+                              }`}>
+                                {ingredient.name}
+                              </span>
+                              <p className="text-xs text-muted-foreground mt-0.5">{ingredient.quantity}</p>
+                            </div>
+                            {ingredient.checked && (
+                              <div className="w-6 h-6 bg-primary/10 rounded-lg flex items-center justify-center">
+                                <i className="fas fa-check text-primary text-xs"></i>
+                              </div>
+                            )}
                           </div>
                         </div>
                       );
@@ -242,34 +283,37 @@ export default function ShoppingList() {
                 </div>
               ))}
 
-              <Button
-                onClick={() => setShoppingList(null)}
-                variant="outline"
-                className="w-full"
-                data-testid="button-clear-shopping-list"
-              >
-                Nueva lista
-              </Button>
+              <div className="space-y-3 pt-4">
+                <Button
+                  onClick={() => setShoppingList(null)}
+                  variant="outline"
+                  className="w-full rounded-xl hover:scale-105 transition-all duration-300 border-2"
+                  data-testid="button-clear-shopping-list"
+                >
+                  <i className="fas fa-refresh mr-2"></i>
+                  Nueva lista
+                </Button>
+              </div>
             </div>
           ) : (
             /* Premium User - Empty State */
-            <div className="text-center py-12">
-              <div className="w-20 h-20 bg-gradient-to-r from-primary to-secondary rounded-full flex items-center justify-center mx-auto mb-6">
-                <i className="fas fa-shopping-cart text-white text-2xl"></i>
+            <div className="text-center py-8">
+              <div className="w-16 h-16 food-gradient rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg animate-bounce-soft">
+                <i className="fas fa-shopping-cart text-white text-xl"></i>
               </div>
               
-              <h2 className="text-2xl font-bold text-foreground mb-4">Genera tu lista de compras</h2>
+              <h2 className="text-xl font-bold text-foreground mb-3">Genera tu lista de compras</h2>
               
-              <p className="text-muted-foreground mb-8 max-w-sm mx-auto">
+              <p className="text-sm text-muted-foreground mb-6 max-w-xs mx-auto leading-relaxed">
                 Selecciona recetas de tu colección y genera automáticamente una lista de compras optimizada.
               </p>
 
               <Button 
                 onClick={() => setShowGenerateModal(true)}
-                className="bg-primary text-primary-foreground"
+                className="food-gradient text-white rounded-xl hover:scale-105 transition-all duration-300 shadow-md"
                 data-testid="button-create-shopping-list"
               >
-                <i className="fas fa-plus mr-2"></i>
+                <i className="fas fa-magic mr-2"></i>
                 Crear lista de compras
               </Button>
             </div>
@@ -278,17 +322,20 @@ export default function ShoppingList() {
 
         {/* Generate Shopping List Modal */}
         <Dialog open={showGenerateModal} onOpenChange={setShowGenerateModal}>
-          <DialogContent className="max-w-sm mx-auto">
-            <DialogHeader>
-              <DialogTitle>Crear lista de compras</DialogTitle>
-              <DialogDescription>
+          <DialogContent className="max-w-sm mx-auto rounded-2xl border-0 glass-card">
+            <DialogHeader className="text-center pb-2">
+              <div className="w-12 h-12 food-gradient rounded-xl flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-magic text-white"></i>
+              </div>
+              <DialogTitle className="text-lg">Crear lista de compras</DialogTitle>
+              <DialogDescription className="text-sm">
                 Selecciona las recetas y el número de personas para generar tu lista.
               </DialogDescription>
             </DialogHeader>
 
             <form onSubmit={handleGenerateShoppingList} className="space-y-4">
               <div>
-                <Label htmlFor="servings">Número de personas</Label>
+                <Label htmlFor="servings" className="text-sm font-medium">Número de personas</Label>
                 <Input
                   id="servings"
                   type="number"
@@ -296,30 +343,44 @@ export default function ShoppingList() {
                   max="20"
                   value={servings}
                   onChange={(e) => setServings(parseInt(e.target.value) || 4)}
+                  className="rounded-xl border-2 mt-1"
                   data-testid="input-servings"
                 />
               </div>
 
               <div>
-                <Label>Recetas guardadas</Label>
-                <div className="max-h-48 overflow-y-auto space-y-2 mt-2">
+                <Label className="text-sm font-medium">Recetas guardadas</Label>
+                <div className="max-h-48 overflow-y-auto space-y-2 mt-2 p-1">
                   {savedRecipes?.length === 0 ? (
-                    <p className="text-sm text-muted-foreground py-4 text-center">
-                      No tienes recetas guardadas. Guarda algunas recetas primero.
-                    </p>
+                    <div className="text-center py-6">
+                      <div className="w-12 h-12 bg-muted/50 rounded-xl flex items-center justify-center mx-auto mb-2">
+                        <i className="fas fa-bookmark text-muted-foreground"></i>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        No tienes recetas guardadas. Guarda algunas recetas primero.
+                      </p>
+                    </div>
                   ) : (
                     savedRecipes?.map((recipe) => (
-                      <div key={recipe.id} className="flex items-center space-x-2 p-2 border border-border rounded">
-                        <Checkbox
-                          checked={selectedRecipes.includes(recipe.id)}
-                          onCheckedChange={() => toggleRecipeSelection(recipe.id)}
-                          data-testid={`checkbox-recipe-${recipe.id}`}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{recipe.title}</p>
-                          <p className="text-xs text-muted-foreground">
-                            {recipe.ingredients.length} ingredientes
-                          </p>
+                      <div key={recipe.id} className="glass-card rounded-xl p-3 border border-border/50 hover:border-primary/30 transition-all duration-300">
+                        <div className="flex items-center space-x-3">
+                          <Checkbox
+                            checked={selectedRecipes.includes(recipe.id)}
+                            onCheckedChange={() => toggleRecipeSelection(recipe.id)}
+                            data-testid={`checkbox-recipe-${recipe.id}`}
+                            className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-medium truncate">{recipe.title}</p>
+                            <p className="text-xs text-muted-foreground">
+                              {recipe.ingredients.length} ingredientes
+                            </p>
+                          </div>
+                          {selectedRecipes.includes(recipe.id) && (
+                            <div className="w-6 h-6 bg-primary/10 rounded-lg flex items-center justify-center">
+                              <i className="fas fa-check text-primary text-xs"></i>
+                            </div>
+                          )}
                         </div>
                       </div>
                     ))
@@ -327,11 +388,12 @@ export default function ShoppingList() {
                 </div>
               </div>
 
-              <DialogFooter>
+              <DialogFooter className="gap-2 pt-2">
                 <Button
                   type="button"
                   variant="outline"
                   onClick={() => setShowGenerateModal(false)}
+                  className="rounded-xl flex-1"
                   data-testid="button-cancel-shopping-list"
                 >
                   Cancelar
@@ -339,16 +401,17 @@ export default function ShoppingList() {
                 <Button
                   type="submit"
                   disabled={generateShoppingListMutation.isPending || selectedRecipes.length === 0}
+                  className="food-gradient text-white rounded-xl hover:scale-105 transition-all duration-300 shadow-md flex-1"
                   data-testid="button-generate-shopping-list"
                 >
                   {generateShoppingListMutation.isPending ? (
                     <>
-                      <i className="fas fa-spinner fa-spin mr-2"></i>
+                      <i className="fas fa-spinner fa-spin mr-2 text-sm"></i>
                       Generando...
                     </>
                   ) : (
                     <>
-                      <i className="fas fa-magic mr-2"></i>
+                      <i className="fas fa-magic mr-2 text-sm"></i>
                       Generar lista
                     </>
                   )}
@@ -358,7 +421,7 @@ export default function ShoppingList() {
           </DialogContent>
         </Dialog>
 
-        <BottomNavigation currentPage="shopping-list" />
-      </div>
+      <BottomNavigation currentPage="shopping-list" />
+    </div>
     );
   }
