@@ -108,8 +108,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           data-testid={`img-recipe-${recipe.id}`}
         />
         
-        {/* Gradient Overlay para legibilidad */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
+        {/* Gradient Overlay para legibilidad - Más sutil para mayor visualización */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
         
         {/* Difficulty Badge - Top Left - More Transparent */}
         <div className="absolute top-3 left-3 px-2 py-1 bg-black/30 backdrop-blur-sm rounded-lg z-10">
@@ -138,14 +138,14 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           ></i>
         </button>
 
-        {/* Content Overlay - Todo sobre la imagen */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-          {/* Title */}
-          <h3 className="font-bold text-lg text-white line-clamp-2 leading-tight mb-3">
+        {/* Content Overlay - Posicionado más bajo para mayor visualización de la imagen */}
+        <div className="absolute bottom-0 left-0 right-0 p-3 text-white">
+          {/* Title - Más compacto */}
+          <h3 className="font-bold text-base text-white line-clamp-2 leading-tight mb-2">
             {recipe.title}
           </h3>
           
-          {/* Creator y tiempo - en la misma línea */}
+          {/* Creator y tiempo - mismo peso visual para armonía */}
           <div className="mb-2 flex items-center justify-between">
             <span className="text-xs font-semibold text-white/90">
               {recipe.creatorInstagram ? `@${recipe.creatorInstagram.replace('@', '')}` : 
@@ -153,28 +153,28 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
                `@${recipe.creatorName}`}
             </span>
             <div className="flex items-center space-x-1">
-              <i className="fas fa-clock text-orange-300 text-xs"></i>
-              <span className="text-xs font-medium text-white">{recipe.cookingTimeMinutes}min</span>
+              <i className="fas fa-clock text-orange-300/70 text-xs"></i>
+              <span className="text-xs font-semibold text-white/90">{recipe.cookingTimeMinutes}min</span>
             </div>
           </div>
 
-          {/* Mini descripción del plato - Con más relevancia */}
-          <div className="mb-3">
-            <p className="text-xs text-white font-bold leading-relaxed line-clamp-2">
-              {truncateText(recipe.description, 100)}
+          {/* Mini descripción del plato - Destacada pero compacta */}
+          <div className="mb-2">
+            <p className="text-xs text-white font-bold leading-snug line-clamp-2">
+              {truncateText(recipe.description, 90)}
             </p>
           </div>
 
-          {/* Tags en la parte superior - Máximo 2 para no saturar */}
+          {/* Tags - Más compactos */}
           {recipe.tags && recipe.tags.length > 0 && (
-            <div className="flex gap-1 mb-2">
+            <div className="flex gap-1">
               {recipe.tags.slice(0, 2).map((tag, index) => (
                 <span key={index} className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-xs rounded-full font-medium">
                   #{tag}
                 </span>
               ))}
               {recipe.tags.length > 2 && (
-                <span className="px-2 py-0.5 bg-white/15 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium">
+                <span className="px-1.5 py-0.5 bg-white/15 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium">
                   +{recipe.tags.length - 2}
                 </span>
               )}
