@@ -147,7 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
-  app.post('/api/search', optionalInternalAuth, upload.array('images', 3), async (req: any, res) => {
+  app.post('/api/search', hybridAuth, upload.array('images', 3), async (req: any, res) => {
     try {
       // Verificar si es usuario autenticado o invitado
       const isAuthenticated = !!req.user;
@@ -296,7 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Load more recipes (pagination)
-  app.post('/api/search/more', isAuthenticated, async (req: any, res) => {
+  app.post('/api/search/more', hybridAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const { query, filters, detectedIngredients, offset = 5 } = req.body;
@@ -356,13 +356,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get saved recipes
-  app.get('/api/recipes/saved', optionalInternalAuth, async (req: any, res) => {
+  app.get('/api/recipes/saved', hybridAuth, async (req: any, res) => {
     try {
-      const isAuthenticated = !!req.user;
-      if (!isAuthenticated) {
-        return res.json([]);
-      }
-
       const userId = req.user.id;
       const savedRecipes = await storage.getUserSavedRecipes(userId);
       
