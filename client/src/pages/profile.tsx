@@ -115,53 +115,77 @@ export default function Profile() {
   ];
 
   return (
-    <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+    <div className="min-h-screen max-w-md mx-auto modern-gradient pb-20">
+      {/* Modern Header */}
+      <header className="sticky top-0 z-50 glass-card border-b-0 px-6 py-4">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-foreground">Perfil</h1>
+          <h1 className="text-2xl font-bold text-foreground">Mi Perfil</h1>
+          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+            <i className="fas fa-cog text-primary"></i>
+          </div>
         </div>
       </header>
 
-      <main className="px-4 py-6 space-y-8">
-        {/* User Info */}
-        <div className="bg-card border border-border rounded-2xl p-6">
-          <div className="flex items-center space-x-4 mb-4">
-            <div className="w-16 h-16 bg-muted rounded-full overflow-hidden">
-              {user?.profileImageUrl ? (
-                <img 
-                  src={user.profileImageUrl} 
-                  alt="Profile" 
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full bg-secondary flex items-center justify-center">
-                  <i className="fas fa-user text-secondary-foreground text-xl"></i>
+      <main className="px-6 py-8 space-y-8">
+        {/* Enhanced User Info Card */}
+        <div className="glass-card rounded-3xl p-6 shadow-lg animate-fade-in">
+          <div className="flex items-center space-x-4 mb-6">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-lg">
+                {user?.profileImageUrl ? (
+                  <img 
+                    src={user.profileImageUrl} 
+                    alt="Profile" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full food-gradient flex items-center justify-center">
+                    <i className="fas fa-user text-white text-2xl"></i>
+                  </div>
+                )}
+              </div>
+              <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-green-500 rounded-full border-2 border-white shadow-sm"></div>
+            </div>
+            <div className="flex-1">
+              <h2 className="text-xl font-bold text-foreground">
+                {user?.firstName || user?.email?.split('@')[0] || "Usuario"}
+              </h2>
+              <p className="text-sm text-muted-foreground mb-2">{user?.email}</p>
+              {userStats && (
+                <div className="flex items-center space-x-4">
+                  <span className={`px-3 py-1 rounded-full text-xs font-medium ${
+                    userStats.isPremium 
+                      ? "bg-gradient-to-r from-amber-400 to-orange-500 text-white" 
+                      : "bg-primary/10 text-primary"
+                  }`}>
+                    {userStats.isPremium ? "✨ Premium" : "🍽️ Gratuito"}
+                  </span>
                 </div>
               )}
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-card-foreground">
-                {user?.firstName || user?.email || "Usuario"}
-              </h2>
-              <p className="text-sm text-muted-foreground">{user?.email}</p>
             </div>
           </div>
 
           {/* Usage Stats */}
           {userStats && (
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Plan actual</span>
-                <span className="text-sm font-medium text-card-foreground">
-                  {userStats.isPremium ? "Premium" : "Gratuito"}
-                </span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Búsquedas hoy</span>
-                <span className="text-sm font-medium text-card-foreground">
-                  {userStats.dailySearchCount}/{userStats.maxDailySearches}
-                </span>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between p-4 bg-muted/30 rounded-2xl">
+                <div className="flex items-center space-x-3">
+                  <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center">
+                    <i className="fas fa-search text-primary"></i>
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Búsquedas hoy</p>
+                    <p className="text-xs text-muted-foreground">Límite diario</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-lg font-bold text-foreground">
+                    {userStats.dailySearchCount}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    de {userStats.maxDailySearches}
+                  </p>
+                </div>
               </div>
             </div>
           )}

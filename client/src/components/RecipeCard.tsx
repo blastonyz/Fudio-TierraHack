@@ -94,78 +94,116 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   };
 
   return (
-    <div className="recipe-card bg-card rounded-2xl overflow-hidden shadow-sm border border-border hover:scale-105 transition-transform">
-      {/* Recipe Image */}
-      <img
-        src={recipe.imageUrl}
-        alt={recipe.title}
-        className="recipe-card-image w-full cursor-pointer"
-        onClick={handleOpenVideo}
-        data-testid={`img-recipe-${recipe.id}`}
-      />
-
-      {/* Recipe Info */}
-      <div className="p-3 space-y-2">
-        <h4 className="font-semibold text-sm text-card-foreground line-clamp-2">
-          {recipe.title}
-        </h4>
-        <p className="text-xs text-muted-foreground line-clamp-2">
-          {truncateText(recipe.description, 100)}
-        </p>
-
-        {/* Time and Difficulty */}
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <span className="flex items-center space-x-1">
-            <i className="fas fa-clock"></i>
-            <span>{recipe.cookingTimeMinutes} min</span>
-          </span>
-          <span className="flex items-center space-x-1">
-            <i className="fas fa-signal"></i>
-            <span>{getDifficultyLabel(recipe.difficulty)}</span>
-          </span>
+    <div className="recipe-card glass-card rounded-3xl overflow-hidden shadow-lg border border-border/50 animate-fade-in">
+      {/* Recipe Image Container */}
+      <div className="relative overflow-hidden">
+        <img
+          src={recipe.imageUrl}
+          alt={recipe.title}
+          className="w-full h-44 object-cover cursor-pointer transition-transform duration-500 hover:scale-110"
+          onClick={handleOpenVideo}
+          data-testid={`img-recipe-${recipe.id}`}
+        />
+        
+        {/* Play Button Overlay */}
+        <div className="absolute inset-0 bg-black/30 opacity-0 hover:opacity-100 transition-opacity duration-300 flex items-center justify-center cursor-pointer"
+             onClick={handleOpenVideo}>
+          <div className="w-14 h-14 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
+            <i className="fas fa-play text-primary text-lg ml-1"></i>
+          </div>
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex items-center justify-between pt-2">
+        {/* Bookmark Button */}
+        <button
+          onClick={handleSaveToggle}
+          disabled={saveMutation.isPending}
+          className="absolute top-3 right-3 w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-300"
+          data-testid={`button-save-recipe-${recipe.id}`}
+        >
+          <i 
+            className={`text-lg ${
+              recipe.isSaved 
+                ? "fas fa-bookmark text-accent" 
+                : "far fa-bookmark text-muted-foreground"
+            }`}
+          ></i>
+        </button>
+
+        {/* Difficulty Badge */}
+        <div className="absolute bottom-3 left-3">
+          <span className="px-3 py-1 bg-white/90 backdrop-blur-sm rounded-full text-xs font-medium text-foreground shadow-md">
+            <i className="fas fa-signal mr-1 text-primary"></i>
+            {getDifficultyLabel(recipe.difficulty)}
+          </span>
+        </div>
+      </div>
+
+      {/* Recipe Content */}
+      <div className="p-5 space-y-3">
+        <div>
+          <h3 className="font-bold text-lg text-foreground line-clamp-2 leading-tight">
+            {recipe.title}
+          </h3>
+          <p className="text-sm text-muted-foreground line-clamp-2 mt-1 leading-relaxed">
+            {truncateText(recipe.description, 120)}
+          </p>
+        </div>
+
+        {/* Time and Tags */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <div className="flex items-center space-x-1 text-sm text-muted-foreground">
+              <i className="fas fa-clock text-primary"></i>
+              <span className="font-medium">{recipe.cookingTimeMinutes} min</span>
+            </div>
+          </div>
+          
+          {recipe.tags && recipe.tags.length > 0 && (
+            <div className="flex gap-1">
+              {recipe.tags.slice(0, 2).map((tag, index) => (
+                <span key={index} className="px-2 py-1 bg-primary/10 text-primary text-xs rounded-full">
+                  {tag}
+                </span>
+              ))}
+              {recipe.tags.length > 2 && (
+                <span className="px-2 py-1 bg-muted text-muted-foreground text-xs rounded-full">
+                  +{recipe.tags.length - 2}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Creator and Action */}
+        <div className="flex items-center justify-between pt-2 border-t border-border/50">
+          <div className="flex items-center space-x-2">
+            <div className="w-8 h-8 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full flex items-center justify-center">
+              <i className="fas fa-user text-primary text-xs"></i>
+            </div>
+            <div>
+              {(recipe.creatorInstagram || recipe.creatorTiktok) ? (
+                <button
+                  onClick={handleOpenCreatorProfile}
+                  className="text-sm font-medium text-foreground hover:text-primary transition-colors"
+                  data-testid={`button-creator-${recipe.id}`}
+                >
+                  {recipe.creatorName}
+                </button>
+              ) : (
+                <span className="text-sm font-medium text-foreground">{recipe.creatorName}</span>
+              )}
+              <p className="text-xs text-muted-foreground">Chef</p>
+            </div>
+          </div>
+
           <Button
-            variant="ghost"
-            size="sm"
             onClick={handleOpenVideo}
-            className="text-primary text-xs font-medium p-0 h-auto"
+            className="food-gradient text-white px-4 py-2 rounded-2xl hover:scale-105 transition-all duration-300 shadow-md"
             data-testid={`button-watch-video-${recipe.id}`}
           >
-            <i className="fas fa-play mr-1"></i>Ver video
+            <i className="fas fa-play mr-2"></i>
+            Ver receta
           </Button>
-          <button
-            onClick={handleSaveToggle}
-            disabled={saveMutation.isPending}
-            className="p-1.5 hover:bg-muted rounded-lg transition-colors"
-            data-testid={`button-save-recipe-${recipe.id}`}
-          >
-            <i 
-              className={`text-xs ${
-                recipe.isSaved 
-                  ? "fas fa-bookmark text-accent" 
-                  : "far fa-bookmark text-muted-foreground"
-              }`}
-            ></i>
-          </button>
-        </div>
-
-        {/* Creator */}
-        <div className="text-xs">
-          <span className="text-muted-foreground">Por </span>
-          {(recipe.creatorInstagram || recipe.creatorTiktok) ? (
-            <button
-              onClick={handleOpenCreatorProfile}
-              className="text-primary font-medium hover:underline"
-              data-testid={`button-creator-${recipe.id}`}
-            >
-              {recipe.creatorName}
-            </button>
-          ) : (
-            <span className="text-primary font-medium">{recipe.creatorName}</span>
-          )}
         </div>
       </div>
     </div>

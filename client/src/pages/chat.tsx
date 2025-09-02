@@ -216,24 +216,27 @@ export default function Chat() {
 
   return (
     <div className="min-h-screen max-w-md mx-auto bg-background relative pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+      {/* Modern Header */}
+      <header className="sticky top-0 z-50 glass-card px-6 py-4 animate-fade-in">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div className="w-8 h-8 bg-primary rounded-full flex items-center justify-center">
-              <i className="fas fa-utensils text-primary-foreground text-sm"></i>
+          <div className="flex items-center space-x-4">
+            <div className="w-10 h-10 food-gradient rounded-2xl flex items-center justify-center shadow-lg">
+              <i className="fas fa-utensils text-white text-lg"></i>
             </div>
-            <h1 className="text-xl font-bold text-foreground">Fudio</h1>
+            <div>
+              <h1 className="text-2xl font-bold text-foreground">Fudio</h1>
+              <p className="text-xs text-muted-foreground">Tu asistente culinario</p>
+            </div>
           </div>
           <div className="flex items-center space-x-3">
             <button 
-              className="p-2 hover:bg-muted rounded-lg transition-colors" 
+              className="p-3 hover:bg-muted/50 rounded-2xl transition-all duration-300 hover:scale-105" 
               onClick={() => setShowFilters(true)}
               data-testid="button-open-filters"
             >
-              <i className="fas fa-sliders-h text-muted-foreground"></i>
+              <i className="fas fa-sliders-h text-muted-foreground text-lg"></i>
             </button>
-            <div className="w-8 h-8 bg-muted rounded-full overflow-hidden">
+            <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-2xl overflow-hidden border-2 border-white shadow-md">
               {user?.profileImageUrl ? (
                 <img 
                   src={user.profileImageUrl} 
@@ -241,8 +244,8 @@ export default function Chat() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full bg-secondary flex items-center justify-center">
-                  <i className="fas fa-user text-secondary-foreground text-xs"></i>
+                <div className="w-full h-full food-gradient flex items-center justify-center">
+                  <i className="fas fa-user text-white text-sm"></i>
                 </div>
               )}
             </div>
@@ -255,14 +258,19 @@ export default function Chat() {
         
         {/* Welcome Banner */}
         {messages.length === 0 && (
-          <div className="bg-gradient-to-r from-primary/10 to-secondary/10 rounded-2xl p-6 border border-primary/20">
-            <div className="flex items-start space-x-3">
-              <div className="w-10 h-10 bg-primary rounded-full flex items-center justify-center flex-shrink-0">
-                <i className="fas fa-robot text-primary-foreground"></i>
+          <div className="glass-card rounded-3xl p-8 border border-primary/20 animate-slide-up">
+            <div className="flex items-start space-x-4">
+              <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
+                <i className="fas fa-robot text-white text-lg"></i>
               </div>
-              <div>
-                <h3 className="font-semibold text-foreground mb-1">¡Hola! Soy Fudio 👋</h3>
-                <p className="text-sm text-muted-foreground">Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes.</p>
+              <div className="flex-1">
+                <h3 className="text-lg font-bold text-foreground mb-2">¡Hola! Soy Fudio 👋</h3>
+                <p className="text-muted-foreground leading-relaxed">Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas.</p>
+                <div className="flex gap-2 mt-4">
+                  <span className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">🥕 Ingredientes</span>
+                  <span className="px-3 py-1 bg-secondary/10 text-secondary text-xs rounded-full">📷 Fotos</span>
+                  <span className="px-3 py-1 bg-accent/10 text-accent text-xs rounded-full">🍽️ Recetas</span>
+                </div>
               </div>
             </div>
           </div>
@@ -347,8 +355,8 @@ export default function Chat() {
         )}
       </main>
 
-      {/* Chat Input */}
-      <div className="fixed bottom-20 left-0 right-0 px-4 py-3 bg-background/95 backdrop-blur-md border-t border-border">
+      {/* Modern Chat Input */}
+      <div className="fixed bottom-20 left-0 right-0 px-6 py-4 glass-card border-t-0">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-end space-x-3">
             <div className="flex-1 relative">
@@ -357,16 +365,16 @@ export default function Chat() {
                 placeholder="¿Qué tienes para cocinar? Escribe o sube fotos..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="w-full bg-input border border-border rounded-2xl px-4 py-3 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
+                className="modern-input w-full pr-14 text-base shadow-lg"
                 data-testid="input-search-query"
               />
               <button
                 type="button"
                 onClick={handlePhotoClick}
-                className="absolute right-3 top-1/2 transform -translate-y-1/2 p-1.5 hover:bg-muted rounded-lg transition-colors"
+                className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 hover:bg-primary/10 rounded-xl transition-all duration-300 hover:scale-110"
                 data-testid="button-attach-photos"
               >
-                <i className="fas fa-camera text-muted-foreground text-sm"></i>
+                <i className="fas fa-camera text-primary text-lg"></i>
               </button>
               
               <input
@@ -385,13 +393,13 @@ export default function Chat() {
             <Button
               type="submit"
               disabled={searchMutation.isPending || (!query.trim() && selectedImages.length === 0)}
-              className="bg-primary text-primary-foreground p-3 rounded-2xl hover:bg-primary/90 transition-colors"
+              className="food-gradient text-white p-4 rounded-2xl hover:scale-105 transition-all duration-300 shadow-lg disabled:opacity-50 disabled:scale-100"
               data-testid="button-send-message"
             >
               {searchMutation.isPending ? (
-                <i className="fas fa-spinner fa-spin text-sm"></i>
+                <i className="fas fa-spinner fa-spin text-lg animate-pulse-subtle"></i>
               ) : (
-                <i className="fas fa-paper-plane text-sm"></i>
+                <i className="fas fa-paper-plane text-lg"></i>
               )}
             </Button>
           </form>

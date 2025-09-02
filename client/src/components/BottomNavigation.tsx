@@ -35,22 +35,38 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
   ];
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 bg-background/95 backdrop-blur-md border-t border-border">
-      <div className="max-w-md mx-auto px-4 py-3">
+    <nav className="fixed bottom-0 left-0 right-0 glass-card border-t-0 z-50">
+      <div className="max-w-md mx-auto px-6 py-4">
         <div className="flex items-center justify-around">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => setLocation(item.path)}
-              className={`flex flex-col items-center space-y-1 transition-colors ${
+              className={`relative flex flex-col items-center space-y-2 transition-all duration-300 p-2 rounded-2xl ${
                 currentPage === item.id
-                  ? "text-primary"
-                  : "text-muted-foreground hover:text-foreground"
+                  ? "text-primary scale-110"
+                  : "text-muted-foreground hover:text-foreground hover:scale-105"
               }`}
               data-testid={`nav-${item.id}`}
             >
-              <i className={`${item.icon} text-lg`}></i>
-              <span className="text-xs font-medium">{item.label}</span>
+              {/* Active indicator */}
+              {currentPage === item.id && (
+                <div className="absolute -top-1 w-6 h-1 food-gradient rounded-full animate-slide-up"></div>
+              )}
+              
+              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+                currentPage === item.id 
+                  ? "bg-primary/10 shadow-lg" 
+                  : "hover:bg-muted/50"
+              }`}>
+                <i className={`${item.icon} text-xl`}></i>
+              </div>
+              
+              <span className={`text-xs font-medium transition-all duration-300 ${
+                currentPage === item.id ? "text-primary font-semibold" : ""
+              }`}>
+                {item.label}
+              </span>
             </button>
           ))}
         </div>
