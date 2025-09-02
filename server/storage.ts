@@ -243,17 +243,9 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(recipes.difficulty, filters.difficulty));
     }
 
-    // Improved tag filtering - searches both legacy tags and categorized tags
+    // Simple tag filtering - search legacy tags only for now (working version)
     if (filters?.tags && filters.tags.length > 0) {
-      const tagConditions = filters.tags.map(tag => 
-        or(
-          // Legacy tags search
-          sql`${recipes.tags} && ARRAY[${tag}]`,
-          // Categorized tags search in JSONB
-          sql`${recipes.categorizedTags}::text ILIKE '%${tag}%'`
-        )
-      );
-      whereConditions.push(or(...tagConditions));
+      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
     }
 
     let dbQuery = db
