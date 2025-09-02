@@ -64,15 +64,24 @@ export default function AccessPage() {
 
   const handleGoogleAuth = async () => {
     setError("");
+    
+    // Get the correct domain for Replit
+    const currentDomain = window.location.origin;
+    const redirectUrl = `${currentDomain}/`;
+    
+    console.log('Attempting Google OAuth with redirect:', redirectUrl);
+    
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
-        redirectTo: `${window.location.origin}/`
+        redirectTo: redirectUrl,
+        skipBrowserRedirect: false
       }
     });
     
     if (error) {
-      setError(error.message);
+      console.error('Google OAuth error:', error);
+      setError(`Error de autenticación: ${error.message}`);
     }
   };
 
