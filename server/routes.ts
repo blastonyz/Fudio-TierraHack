@@ -106,7 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.resetDailySearchCount(userId);
         }
 
-        if (!user.isPremium && (user.dailySearchCount || 0) >= 20) {
+        if (!user.isPremium && (user.dailySearchCount || 0) >= 10) {
           return res.status(429).json({ 
             message: "Daily search limit reached",
             isLimitExceeded: true 
@@ -204,12 +204,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Save chat message for both authenticated and guest users
       const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
       
-      console.log('Saving chat message with:', {
-        isAuthenticated,
-        userId,
-        willSaveAsUserId: isAuthenticated && userId ? userId : null,
-        willSaveAsSessionId: isAuthenticated ? null : sessionId
-      });
       
       const chatMessage = {
         userId: isAuthenticated && userId ? userId : null,
@@ -471,7 +465,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!isAuthenticated) {
         return res.json({ 
           dailySearchCount: 0, 
-          maxDailySearches: 20, 
+          maxDailySearches: 10, 
           isPremium: false 
         });
       }
@@ -547,18 +541,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = isAuthenticated ? req.user.id : null;
       const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
       
-      console.log('Loading chat messages for:', {
-        isAuthenticated,
-        userId,
-        sessionId,
-        headers: {
-          'x-supabase-user-id': req.headers['x-supabase-user-id'],
-          'x-supabase-user-email': req.headers['x-supabase-user-email']
-        }
-      });
-      
-      const messages = await storage.getUserChatMessages(userId, sessionId, 10);
-      console.log('Found messages:', messages.length);
+      const messages = await storage.getUserChatMessages(userId, sessionId, 20);
       
       // Return messages in reverse chronological order (most recent first)
       res.json(messages.reverse());

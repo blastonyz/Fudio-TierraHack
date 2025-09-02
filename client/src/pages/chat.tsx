@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { supabase } from "@/lib/supabase";
 import BottomNavigation from "@/components/BottomNavigation";
 import RecipeCard from "@/components/RecipeCard";
@@ -84,8 +84,8 @@ export default function Chat() {
   });
 
   // Load chat message history
-  const { data: chatHistory, isLoading: loadingHistory } = useQuery<ChatMessageDB[]>({
-    queryKey: ["/api/chat/messages", guestSession?.sessionId],
+  const { data: chatHistory, isLoading: loadingHistory, refetch: refetchChat } = useQuery<ChatMessageDB[]>({
+    queryKey: ["/api/chat/messages", isAuthenticated ? user?.id : guestSession?.sessionId],
     queryFn: async () => {
       const sessionId = guestSession?.sessionId || '';
       
@@ -186,6 +186,11 @@ export default function Chat() {
         content: data.briefResponse,
         recipes: data.recipes // Include the recipes in the AI message
       }]);
+      
+      // Invalidate and refetch chat messages to ensure persistence
+      setTimeout(() => {
+        queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+      }, 500);
       
       // Scroll to bottom
       setTimeout(() => {
