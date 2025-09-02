@@ -487,7 +487,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.json({
         dailySearchCount,
-        maxDailySearches: user.isPremium ? 100 : 20,
+        maxDailySearches: user.isPremium ? 100 : 10,
         isPremium: user.isPremium,
       });
     } catch (error) {

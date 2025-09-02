@@ -69,7 +69,7 @@ Responde con JSON:
         systemInstruction: systemPrompt,
         responseMimeType: "application/json",
       },
-      contents: systemPrompt,
+      contents: [{ role: "user", parts: [{ text: "Genera la respuesta según las instrucciones del sistema." }] }],
     });
 
     const rawJson = response.text;
@@ -214,7 +214,7 @@ Responde con JSON en este formato exacto:
         systemInstruction: systemPrompt,
         responseMimeType: "application/json",
       },
-      contents: systemPrompt,
+      contents: [{ role: "user", parts: [{ text: "Genera la respuesta según las instrucciones del sistema." }] }],
     });
 
     const rawJson = response.text;
