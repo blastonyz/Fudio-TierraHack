@@ -1,0 +1,78 @@
+{
+  "intencion_estilo": [
+    "saludable", "rapido", "economico", "facil", "para_principiantes",
+    "alto_en_proteina", "bajo_en_calorias", "alto_en_fibra",
+    "comfort_food", "gourmet", "meal_prep", "aprovechar_sobras"
+  ],
+  "momento": [
+    "desayuno", "brunch", "almuerzo", "merienda", "cena",
+    "snack", "postre", "bebida", "smoothie", "sopa",
+    "ensalada", "sandwich", "bowl"
+  ],
+  "cocina": [
+    "argentina", "mexicana", "peruana", "italiana", "espanola",
+    "francesa", "estadounidense", "japonesa", "china", "india",
+    "thai", "arabe", "mediterranea", "brasilena", "saltena",
+    "portena", "patagonica", "noroeste_argentino"
+  ],
+  "metodo": [
+    "horno", "sarten", "olla", "parrilla", "plancha",
+    "wok", "vapor", "microondas", "freidora_de_aire",
+    "olla_lenta", "olla_a_presion", "sin_coccion",
+    "sous_vide", "licuadora"
+  ],
+  "tiempo": [
+    "lte_10", "lte_15", "min_16_30", "min_31_45", "gt_45"
+  ],
+  "dificultad": [
+    "muy_facil", "facil", "media", "avanzada"
+  ],
+  "presupuesto": [
+    "economico", "medio", "premium"
+  ],
+  "porciones": [
+    "para_1", "para_2", "para_3_4", "para_5_plus", "vianda", "para_eventos"
+  ],
+  "dietas": [
+    "vegano", "vegetariano", "pescetariano", "flexitariano",
+    "keto", "low_carb", "mediterranea", "sin_azucar_anadida", "bajo_en_sodio"
+  ],
+  "restricciones": [
+    "sin_gluten", "sin_lactosa", "sin_huevo", "sin_soja",
+    "sin_frutos_secos", "sin_mariscos", "sin_pescado", "sin_sesamo"
+  ],
+  "proteina": [
+    "pollo", "carne_vacuna", "cerdo", "pavo", "cordero",
+    "pescado_blanco", "salmon", "mariscos", "huevo",
+    "tofu", "tempeh", "legumbres"
+  ],
+  "base": [
+    "arroz", "pasta", "fideos", "quinoa", "cuscus",
+    "avena", "pan", "tortillas", "papas", "batata"
+  ],
+  "verduras_frutas": [
+    "tomate", "cebolla", "ajo", "zanahoria", "calabaza",
+    "berenjena", "zucchini", "brocoli", "coliflor",
+    "hojas_verdes", "pimiento", "maiz", "palta",
+    "banana", "manzana", "frutos_rojos"
+  ],
+  "lacteos": [
+    "leche", "yogur", "crema", "queso_blando",
+    "queso_duro", "ricotta", "mozzarella"
+  ],
+  "grasas_salsas": [
+    "aceite_de_oliva", "manteca", "mayonesa", "salsa_de_tomate",
+    "soja_sillao", "pesto", "vinagreta", "mani_peanut_butter"
+  ],
+  "sabor": [
+    "picante", "dulce", "salado", "agridulce",
+    "umami", "ahumado", "citrico", "herbal"
+  ],
+  "textura": [
+    "cremoso", "crujiente", "jugoso", "esponjoso"
+  ],
+  "ocasion": [
+    "entre_semana", "asado", "picnic", "cumpleanos",
+    "navidad", "pascua", "date_night", "post_entreno",
+    "para_ninos", "para_estudiantes"
+  ],
