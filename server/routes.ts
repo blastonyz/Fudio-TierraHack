@@ -197,6 +197,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
       );
 
+      // Save chat message for both authenticated and guest users
+      const chatMessage = {
+        userId: isAuthenticated ? userId : null,
+        sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] as string),
+        userMessage: query || `Imagen enviada con ingredientes: ${detectedIngredients.join(', ')}`,
+        aiResponse: aiResult.briefResponse,
+        messageType: imageFiles && imageFiles.length > 0 ? 'image' : 'text',
+        imageUrl: null, // We don't store images for now
+        detectedIngredients: detectedIngredients,
+      };
+
+      await storage.saveChatMessage(chatMessage);
+
       res.json({
         briefResponse: aiResult.briefResponse,
         recipes: recipesWithSavedStatus,
@@ -496,6 +509,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid shopping list request", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to generate shopping list" });
+    }
+  });
+
+  // Get chat message history - For both authenticated and guest users
+  app.get('/api/chat/messages', optionalAuth, async (req: any, res) => {
+    try {
+      const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
+      const userId = isAuthenticated ? req.user.claims.sub : null;
+      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
+      
+      const messages = await storage.getUserChatMessages(userId, sessionId, 10);
+      
+      // Return messages in reverse chronological order (most recent first)
+      res.json(messages.reverse());
+    } catch (error) {
+      console.error("Chat messages error:", error);
+      res.status(500).json({ message: "Failed to get chat messages" });
     }
   });
 

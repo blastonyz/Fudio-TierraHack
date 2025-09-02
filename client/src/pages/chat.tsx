@@ -50,6 +50,18 @@ interface Filters {
   tags?: string[];
 }
 
+interface ChatMessageDB {
+  id: string;
+  userId: string | null;
+  sessionId: string | null;
+  userMessage: string;
+  aiResponse: string;
+  messageType: 'text' | 'image';
+  imageUrl: string | null;
+  detectedIngredients: string[] | null;
+  createdAt: string;
+}
+
 export default function Chat() {
   const { user, isAuthenticated, isGuest, guestSession, updateGuestSession } = useAuth();
   const { toast } = useToast();
@@ -68,6 +80,55 @@ export default function Chat() {
     queryKey: ["/api/user/stats"],
     enabled: isAuthenticated,
   });
+
+  // Load chat message history
+  const { data: chatHistory, isLoading: loadingHistory } = useQuery<ChatMessageDB[]>({
+    queryKey: ["/api/chat/messages", guestSession?.sessionId],
+    queryFn: async () => {
+      const sessionId = guestSession?.sessionId || '';
+      const response = await fetch(`/api/chat/messages?sessionId=${sessionId}`, {
+        credentials: 'include',
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to load chat history');
+      }
+      
+      return response.json();
+    },
+    retry: 1,
+  });
+
+  // Load previous messages from database when chatHistory is available
+  useEffect(() => {
+    if (chatHistory && chatHistory.length > 0) {
+      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[] }> = [];
+      
+      chatHistory.forEach(dbMessage => {
+        // Add user message
+        historyMessages.push({
+          type: 'user',
+          content: dbMessage.userMessage,
+          images: dbMessage.messageType === 'image' ? [] : undefined, // We don't store actual image files, just show the text
+        });
+        
+        // Add AI response
+        historyMessages.push({
+          type: 'ai',
+          content: dbMessage.aiResponse,
+        });
+      });
+      
+      setMessages(historyMessages);
+      
+      // Scroll to bottom after loading history
+      setTimeout(() => {
+        if (chatContainerRef.current) {
+          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+        }
+      }, 100);
+    }
+  }, [chatHistory]);
 
   const searchMutation = useMutation({
     mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
@@ -304,8 +365,18 @@ export default function Chat() {
       {/* Chat Container */}
       <main className="px-3 py-4 space-y-4 pb-24" ref={chatContainerRef} data-testid="chat-container">
         
+        {/* Loading Messages */}
+        {loadingHistory && (
+          <div className="glass-card rounded-3xl p-6 border border-primary/20 animate-slide-up">
+            <div className="flex items-center justify-center space-x-3">
+              <div className="w-6 h-6 border-2 border-primary/30 border-t-primary rounded-full animate-spin"></div>
+              <span className="text-muted-foreground">Cargando historial...</span>
+            </div>
+          </div>
+        )}
+
         {/* Welcome Banner */}
-        {messages.length === 0 && (
+        {!loadingHistory && messages.length === 0 && (
           <div className="glass-card rounded-3xl p-6 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">

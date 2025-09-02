@@ -5,6 +5,7 @@ import {
   collectionRecipes,
   savedRecipes,
   searchHistory,
+  chatMessages,
   type User,
   type UpsertUser,
   type Recipe,
@@ -14,6 +15,8 @@ import {
   type SavedRecipe,
   type SearchHistory,
   type InsertSearchHistory,
+  type ChatMessage,
+  type InsertChatMessage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, like, or, ilike } from "drizzle-orm";
@@ -49,6 +52,10 @@ export interface IStorage {
   // Search history operations
   addSearchHistory(searchHistory: InsertSearchHistory): Promise<void>;
   getUserSearchHistory(userId: string, limit?: number): Promise<SearchHistory[]>;
+
+  // Chat message operations
+  saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
+  getUserChatMessages(userId: string | null, sessionId?: string, limit?: number): Promise<ChatMessage[]>;
 }
 
 export interface RecipeFilters {
@@ -384,6 +391,39 @@ export class DatabaseStorage implements IStorage {
       .from(searchHistory)
       .where(eq(searchHistory.userId, userId))
       .orderBy(desc(searchHistory.searchedAt))
+      .limit(limit);
+  }
+
+  // Chat message operations
+  async saveChatMessage(messageData: InsertChatMessage): Promise<ChatMessage> {
+    const [message] = await db
+      .insert(chatMessages)
+      .values(messageData)
+      .returning();
+    return message;
+  }
+
+  async getUserChatMessages(userId: string | null, sessionId?: string, limit = 10): Promise<ChatMessage[]> {
+    let whereCondition;
+    
+    if (userId) {
+      // For authenticated users
+      whereCondition = eq(chatMessages.userId, userId);
+    } else if (sessionId) {
+      // For guest users
+      whereCondition = and(
+        sql`${chatMessages.userId} IS NULL`,
+        eq(chatMessages.sessionId, sessionId)
+      );
+    } else {
+      return [];
+    }
+
+    return await db
+      .select()
+      .from(chatMessages)
+      .where(whereCondition)
+      .orderBy(desc(chatMessages.createdAt))
       .limit(limit);
   }
 }

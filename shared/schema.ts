@@ -96,11 +96,24 @@ export const searchHistory = pgTable("search_history", {
   searchedAt: timestamp("searched_at").defaultNow(),
 });
 
+export const chatMessages = pgTable("chat_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").references(() => users.id), // Null for guest users
+  sessionId: varchar("session_id"), // For guest users tracking
+  userMessage: text("user_message").notNull(),
+  aiResponse: text("ai_response").notNull(),
+  messageType: varchar("message_type").notNull().default('text'), // 'text' or 'image'
+  imageUrl: text("image_url"), // For image uploads
+  detectedIngredients: text("detected_ingredients").array(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   collections: many(collections),
   savedRecipes: many(savedRecipes),
   searchHistory: many(searchHistory),
+  chatMessages: many(chatMessages),
 }));
 
 export const recipesRelations = relations(recipes, ({ many }) => ({
@@ -145,6 +158,13 @@ export const searchHistoryRelations = relations(searchHistory, ({ one }) => ({
   }),
 }));
 
+export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
+  user: one(users, {
+    fields: [chatMessages.userId],
+    references: [users.id],
+  }),
+}));
+
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
   id: true,
@@ -168,6 +188,11 @@ export const insertSearchHistorySchema = createInsertSchema(searchHistory).omit(
   searchedAt: true,
 });
 
+export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -178,3 +203,5 @@ export type InsertCollection = z.infer<typeof insertCollectionSchema>;
 export type SavedRecipe = typeof savedRecipes.$inferSelect;
 export type SearchHistory = typeof searchHistory.$inferSelect;
 export type InsertSearchHistory = z.infer<typeof insertSearchHistorySchema>;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
