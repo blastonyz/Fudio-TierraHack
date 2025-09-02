@@ -33,9 +33,39 @@ const friendlyResponses = [
   "¡Súper! Tengo la combinación perfecta de sabores para ti 🎨🥘"
 ];
 
-// Función para generar respuesta corta basada en la consulta
-function generateShortResponse(query: string): string {
+// Función para detectar el tipo de consulta y generar respuesta apropiada
+function generateContextualResponse(query: string): string {
   const lowerQuery = query.toLowerCase();
+  
+  // Detectar preguntas específicas que requieren respuestas muy cortas
+  const isSpecificQuestion = 
+    lowerQuery.includes('¿') || 
+    lowerQuery.includes('cómo') || 
+    lowerQuery.includes('cuánto') ||
+    lowerQuery.includes('cuándo') ||
+    lowerQuery.includes('dónde') ||
+    lowerQuery.includes('qué') ||
+    lowerQuery.includes('por qué') ||
+    lowerQuery.includes('para qué') ||
+    lowerQuery.includes('como hacer') ||
+    lowerQuery.includes('que puedo');
+  
+  // Si es pregunta específica, respuesta súper corta
+  if (isSpecificQuestion) {
+    if (lowerQuery.includes('pasta') || lowerQuery.includes('espagueti')) {
+      return "¡Aquí tienes! 🍝";
+    } else if (lowerQuery.includes('empanada')) {
+      return "¡Perfectas! 🥟";
+    } else if (lowerQuery.includes('pizza')) {
+      return "¡Claro! 🍕";
+    } else if (lowerQuery.includes('taco')) {
+      return "¡Por supuesto! 🌮";
+    } else {
+      return "¡Aquí tienes! 🍽️";
+    }
+  }
+  
+  // Para búsquedas normales, respuestas creativas como antes
   
   if (lowerQuery.includes('pasta') || lowerQuery.includes('espagueti') || lowerQuery.includes('macarrones')) {
     return "¡Excelente elección! 🍝✨ Pastas";
@@ -88,8 +118,8 @@ export async function generateRecipeMatching(
   request: RecipeSearchRequest,
   availableRecipes: any[]
 ): Promise<RecipeMatchingResult> {
-  // Generar respuesta corta SIEMPRE basada en la consulta
-  const shortResponse = request.query ? generateShortResponse(request.query) : "¡Genial! 🍽️ Recetas";
+  // Generar respuesta contextual SIEMPRE basada en la consulta
+  const shortResponse = request.query ? generateContextualResponse(request.query) : "¡Genial! 🍽️ Recetas";
 
   try {
     const userQuery = request.query || '';
