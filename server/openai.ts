@@ -45,9 +45,11 @@ export async function generateRecipeMatching(
 
 REGLAS IMPORTANTES:
 1. SOLO puedes hablar sobre comida, recetas, ingredientes y cocina
-2. Si te preguntan algo que NO es sobre comida, responde: "Lo siento, solo puedo ayudarte con recetas y comida. ¿Qué te gustaría cocinar hoy?"
-3. Genera una respuesta personalizada basada en lo que el usuario pidió específicamente
-4. Selecciona y rankea las mejores recetas disponibles
+2. Si te preguntan algo que NO es sobre comida, responde EXACTAMENTE: "Solo ayudo con recetas 🍽️ ¿Qué cocinarás hoy?"
+3. Genera una respuesta de MÁXIMO 40 CARACTERES INCLUYENDO EMOJIS. MUY IMPORTANTE: NO MÁS DE 40 CARACTERES TOTAL
+4. USA EMOJIS relacionados con la comida
+5. Prioriza que el usuario vea las tarjetas de recetas, no texto largo
+6. Selecciona y rankea las mejores recetas disponibles
 
 Consulta del usuario: "${userQuery}"
 Ingredientes detectados: ${ingredients || 'Ninguno'}
@@ -66,7 +68,7 @@ Recetas disponibles: ${JSON.stringify(availableRecipes.map(r => ({
 Responde con JSON:
 {
   "recipeIds": ["id1", "id2", "id3", "id4", "id5"],
-  "personalizedResponse": "Respuesta personalizada que mencione específicamente lo que pidió (ej: 'Genial, encontré pastas deliciosas para ti' si pidió pastas)",
+  "personalizedResponse": "MÁXIMO 40 CARACTERES TOTAL. Ejemplos: '¡Genial! 🍝 Pastas' o '¡Perfecto! 🍕 Pizzas' o '¡Sí! 🌮 Tacos'",
   "reasoning": "Por qué estas recetas fueron seleccionadas"
 }`;
 
@@ -83,8 +85,42 @@ Responde con JSON:
     if (rawJson) {
       const result = JSON.parse(rawJson);
       
+      // Generar respuesta corta basada en la consulta del usuario en lugar de usar la respuesta de IA
+      let shortResponse = "¡Genial! 🍽️ Recetas";
+      
+      if (request.query) {
+        const query = request.query.toLowerCase();
+        if (query.includes('pasta') || query.includes('espagueti') || query.includes('macarrones')) {
+          shortResponse = "¡Genial! 🍝 Pastas";
+        } else if (query.includes('pizza')) {
+          shortResponse = "¡Perfecto! 🍕 Pizzas";
+        } else if (query.includes('pollo')) {
+          shortResponse = "¡Genial! 🐔 Pollo";
+        } else if (query.includes('carne')) {
+          shortResponse = "¡Genial! 🥩 Carne";
+        } else if (query.includes('pescado') || query.includes('salmón')) {
+          shortResponse = "¡Perfecto! 🐟 Pescado";
+        } else if (query.includes('postre') || query.includes('dulce')) {
+          shortResponse = "¡Increíble! 🍰 Postres";
+        } else if (query.includes('ensalada')) {
+          shortResponse = "¡Genial! 🥗 Ensaladas";
+        } else if (query.includes('taco')) {
+          shortResponse = "¡Perfecto! 🌮 Tacos";
+        } else if (query.includes('sushi')) {
+          shortResponse = "¡Genial! 🍣 Sushi";
+        } else if (query.includes('hamburguesa')) {
+          shortResponse = "¡Genial! 🍔 Hamburguesas";
+        } else if (query.includes('arroz')) {
+          shortResponse = "¡Perfecto! 🍚 Arroz";
+        } else if (query.includes('sopas') || query.includes('sopa')) {
+          shortResponse = "¡Genial! 🍲 Sopas";
+        } else {
+          shortResponse = "¡Genial! 🍽️ Recetas";
+        }
+      }
+      
       return {
-        briefResponse: result.personalizedResponse || "¡Genial! Encontré algunas recetas deliciosas para ti 🍽️",
+        briefResponse: shortResponse,
         recipeIds: result.recipeIds || [],
         reasoning: result.reasoning || "Recetas seleccionadas basadas en criterios disponibles",
       };
@@ -94,28 +130,37 @@ Responde con JSON:
   } catch (error) {
     console.error("Failed to generate recipe matching:", error);
     
-    // Generar respuesta de fallback personalizada basada en la consulta
-    let fallbackResponse = "¡Genial! Encontré algunas recetas deliciosas para ti 🍽️✨";
+    // Generar respuesta de fallback ultra corta (máximo 40 caracteres)
+    let fallbackResponse = "¡Genial! 🍽️ Recetas";
     
     if (request.query) {
       const query = request.query.toLowerCase();
       if (query.includes('pasta') || query.includes('espagueti') || query.includes('macarrones')) {
-        fallbackResponse = "¡Genial! Encontré pastas deliciosas para ti 🍝✨";
+        fallbackResponse = "¡Genial! 🍝 Pastas";
       } else if (query.includes('pizza')) {
-        fallbackResponse = "¡Perfecto! Encontré pizzas increíbles para ti 🍕🔥";
+        fallbackResponse = "¡Perfecto! 🍕 Pizzas";
       } else if (query.includes('pollo')) {
-        fallbackResponse = "¡Excelente! Encontré recetas de pollo deliciosas para ti 🐔👨‍🍳";
+        fallbackResponse = "¡Genial! 🐔 Pollo";
       } else if (query.includes('carne')) {
-        fallbackResponse = "¡Genial! Encontré recetas de carne sabrosas para ti 🥩✨";
+        fallbackResponse = "¡Genial! 🥩 Carne";
       } else if (query.includes('pescado') || query.includes('salmón')) {
-        fallbackResponse = "¡Perfecto! Encontré recetas de pescado frescas para ti 🐟🌟";
+        fallbackResponse = "¡Perfecto! 🐟 Pescado";
       } else if (query.includes('postre') || query.includes('dulce')) {
-        fallbackResponse = "¡Increíble! Encontré postres deliciosos para ti 🍰🎂";
+        fallbackResponse = "¡Increíble! 🍰 Postres";
       } else if (query.includes('ensalada')) {
-        fallbackResponse = "¡Excelente! Encontré ensaladas frescas para ti 🥗💚";
+        fallbackResponse = "¡Genial! 🥗 Ensaladas";
+      } else if (query.includes('taco')) {
+        fallbackResponse = "¡Perfecto! 🌮 Tacos";
+      } else if (query.includes('sushi')) {
+        fallbackResponse = "¡Genial! 🍣 Sushi";
       } else {
-        fallbackResponse = `¡Genial! Encontré recetas de ${request.query} para ti 🍽️✨`;
+        fallbackResponse = "¡Genial! 🍽️ Recetas";
       }
+    }
+    
+    // Limitar respuesta fallback a 40 caracteres
+    if (fallbackResponse.length > 40) {
+      fallbackResponse = fallbackResponse.substring(0, 37) + "...";
     }
     
     return {
