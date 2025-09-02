@@ -356,25 +356,28 @@ export default function Chat() {
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-8 left-0 right-0 px-4 py-2 bg-white/95 backdrop-blur-sm border-t border-border/30">
+      <div className="fixed bottom-8 left-0 right-0 px-4 py-3 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
-          <form onSubmit={handleSubmit} className="flex items-end space-x-3">
-            <div className="flex-1 relative">
+          <form onSubmit={handleSubmit} className="flex items-center space-x-2">
+            <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
               <Input
                 type="text"
-                placeholder="¿Qué tienes para cocinar? Escribe o sube fotos..."
+                placeholder="Describe tu ingredientes o sube una foto..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="modern-input w-full pr-14 text-base shadow-lg"
+                className="border-0 bg-transparent px-4 py-3 pr-12 text-base placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-2xl"
                 data-testid="input-search-query"
               />
+              
+              {/* Camera button inside input */}
               <button
                 type="button"
                 onClick={handlePhotoClick}
-                className="absolute right-4 top-1/2 transform -translate-y-1/2 p-2 hover:bg-primary/10 rounded-xl transition-all duration-300 hover:scale-110"
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-primary/10 hover:bg-primary/20 rounded-xl transition-all duration-200 hover:scale-105 group"
                 data-testid="button-attach-photos"
+                title="Subir foto de ingredientes"
               >
-                <i className="fas fa-camera text-primary text-lg"></i>
+                <i className="fas fa-camera text-primary text-sm group-hover:scale-110 transition-transform"></i>
               </button>
               
               <input
@@ -390,16 +393,17 @@ export default function Chat() {
               />
             </div>
             
+            {/* Send button */}
             <Button
               type="submit"
               disabled={searchMutation.isPending || (!query.trim() && selectedImages.length === 0)}
-              className="food-gradient text-white p-4 rounded-2xl hover:scale-105 transition-all duration-300 shadow-lg disabled:opacity-50 disabled:scale-100"
+              className="w-12 h-12 rounded-xl food-gradient text-white hover:scale-105 transition-all duration-300 shadow-md disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed flex items-center justify-center"
               data-testid="button-send-message"
             >
               {searchMutation.isPending ? (
-                <i className="fas fa-spinner fa-spin text-lg animate-pulse-subtle"></i>
+                <i className="fas fa-spinner fa-spin text-base"></i>
               ) : (
-                <i className="fas fa-paper-plane text-lg"></i>
+                <i className="fas fa-paper-plane text-base"></i>
               )}
             </Button>
           </form>
