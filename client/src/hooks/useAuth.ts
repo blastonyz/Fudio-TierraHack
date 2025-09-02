@@ -68,7 +68,7 @@ export function useAuth() {
   const { data: user, isLoading: isUserLoading } = useQuery<User>({
     queryKey: ["/api/auth/user"],
     retry: false,
-    enabled: !!supabaseUser && !currentGuestSession,
+    enabled: !!supabaseUser,
     staleTime: 5 * 60 * 1000, // 5 minutos
   });
 
@@ -130,8 +130,8 @@ export function useAuth() {
   };
 
   const isGuest = !!currentGuestSession && !supabaseUser;
-  const isAuthenticated = !!supabaseUser && !!user;
-  const authLoading = isLoading || (!!supabaseUser && isUserLoading);
+  const isAuthenticated = !!supabaseUser;
+  const authLoading = isLoading;
 
   return {
     user,

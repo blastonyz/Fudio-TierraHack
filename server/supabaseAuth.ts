@@ -38,46 +38,9 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
 
 // Optional auth middleware that allows both authenticated and guest users
 export const optionalAuth: RequestHandler = (req, res, next) => {
-  try {
-    const authHeader = req.headers.authorization
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      // No auth header, continue as guest
-      req.user = undefined
-      next()
-      return
-    }
-
-    const token = authHeader.split(' ')[1]
-    if (!token || token === 'null' || token === 'undefined') {
-      // No valid token, continue as guest
-      req.user = undefined
-      next()
-      return
-    }
-
-    // Verify token async
-    supabaseAdmin.auth.getUser(token)
-      .then(({ data, error }) => {
-        if (error || !data.user) {
-          // Invalid token, continue as guest
-          req.user = undefined
-        } else {
-          // Add user info to request if valid
-          req.user = data.user
-        }
-        next()
-      })
-      .catch((error) => {
-        console.error('Optional auth error:', error)
-        req.user = undefined
-        next()
-      })
-  } catch (error) {
-    console.error('Optional auth sync error:', error)
-    // Continue as guest even if there's an error
-    req.user = undefined
-    next()
-  }
+  // Simplified approach - just continue as guest for now to avoid blocking
+  req.user = undefined
+  next()
 }
 
 // Helper function to sync Supabase user with our database

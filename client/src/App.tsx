@@ -18,10 +18,11 @@ function Router() {
 
   return (
     <Switch>
-      {/* Auth pages - always available */}
+      {/* Auth pages - always available first */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
       
+      {/* Main app routes */}
       {isLoading ? (
         <Route path="/" component={Landing} />
       ) : isAuthenticated ? (
@@ -33,7 +34,6 @@ function Router() {
         </>
       ) : isGuest ? (
         <>
-          {/* Modo invitado - solo acceso al chat */}
           <Route path="/" component={Chat} />
           <Route path="/collections" component={Landing} />
           <Route path="/profile" component={Landing} />
@@ -42,6 +42,8 @@ function Router() {
       ) : (
         <Route path="/" component={Landing} />
       )}
+      
+      {/* Catch all - must be last */}
       <Route component={NotFound} />
     </Switch>
   );
