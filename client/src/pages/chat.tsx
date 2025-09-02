@@ -217,26 +217,26 @@ export default function Chat() {
   return (
     <div className="min-h-screen max-w-md mx-auto bg-background relative pb-20">
       {/* Modern Header */}
-      <header className="sticky top-0 z-50 glass-card px-6 py-4 animate-fade-in">
+      <header className="sticky top-0 z-50 glass-card px-4 py-2 animate-fade-in">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <div className="w-10 h-10 food-gradient rounded-2xl flex items-center justify-center shadow-lg">
-              <i className="fas fa-utensils text-white text-lg"></i>
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
+              <i className="fas fa-utensils text-white text-sm"></i>
             </div>
             <div>
-              <h1 className="text-2xl font-bold text-foreground">Fudio</h1>
-              <p className="text-xs text-muted-foreground">Tu asistente culinario</p>
+              <h1 className="text-lg font-bold text-foreground">Fudio</h1>
+              <p className="text-xs text-muted-foreground leading-none">Asistente culinario</p>
             </div>
           </div>
-          <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2">
             <button 
-              className="p-3 hover:bg-muted/50 rounded-2xl transition-all duration-300 hover:scale-105" 
+              className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105" 
               onClick={() => setShowFilters(true)}
               data-testid="button-open-filters"
             >
-              <i className="fas fa-sliders-h text-muted-foreground text-lg"></i>
+              <i className="fas fa-sliders-h text-muted-foreground text-sm"></i>
             </button>
-            <div className="w-10 h-10 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-2xl overflow-hidden border-2 border-white shadow-md">
+            <div className="w-8 h-8 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-xl overflow-hidden border border-white shadow-md">
               {user?.profileImageUrl ? (
                 <img 
                   src={user.profileImageUrl} 
@@ -245,7 +245,7 @@ export default function Chat() {
                 />
               ) : (
                 <div className="w-full h-full food-gradient flex items-center justify-center">
-                  <i className="fas fa-user text-white text-sm"></i>
+                  <i className="fas fa-user text-white text-xs"></i>
                 </div>
               )}
             </div>
