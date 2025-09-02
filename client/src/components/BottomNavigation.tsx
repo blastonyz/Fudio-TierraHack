@@ -51,7 +51,7 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
             >
               {/* Active indicator - muy sutil */}
               {currentPage === item.id && (
-                <div className="absolute -top-0.5 w-2 h-0.5 bg-primary rounded-full"></div>
+                <div className="absolute -top-0.5 w-4 h-0.5 bg-primary rounded-full"></div>
               )}
               
               <div className={`w-4 h-4 flex items-center justify-center transition-all duration-200`}>
