@@ -74,6 +74,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   };
 
   return (
+    <>
     <div 
       className="recipe-card glass-card rounded-2xl overflow-hidden shadow-lg border border-border/50 animate-fade-in hover:shadow-xl hover:scale-[1.02] transition-all duration-300 cursor-pointer"
       onClick={handleOpenVideo}
@@ -164,17 +165,18 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 
         </div>
       </div>
-
-      {/* Save to Collection Modal */}
-      <SaveToCollectionModal
-        isOpen={showSaveModal}
-        onClose={() => setShowSaveModal(false)}
-        recipe={{
-          id: recipe.id,
-          title: recipe.title,
-          isSaved: recipe.isSaved,
-        }}
-      />
     </div>
+
+    {/* Save to Collection Modal - Rendered outside the clickable card */}
+    <SaveToCollectionModal
+      isOpen={showSaveModal}
+      onClose={() => setShowSaveModal(false)}
+      recipe={{
+        id: recipe.id,
+        title: recipe.title,
+        isSaved: recipe.isSaved,
+      }}
+    />
+    </>
   );
 }
