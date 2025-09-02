@@ -182,6 +182,9 @@ export default function Collections() {
 
   if (selectedCollection) {
     const collection = collections?.find(c => c.id === selectedCollection);
+    const isVirtualSaved = selectedCollection === 'saved';
+    const recipesToShow = isVirtualSaved ? savedRecipes : collectionRecipes;
+    const displayName = isVirtualSaved ? 'Recetas Guardadas' : collection?.name;
     
     return (
       <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
@@ -195,30 +198,75 @@ export default function Collections() {
             >
               <i className="fas fa-arrow-left text-muted-foreground text-sm"></i>
             </button>
-            <h1 className="text-lg font-bold text-foreground truncate">{collection?.name}</h1>
+            <div className="flex items-center space-x-2">
+              {isVirtualSaved && (
+                <div className="w-6 h-6 bg-primary/10 rounded-lg flex items-center justify-center">
+                  <i className="fas fa-bookmark text-primary text-xs"></i>
+                </div>
+              )}
+              <h1 className="text-lg font-bold text-foreground truncate">{displayName}</h1>
+            </div>
             <button className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105">
               <i className="fas fa-ellipsis-h text-muted-foreground text-sm"></i>
             </button>
           </div>
         </header>
 
-        {/* Collection Recipes */}
-        <main className="px-3 py-4 pb-20">
-          {collectionRecipes && collectionRecipes.length > 0 ? (
+        {/* Recipe Stats */}
+        {isVirtualSaved && (
+          <div className="px-3 py-2">
+            <div className="glass-card rounded-xl p-3 border border-primary/20">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-2">
+                  <div className="w-8 h-8 food-gradient rounded-lg flex items-center justify-center">
+                    <i className="fas fa-heart text-white text-sm"></i>
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">
+                      {savedRecipes?.length || 0} recetas guardadas
+                    </p>
+                    <p className="text-xs text-muted-foreground">Tus favoritas de siempre</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="text-xs text-muted-foreground">Fácil acceso</p>
+                  <p className="text-xs text-primary font-medium">Siempre disponibles</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Collection/Saved Recipes */}
+        <main className="px-3 py-2 pb-20">
+          {recipesToShow && recipesToShow.length > 0 ? (
             <div className="grid grid-cols-1 gap-3">
-              {collectionRecipes.map((recipe) => (
+              {recipesToShow.map((recipe) => (
                 <RecipeCard key={recipe.id} recipe={recipe} />
               ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <div className="w-12 h-12 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-3">
-                <i className="fas fa-folder-open text-muted-foreground text-lg"></i>
+            <div className="text-center py-12">
+              <div className="w-16 h-16 bg-gradient-to-br from-muted/30 to-muted/10 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
+                <i className={`${isVirtualSaved ? 'fas fa-bookmark' : 'fas fa-folder-open'} text-muted-foreground text-xl`}></i>
               </div>
-              <h3 className="text-base font-semibold text-foreground mb-2">Colección vacía</h3>
-              <p className="text-sm text-muted-foreground">
-                Aún no has agregado recetas a esta colección.
+              <h3 className="text-lg font-semibold text-foreground mb-2">
+                {isVirtualSaved ? 'Sin recetas guardadas' : 'Colección vacía'}
+              </h3>
+              <p className="text-sm text-muted-foreground mb-4 max-w-xs mx-auto leading-relaxed">
+                {isVirtualSaved 
+                  ? 'Guarda tus recetas favoritas para encontrarlas fácilmente después.'
+                  : 'Aún no has agregado recetas a esta colección.'
+                }
               </p>
+              {isVirtualSaved && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">💡 Consejo:</p>
+                  <p className="text-xs text-muted-foreground">
+                    Busca recetas en el chat y guárdalas tocando el ❤️
+                  </p>
+                </div>
+              )}
             </div>
           )}
         </main>
