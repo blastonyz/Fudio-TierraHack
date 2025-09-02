@@ -36,30 +36,30 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 glass-card border-t-0 z-50">
-      <div className="max-w-md mx-auto px-6 py-4">
+      <div className="max-w-md mx-auto px-4 py-2">
         <div className="flex items-center justify-around">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => setLocation(item.path)}
-              className={`relative flex flex-col items-center space-y-2 transition-all duration-300 p-2 rounded-2xl ${
+              className={`relative flex flex-col items-center space-y-1 transition-all duration-300 p-2 rounded-xl ${
                 currentPage === item.id
-                  ? "text-primary scale-110"
-                  : "text-muted-foreground hover:text-foreground hover:scale-105"
+                  ? "text-primary"
+                  : "text-muted-foreground hover:text-foreground"
               }`}
               data-testid={`nav-${item.id}`}
             >
               {/* Active indicator */}
               {currentPage === item.id && (
-                <div className="absolute -top-1 w-6 h-1 food-gradient rounded-full animate-slide-up"></div>
+                <div className="absolute -top-1 w-5 h-1 food-gradient rounded-full animate-slide-up"></div>
               )}
               
-              <div className={`w-12 h-12 rounded-2xl flex items-center justify-center transition-all duration-300 ${
+              <div className={`w-8 h-8 rounded-xl flex items-center justify-center transition-all duration-300 ${
                 currentPage === item.id 
-                  ? "bg-primary/10 shadow-lg" 
+                  ? "bg-primary/10" 
                   : "hover:bg-muted/50"
               }`}>
-                <i className={`${item.icon} text-xl`}></i>
+                <i className={`${item.icon} text-base`}></i>
               </div>
               
               <span className={`text-xs font-medium transition-all duration-300 ${
