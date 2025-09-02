@@ -469,7 +469,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Weekly menu generation
-  app.post('/api/weekly-menu', isAuthenticated, async (req: any, res) => {
+  app.post('/api/weekly-menu', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const user = await storage.getUser(userId);
