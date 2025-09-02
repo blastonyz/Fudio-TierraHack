@@ -204,6 +204,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Save chat message for both authenticated and guest users
       const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
       
+      console.log('Saving chat message with:', {
+        isAuthenticated,
+        userId,
+        willSaveAsUserId: isAuthenticated && userId ? userId : null,
+        willSaveAsSessionId: isAuthenticated ? null : sessionId
+      });
+      
       const chatMessage = {
         userId: isAuthenticated && userId ? userId : null,
         sessionId: isAuthenticated ? null : sessionId,
@@ -540,7 +547,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = isAuthenticated ? req.user.id : null;
       const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
       
+      console.log('Loading chat messages for:', {
+        isAuthenticated,
+        userId,
+        sessionId,
+        headers: {
+          'x-supabase-user-id': req.headers['x-supabase-user-id'],
+          'x-supabase-user-email': req.headers['x-supabase-user-email']
+        }
+      });
+      
       const messages = await storage.getUserChatMessages(userId, sessionId, 10);
+      console.log('Found messages:', messages.length);
       
       // Return messages in reverse chronological order (most recent first)
       res.json(messages.reverse());
