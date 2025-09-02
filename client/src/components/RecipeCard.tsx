@@ -133,14 +133,14 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         {/* Content Overlay - Todo sobre la imagen */}
         <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
           {/* Title */}
-          <h3 className="font-bold text-lg text-white line-clamp-2 leading-tight mb-2">
+          <h3 className="font-bold text-lg text-white line-clamp-2 leading-tight mb-3">
             {recipe.title}
           </h3>
           
           {/* Creator destacado - Como @kulinariarecetas */}
-          <div className="flex items-center space-x-2 mb-3 text-[13px]">
-            <div className="w-8 h-8 food-gradient rounded-full flex items-center justify-center shadow-lg">
-              <i className="fas fa-chef-hat text-white text-sm"></i>
+          <div className="flex items-center space-x-2 mb-2 text-[13px]">
+            <div className="w-7 h-7 food-gradient rounded-full flex items-center justify-center shadow-lg">
+              <i className="fas fa-chef-hat text-white text-xs"></i>
             </div>
             <div className="flex-1 min-w-0">
               <span className="text-sm font-bold text-white truncate block">
@@ -148,9 +148,27 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
                  recipe.creatorTiktok ? `@${recipe.creatorTiktok.replace('@', '')}` : 
                  recipe.creatorName}
               </span>
-              <div className="flex items-center space-x-2 mt-0.5">
-                <span className="text-xs text-white/80">Chef</span>
-              </div>
+              <span className="text-xs text-white/80">Chef</span>
+            </div>
+          </div>
+
+          {/* Ingredientes principales - Máximo 3 */}
+          <div className="mb-3">
+            <div className="flex items-center space-x-1 mb-1">
+              <i className="fas fa-carrot text-orange-300 text-xs"></i>
+              <span className="text-xs font-medium text-white/90">Ingredientes:</span>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {recipe.ingredients.slice(0, 3).map((ingredient, index) => (
+                <span key={index} className="px-2 py-0.5 bg-white/15 backdrop-blur-sm text-white text-xs rounded-full font-medium border border-white/20">
+                  {ingredient}
+                </span>
+              ))}
+              {recipe.ingredients.length > 3 && (
+                <span className="px-2 py-0.5 bg-white/10 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium border border-white/10">
+                  +{recipe.ingredients.length - 3} más
+                </span>
+              )}
             </div>
           </div>
 
