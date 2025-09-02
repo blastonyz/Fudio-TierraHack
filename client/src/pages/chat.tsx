@@ -133,15 +133,35 @@ export default function Chat() {
       });
       
       setMessages(historyMessages);
-      
-      // Scroll to bottom after loading history
-      setTimeout(() => {
-        if (chatContainerRef.current) {
-          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-        }
-      }, 100);
     }
   }, [chatHistory]);
+
+  // Función para hacer scroll al último mensaje
+  const scrollToBottom = () => {
+    if (chatContainerRef.current) {
+      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    }
+  };
+
+  // Scroll al último mensaje siempre que cambien los mensajes
+  useEffect(() => {
+    // Usar múltiples timeouts para asegurar que funcione
+    const timeouts = [50, 100, 200, 500].map(delay =>
+      setTimeout(scrollToBottom, delay)
+    );
+    
+    return () => {
+      timeouts.forEach(timeout => clearTimeout(timeout));
+    };
+  }, [messages]);
+
+  // Scroll al último mensaje cuando el componente se monte (al volver al chat)
+  useEffect(() => {
+    // Scroll inmediato y con delay para asegurar que funcione
+    scrollToBottom();
+    const timeout = setTimeout(scrollToBottom, 100);
+    return () => clearTimeout(timeout);
+  }, []);
 
   const searchMutation = useMutation({
     mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
