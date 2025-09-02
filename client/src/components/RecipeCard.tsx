@@ -138,7 +138,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           </h3>
           
           {/* Creator destacado - Como @kulinariarecetas */}
-          <div className="flex items-center space-x-2 mb-3">
+          <div className="flex items-center space-x-2 mb-3 text-[13px]">
             <div className="w-8 h-8 food-gradient rounded-full flex items-center justify-center shadow-lg">
               <i className="fas fa-chef-hat text-white text-sm"></i>
             </div>
