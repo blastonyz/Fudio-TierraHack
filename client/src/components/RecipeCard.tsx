@@ -149,9 +149,6 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
                  recipe.creatorName}
               </span>
               <div className="flex items-center space-x-2 mt-0.5">
-                {recipe.creatorInstagram && (
-                  <i className="fab fa-instagram text-pink-300 text-xs"></i>
-                )}
                 <span className="text-xs text-white/80">Chef</span>
               </div>
             </div>
