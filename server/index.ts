@@ -6,6 +6,15 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
+// Agregar headers CSP para solucionar el problema de Replit plugins
+app.use((req, res, next) => {
+  res.setHeader(
+    'Content-Security-Policy', 
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'; style-src 'self' 'unsafe-inline' https:;"
+  );
+  next();
+});
+
 app.use((req, res, next) => {
   const start = Date.now();
   const path = req.path;
