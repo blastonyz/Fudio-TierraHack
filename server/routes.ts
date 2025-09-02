@@ -68,7 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // User preferences
-  app.put('/api/user/preferences', isAuthenticated, async (req: any, res) => {
+  app.put('/api/user/preferences', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const preferences = req.body;
@@ -105,7 +105,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.resetDailySearchCount(userId);
         }
 
-        if (!user.isPremium && (user.dailySearchCount || 0) >= 10) {
+        if (!user.isPremium && (user.dailySearchCount || 0) >= 20) {
           return res.status(429).json({ 
             message: "Daily search limit reached",
             isLimitExceeded: true 
@@ -201,9 +201,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Save chat message for both authenticated and guest users
+      const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+      
+      console.log('Chat Debug:', {
+        isAuthenticated,
+        userId,
+        userFromReq: req.user?.id,
+        sessionId,
+        originalSessionId: req.sessionID,
+        headerSessionId: req.headers['x-session-id']
+      });
+      
       const chatMessage = {
-        userId: isAuthenticated ? userId : null,
-        sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] as string),
+        userId: isAuthenticated && userId ? userId : null,
+        sessionId: isAuthenticated ? null : sessionId,
         userMessage: query || `Imagen enviada con ingredientes: ${detectedIngredients.join(', ')}`,
         aiResponse: aiResult.briefResponse,
         messageType: imageFiles && imageFiles.length > 0 ? 'image' : 'text',
@@ -461,7 +472,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!isAuthenticated) {
         return res.json({ 
           dailySearchCount: 0, 
-          maxDailySearches: 10, 
+          maxDailySearches: 20, 
           isPremium: false 
         });
       }
