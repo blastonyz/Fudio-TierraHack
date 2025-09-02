@@ -141,7 +141,7 @@ export default function LoginPage() {
         <CardFooter className="text-center">
           <p className="text-sm text-muted-foreground">
             ¿No tienes cuenta?{" "}
-            <Link href="/register">
+            <Link href="/access">
               <Button variant="link" className="p-0 h-auto font-medium text-primary" data-testid="link-register">
                 Crear cuenta
               </Button>

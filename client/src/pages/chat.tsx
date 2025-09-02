@@ -358,7 +358,7 @@ export default function Chat() {
               </p>
             </div>
             <Button 
-              onClick={() => window.location.href = "/api/login"}
+              onClick={() => window.location.href = "/access"}
               size="sm"
               className="bg-orange-600 hover:bg-orange-700 text-white text-xs px-3 py-1"
             >
@@ -407,7 +407,7 @@ export default function Chat() {
                   <div className="mt-4 p-3 bg-primary/5 rounded-2xl border border-primary/20">
                     <p className="text-xs text-primary font-medium mb-2">¿Te gusta Fudio?</p>
                     <Button 
-                      onClick={() => window.location.href = "/api/login"}
+                      onClick={() => window.location.href = "/access"}
                       size="sm"
                       className="w-full bg-primary hover:bg-primary/90 text-white text-xs py-2"
                     >
