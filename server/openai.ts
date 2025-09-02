@@ -33,10 +33,64 @@ const friendlyResponses = [
   "¡Súper! Tengo la combinación perfecta de sabores para ti 🎨🥘"
 ];
 
+// Función para generar respuesta corta basada en la consulta
+function generateShortResponse(query: string): string {
+  const lowerQuery = query.toLowerCase();
+  
+  if (lowerQuery.includes('pasta') || lowerQuery.includes('espagueti') || lowerQuery.includes('macarrones')) {
+    return "¡Genial! 🍝 Pastas";
+  } else if (lowerQuery.includes('pizza')) {
+    return "¡Perfecto! 🍕 Pizzas";
+  } else if (lowerQuery.includes('pollo')) {
+    return "¡Genial! 🐔 Pollo";
+  } else if (lowerQuery.includes('carne')) {
+    return "¡Genial! 🥩 Carne";
+  } else if (lowerQuery.includes('pescado') || lowerQuery.includes('salmón')) {
+    return "¡Perfecto! 🐟 Pescado";
+  } else if (lowerQuery.includes('postre') || lowerQuery.includes('dulce')) {
+    return "¡Increíble! 🍰 Postres";
+  } else if (lowerQuery.includes('ensalada')) {
+    return "¡Genial! 🥗 Ensaladas";
+  } else if (lowerQuery.includes('taco')) {
+    return "¡Perfecto! 🌮 Tacos";
+  } else if (lowerQuery.includes('sushi')) {
+    return "¡Genial! 🍣 Sushi";
+  } else if (lowerQuery.includes('hamburguesa')) {
+    return "¡Genial! 🍔 Hamburguesas";
+  } else if (lowerQuery.includes('arroz')) {
+    return "¡Perfecto! 🍚 Arroz";
+  } else if (lowerQuery.includes('sopas') || lowerQuery.includes('sopa')) {
+    return "¡Genial! 🍲 Sopas";
+  } else if (lowerQuery.includes('empanada')) {
+    return "¡Perfecto! 🥟 Empanadas";
+  } else if (lowerQuery.includes('desayuno')) {
+    return "¡Genial! 🍳 Desayunos";
+  } else if (lowerQuery.includes('sandwich') || lowerQuery.includes('sándwich')) {
+    return "¡Perfecto! 🥪 Sandwiches";
+  } else if (lowerQuery.includes('quesadilla')) {
+    return "¡Genial! 🧀 Quesadillas";
+  } else if (lowerQuery.includes('salsa')) {
+    return "¡Perfecto! 🍅 Salsas";
+  } else if (lowerQuery.includes('bebida') || lowerQuery.includes('jugo')) {
+    return "¡Genial! 🥤 Bebidas";
+  } else if (lowerQuery.includes('vegetariano') || lowerQuery.includes('vegano')) {
+    return "¡Perfecto! 🌱 Veggie";
+  } else if (lowerQuery.includes('rapido') || lowerQuery.includes('rápido') || lowerQuery.includes('fácil')) {
+    return "¡Genial! ⚡ Rápido";
+  } else if (lowerQuery.includes('dulce') || lowerQuery.includes('galleta')) {
+    return "¡Increíble! 🍪 Dulces";
+  } else {
+    return "¡Genial! 🍽️ Recetas";
+  }
+}
+
 export async function generateRecipeMatching(
   request: RecipeSearchRequest,
   availableRecipes: any[]
 ): Promise<RecipeMatchingResult> {
+  // Generar respuesta corta SIEMPRE basada en la consulta
+  const shortResponse = request.query ? generateShortResponse(request.query) : "¡Genial! 🍽️ Recetas";
+
   try {
     const userQuery = request.query || '';
     const ingredients = request.ingredients?.join(', ') || '';
@@ -85,39 +139,7 @@ Responde con JSON:
     if (rawJson) {
       const result = JSON.parse(rawJson);
       
-      // Generar respuesta corta basada en la consulta del usuario en lugar de usar la respuesta de IA
-      let shortResponse = "¡Genial! 🍽️ Recetas";
-      
-      if (request.query) {
-        const query = request.query.toLowerCase();
-        if (query.includes('pasta') || query.includes('espagueti') || query.includes('macarrones')) {
-          shortResponse = "¡Genial! 🍝 Pastas";
-        } else if (query.includes('pizza')) {
-          shortResponse = "¡Perfecto! 🍕 Pizzas";
-        } else if (query.includes('pollo')) {
-          shortResponse = "¡Genial! 🐔 Pollo";
-        } else if (query.includes('carne')) {
-          shortResponse = "¡Genial! 🥩 Carne";
-        } else if (query.includes('pescado') || query.includes('salmón')) {
-          shortResponse = "¡Perfecto! 🐟 Pescado";
-        } else if (query.includes('postre') || query.includes('dulce')) {
-          shortResponse = "¡Increíble! 🍰 Postres";
-        } else if (query.includes('ensalada')) {
-          shortResponse = "¡Genial! 🥗 Ensaladas";
-        } else if (query.includes('taco')) {
-          shortResponse = "¡Perfecto! 🌮 Tacos";
-        } else if (query.includes('sushi')) {
-          shortResponse = "¡Genial! 🍣 Sushi";
-        } else if (query.includes('hamburguesa')) {
-          shortResponse = "¡Genial! 🍔 Hamburguesas";
-        } else if (query.includes('arroz')) {
-          shortResponse = "¡Perfecto! 🍚 Arroz";
-        } else if (query.includes('sopas') || query.includes('sopa')) {
-          shortResponse = "¡Genial! 🍲 Sopas";
-        } else {
-          shortResponse = "¡Genial! 🍽️ Recetas";
-        }
-      }
+      // Usar siempre nuestra respuesta corta personalizada
       
       return {
         briefResponse: shortResponse,
@@ -130,41 +152,10 @@ Responde con JSON:
   } catch (error) {
     console.error("Failed to generate recipe matching:", error);
     
-    // Generar respuesta de fallback ultra corta (máximo 40 caracteres)
-    let fallbackResponse = "¡Genial! 🍽️ Recetas";
-    
-    if (request.query) {
-      const query = request.query.toLowerCase();
-      if (query.includes('pasta') || query.includes('espagueti') || query.includes('macarrones')) {
-        fallbackResponse = "¡Genial! 🍝 Pastas";
-      } else if (query.includes('pizza')) {
-        fallbackResponse = "¡Perfecto! 🍕 Pizzas";
-      } else if (query.includes('pollo')) {
-        fallbackResponse = "¡Genial! 🐔 Pollo";
-      } else if (query.includes('carne')) {
-        fallbackResponse = "¡Genial! 🥩 Carne";
-      } else if (query.includes('pescado') || query.includes('salmón')) {
-        fallbackResponse = "¡Perfecto! 🐟 Pescado";
-      } else if (query.includes('postre') || query.includes('dulce')) {
-        fallbackResponse = "¡Increíble! 🍰 Postres";
-      } else if (query.includes('ensalada')) {
-        fallbackResponse = "¡Genial! 🥗 Ensaladas";
-      } else if (query.includes('taco')) {
-        fallbackResponse = "¡Perfecto! 🌮 Tacos";
-      } else if (query.includes('sushi')) {
-        fallbackResponse = "¡Genial! 🍣 Sushi";
-      } else {
-        fallbackResponse = "¡Genial! 🍽️ Recetas";
-      }
-    }
-    
-    // Limitar respuesta fallback a 40 caracteres
-    if (fallbackResponse.length > 40) {
-      fallbackResponse = fallbackResponse.substring(0, 37) + "...";
-    }
+    // Usar la misma respuesta corta que generamos al inicio
     
     return {
-      briefResponse: fallbackResponse,
+      briefResponse: shortResponse,
       recipeIds: availableRecipes.slice(0, 5).map(r => r.id),
       reasoning: "Selección por defecto de recetas disponibles",
     };
