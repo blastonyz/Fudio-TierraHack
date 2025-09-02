@@ -38,49 +38,49 @@ function generateShortResponse(query: string): string {
   const lowerQuery = query.toLowerCase();
   
   if (lowerQuery.includes('pasta') || lowerQuery.includes('espagueti') || lowerQuery.includes('macarrones')) {
-    return "¡Genial! 🍝 Pastas";
+    return "¡Excelente elección! 🍝✨ Pastas";
   } else if (lowerQuery.includes('pizza')) {
-    return "¡Perfecto! 🍕 Pizzas";
+    return "¡Qué antojo! 🍕🔥 Pizzas";
   } else if (lowerQuery.includes('pollo')) {
-    return "¡Genial! 🐔 Pollo";
+    return "¡Súper rico! 🐔👨‍🍳 Pollo";
   } else if (lowerQuery.includes('carne')) {
-    return "¡Genial! 🥩 Carne";
+    return "¡Delicioso! 🥩🌟 Carne";
   } else if (lowerQuery.includes('pescado') || lowerQuery.includes('salmón')) {
-    return "¡Perfecto! 🐟 Pescado";
+    return "¡Qué fresco! 🐟💙 Pescado";
   } else if (lowerQuery.includes('postre') || lowerQuery.includes('dulce')) {
-    return "¡Increíble! 🍰 Postres";
+    return "¡Qué dulzura! 🍰💕 Postres";
   } else if (lowerQuery.includes('ensalada')) {
-    return "¡Genial! 🥗 Ensaladas";
+    return "¡Qué saludable! 🥗💚 Ensaladas";
   } else if (lowerQuery.includes('taco')) {
-    return "¡Perfecto! 🌮 Tacos";
+    return "¡Vamos México! 🌮🇲🇽 Tacos";
   } else if (lowerQuery.includes('sushi')) {
-    return "¡Genial! 🍣 Sushi";
+    return "¡Qué elegante! 🍣⭐ Sushi";
   } else if (lowerQuery.includes('hamburguesa')) {
-    return "¡Genial! 🍔 Hamburguesas";
+    return "¡Tremendo! 🍔💥 Hamburguesas";
   } else if (lowerQuery.includes('arroz')) {
-    return "¡Perfecto! 🍚 Arroz";
+    return "¡Básico y rico! 🍚✨ Arroz";
   } else if (lowerQuery.includes('sopas') || lowerQuery.includes('sopa')) {
-    return "¡Genial! 🍲 Sopas";
+    return "¡Calientito! 🍲🔥 Sopas";
   } else if (lowerQuery.includes('empanada')) {
-    return "¡Perfecto! 🥟 Empanadas";
+    return "¡Qué tradición! 🥟❤️ Empanadas";
   } else if (lowerQuery.includes('desayuno')) {
-    return "¡Genial! 🍳 Desayunos";
+    return "¡Buenos días! 🍳☀️ Desayunos";
   } else if (lowerQuery.includes('sandwich') || lowerQuery.includes('sándwich')) {
-    return "¡Perfecto! 🥪 Sandwiches";
+    return "¡Práctico! 🥪⚡ Sandwiches";
   } else if (lowerQuery.includes('quesadilla')) {
-    return "¡Genial! 🧀 Quesadillas";
+    return "¡Puro queso! 🧀😋 Quesadillas";
   } else if (lowerQuery.includes('salsa')) {
-    return "¡Perfecto! 🍅 Salsas";
+    return "¡Puro sabor! 🍅🌶️ Salsas";
   } else if (lowerQuery.includes('bebida') || lowerQuery.includes('jugo')) {
-    return "¡Genial! 🥤 Bebidas";
+    return "¡Refrescante! 🥤💧 Bebidas";
   } else if (lowerQuery.includes('vegetariano') || lowerQuery.includes('vegano')) {
-    return "¡Perfecto! 🌱 Veggie";
+    return "¡Qué verde! 🌱💚 Veggie";
   } else if (lowerQuery.includes('rapido') || lowerQuery.includes('rápido') || lowerQuery.includes('fácil')) {
-    return "¡Genial! ⚡ Rápido";
+    return "¡Sin complicar! ⚡👌 Rápido";
   } else if (lowerQuery.includes('dulce') || lowerQuery.includes('galleta')) {
-    return "¡Increíble! 🍪 Dulces";
+    return "¡Qué rico! 🍪💖 Dulces";
   } else {
-    return "¡Genial! 🍽️ Recetas";
+    return "¡Excelente elección! 🍽️🌟";
   }
 }
 
