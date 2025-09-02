@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import Landing from "@/pages/landing";
 import Login from "@/pages/login";
 import Register from "@/pages/register";
+import AccessPage from "@/pages/access";
 import Chat from "@/pages/chat";
 import Collections from "@/pages/collections";
 import Profile from "@/pages/profile";
@@ -21,6 +22,7 @@ function Router() {
       {/* Auth pages - always available first */}
       <Route path="/login" component={Login} />
       <Route path="/register" component={Register} />
+      <Route path="/access" component={AccessPage} />
       
       {/* Main app routes */}
       {isLoading ? (

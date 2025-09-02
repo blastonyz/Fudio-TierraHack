@@ -65,7 +65,7 @@ export default function Landing() {
 
         {/* CTA */}
         <div className="space-y-3 pt-4">
-          <Link href="/login">
+          <Link href="/access">
             <Button 
               className="w-full food-gradient text-white py-3 text-base font-semibold rounded-2xl hover:scale-105 transition-all duration-300 shadow-lg animate-slide-up"
               style={{animationDelay: '0.4s'}}

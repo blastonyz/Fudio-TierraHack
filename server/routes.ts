@@ -150,7 +150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/search', optionalInternalAuth, upload.array('images', 3), async (req: any, res) => {
     try {
       // Verificar si es usuario autenticado o invitado
-      const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
+      const isAuthenticated = !!req.user;
       const userId = isAuthenticated ? req.user.id : null;
       let user = null;
 
@@ -584,7 +584,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get chat message history - For both authenticated and guest users
   app.get('/api/chat/messages', optionalInternalAuth, async (req: any, res) => {
     try {
-      const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
+      const isAuthenticated = !!req.user;
       const userId = isAuthenticated ? req.user.id : null;
       const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
       
