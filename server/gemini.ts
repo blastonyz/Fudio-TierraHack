@@ -39,7 +39,7 @@ Respond with JSON in this format:
     contents.push(systemPrompt);
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.0-flash-lite",
       config: {
         systemInstruction: systemPrompt,
         responseMimeType: "application/json",
