@@ -85,6 +85,49 @@ export const optionalInternalAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
+// Hybrid auth middleware - works with both Supabase and internal auth
+export const hybridAuth: RequestHandler = async (req, res, next) => {
+  try {
+    // First check for Supabase auth in custom header
+    const supabaseUserId = req.headers['x-supabase-user-id'];
+    const supabaseEmail = req.headers['x-supabase-user-email'];
+    
+    if (supabaseUserId && supabaseEmail) {
+      // User is authenticated with Supabase
+      req.user = {
+        id: supabaseUserId as string,
+        email: supabaseEmail as string,
+        authType: 'supabase'
+      };
+      return next();
+    }
+
+    // Fallback to internal auth
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const decoded = verifyToken(token);
+    
+    if (!decoded) {
+      return res.status(401).json({ message: 'Invalid token' });
+    }
+
+    const user = await storage.getUser(decoded.userId);
+    if (!user) {
+      return res.status(401).json({ message: 'User not found' });
+    }
+
+    req.user = { ...user, authType: 'internal' };
+    next();
+  } catch (error) {
+    console.error('Hybrid auth error:', error);
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+};
+
 // Auth helper functions
 export const authHelpers = {
   hashPassword,

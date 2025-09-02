@@ -1,5 +1,6 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
 import { getAuthToken } from "./internalAuth";
+import { supabase } from "./supabase";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -8,13 +9,24 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
-function getAuthHeaders() {
+async function getAuthHeaders() {
+  // Check for Supabase session first
+  const { data: { session } } = await supabase.auth.getSession();
+  if (session?.user) {
+    return {
+      'x-supabase-user-id': session.user.id,
+      'x-supabase-user-email': session.user.email || '',
+    };
+  }
+
+  // Fallback to internal auth token
   const token = getAuthToken();
   if (token) {
     return {
       'Authorization': `Bearer ${token}`,
     };
   }
+  
   return {};
 }
 
@@ -23,7 +35,7 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const authHeaders = getAuthHeaders();
+  const authHeaders = await getAuthHeaders();
   
   const res = await fetch(url, {
     method,
@@ -44,7 +56,7 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const authHeaders = getAuthHeaders();
+    const authHeaders = await getAuthHeaders();
     
     const res = await fetch(queryKey.join("/") as string, {
       headers: authHeaders,

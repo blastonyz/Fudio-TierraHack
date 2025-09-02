@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
-import { internalAuth, optionalInternalAuth, authHelpers } from "./internalAuth";
+import { internalAuth, optionalInternalAuth, authHelpers, hybridAuth } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
 import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
@@ -329,7 +329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save/unsave recipe
-  app.post('/api/recipes/:id/save', isAuthenticated, async (req: any, res) => {
+  app.post('/api/recipes/:id/save', hybridAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const recipeId = req.params.id;
@@ -342,7 +342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/recipes/:id/save', isAuthenticated, async (req: any, res) => {
+  app.delete('/api/recipes/:id/save', hybridAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const recipeId = req.params.id;
@@ -395,7 +395,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/collections', isAuthenticated, async (req: any, res) => {
+  app.post('/api/collections', hybridAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionData = collectionSchema.parse(req.body);
@@ -426,7 +426,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/collections/:id/recipes', isAuthenticated, async (req: any, res) => {
+  app.get('/api/collections/:id/recipes', hybridAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionId = req.params.id;
@@ -453,7 +453,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/collections/:id/recipes/:recipeId', isAuthenticated, async (req: any, res) => {
+  app.post('/api/collections/:id/recipes/:recipeId', hybridAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionId = req.params.id;
