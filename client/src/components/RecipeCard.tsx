@@ -137,19 +137,13 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             {recipe.title}
           </h3>
           
-          {/* Creator destacado - Como @kulinariarecetas */}
-          <div className="flex items-center space-x-2 mb-2 text-[13px]">
-            <div className="w-7 h-7 food-gradient rounded-full flex items-center justify-center shadow-lg">
-              <i className="fas fa-chef-hat text-white text-xs"></i>
-            </div>
-            <div className="flex-1 min-w-0">
-              <span className="text-sm font-bold text-white truncate block">
-                {recipe.creatorInstagram ? `@${recipe.creatorInstagram.replace('@', '')}` : 
-                 recipe.creatorTiktok ? `@${recipe.creatorTiktok.replace('@', '')}` : 
-                 recipe.creatorName}
-              </span>
-              <span className="text-xs text-white/80">Chef</span>
-            </div>
+          {/* Creator destacado - Solo @nombre */}
+          <div className="mb-2">
+            <span className="text-sm font-bold text-white">
+              {recipe.creatorInstagram ? `@${recipe.creatorInstagram.replace('@', '')}` : 
+               recipe.creatorTiktok ? `@${recipe.creatorTiktok.replace('@', '')}` : 
+               `@${recipe.creatorName}`}
+            </span>
           </div>
 
           {/* Ingredientes principales - Máximo 3 */}
