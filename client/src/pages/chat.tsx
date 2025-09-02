@@ -254,7 +254,7 @@ export default function Chat() {
       </header>
 
       {/* Chat Container */}
-      <main className="px-3 py-4 space-y-4 pb-20" ref={chatContainerRef} data-testid="chat-container">
+      <main className="px-3 py-4 space-y-4 pb-24" ref={chatContainerRef} data-testid="chat-container">
         
         {/* Welcome Banner */}
         {messages.length === 0 && (
@@ -356,7 +356,7 @@ export default function Chat() {
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-6 left-0 right-0 px-3 py-2 bg-white/95 backdrop-blur-sm border-t border-border/20">
+      <div className="fixed bottom-10 left-0 right-0 px-3 py-2 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
             <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
