@@ -196,6 +196,7 @@ export const requireSupabaseAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
+
 // Auth helper functions
 export const authHelpers = {
   hashPassword,
