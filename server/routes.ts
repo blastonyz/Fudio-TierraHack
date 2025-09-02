@@ -1,0 +1,433 @@
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated } from "./replitAuth";
+import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
+import { generateRecipeMatching, generateWeeklyMenu } from "./openai";
+import multer from "multer";
+import { z } from "zod";
+
+// Configure multer for image uploads
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB
+    files: 3, // Max 3 files
+  },
+  fileFilter: (req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  },
+});
+
+const searchRequestSchema = z.object({
+  query: z.string().optional(),
+  filters: z.object({
+    timeRange: z.string().optional(),
+    difficulty: z.string().optional(),
+    dietaryRestrictions: z.array(z.string()).optional(),
+    tags: z.array(z.string()).optional(),
+  }).optional(),
+});
+
+const collectionSchema = z.object({
+  name: z.string().min(1, "Collection name is required"),
+  description: z.string().optional(),
+  isCollaborative: z.boolean().optional(),
+});
+
+const weeklyMenuSchema = z.object({
+  request: z.string().min(1, "Menu request is required"),
+});
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // User preferences
+  app.put('/api/user/preferences', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const preferences = req.body;
+      
+      const updatedUser = await storage.updateUserPreferences(userId, preferences);
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating preferences:", error);
+      res.status(500).json({ message: "Failed to update preferences" });
+    }
+  });
+
+  // Recipe search (text + optional images)
+  app.post('/api/search', isAuthenticated, upload.array('images', 3), async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      // Check daily limit
+      const today = new Date().toDateString();
+      const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
+      
+      if (lastSearchDate !== today) {
+        // Reset daily count if it's a new day
+        await storage.resetDailySearchCount(userId);
+      }
+
+      if (!user.isPremium && (user.dailySearchCount || 0) >= 20) {
+        return res.status(429).json({ 
+          message: "Daily search limit reached",
+          isLimitExceeded: true 
+        });
+      }
+
+      const { query, filters } = searchRequestSchema.parse(req.body);
+      const imageFiles = req.files as Express.Multer.File[];
+
+      let detectedIngredients: string[] = [];
+      
+      // Process uploaded images if any
+      if (imageFiles && imageFiles.length > 0) {
+        const imageBuffers = imageFiles.map(file => file.buffer);
+        const rawIngredients = await detectIngredientsFromImages(imageBuffers);
+        detectedIngredients = await normalizeIngredientSynonyms(rawIngredients);
+      }
+
+      // Search recipes based on query and detected ingredients
+      const searchFilters = {
+        ...filters,
+        ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
+        limit: 50, // Get more for AI ranking
+      };
+
+      const candidateRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
+
+      // Use AI to generate response and rank recipes
+      const aiResult = await generateRecipeMatching(
+        {
+          query,
+          ingredients: detectedIngredients,
+          userPreferences: {
+            dietaryRestrictions: user.dietaryRestrictions || [],
+            cookingStyle: user.cookingStyle || undefined,
+            maxCookingTime: user.maxCookingTime || undefined,
+            prefersFewUtensils: user.prefersFewUtensils || false,
+          },
+        },
+        candidateRecipes
+      );
+
+      // Get ordered recipes based on AI ranking
+      const orderedRecipes = aiResult.recipeIds
+        .map(id => candidateRecipes.find(r => r.id === id))
+        .filter(Boolean)
+        .slice(0, 5); // Return first 5 for display
+
+      // Store search history
+      await storage.addSearchHistory({
+        userId,
+        query: query || null,
+        detectedIngredients,
+        filters: filters || null,
+        resultCount: orderedRecipes.length,
+      });
+
+      // Increment daily search count
+      await storage.incrementDailySearchCount(userId);
+
+      // Check which recipes are saved by the user
+      const recipesWithSavedStatus = await Promise.all(
+        orderedRecipes.map(async (recipe) => {
+          if (!recipe) return null;
+          return {
+            ...recipe,
+            isSaved: await storage.isRecipeSaved(userId, recipe.id),
+          };
+        })
+      );
+
+      res.json({
+        briefResponse: aiResult.briefResponse,
+        recipes: recipesWithSavedStatus,
+        detectedIngredients,
+        totalResults: candidateRecipes.length,
+        canLoadMore: candidateRecipes.length > 5,
+      });
+    } catch (error) {
+      console.error("Search error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Search failed" });
+    }
+  });
+
+  // Load more recipes (pagination)
+  app.post('/api/search/more', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { query, filters, detectedIngredients, offset = 5 } = req.body;
+
+      const searchFilters = {
+        ...filters,
+        ingredients: detectedIngredients,
+        limit: 5,
+        offset,
+      };
+
+      const recipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
+
+      // Check which recipes are saved by the user
+      const recipesWithSavedStatus = await Promise.all(
+        recipes.map(async (recipe) => ({
+          ...recipe,
+          isSaved: await storage.isRecipeSaved(userId, recipe.id),
+        }))
+      );
+
+      res.json({
+        recipes: recipesWithSavedStatus,
+        hasMore: recipes.length === 5,
+      });
+    } catch (error) {
+      console.error("Load more error:", error);
+      res.status(500).json({ message: "Failed to load more recipes" });
+    }
+  });
+
+  // Save/unsave recipe
+  app.post('/api/recipes/:id/save', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const recipeId = req.params.id;
+
+      await storage.saveRecipe(userId, recipeId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Save recipe error:", error);
+      res.status(500).json({ message: "Failed to save recipe" });
+    }
+  });
+
+  app.delete('/api/recipes/:id/save', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const recipeId = req.params.id;
+
+      await storage.unsaveRecipe(userId, recipeId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Unsave recipe error:", error);
+      res.status(500).json({ message: "Failed to unsave recipe" });
+    }
+  });
+
+  // Get saved recipes
+  app.get('/api/recipes/saved', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const savedRecipes = await storage.getUserSavedRecipes(userId);
+      
+      const recipesWithSavedStatus = savedRecipes.map(recipe => ({
+        ...recipe,
+        isSaved: true,
+      }));
+
+      res.json(recipesWithSavedStatus);
+    } catch (error) {
+      console.error("Get saved recipes error:", error);
+      res.status(500).json({ message: "Failed to get saved recipes" });
+    }
+  });
+
+  // Collections
+  app.get('/api/collections', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collections = await storage.getUserCollections(userId);
+      res.json(collections);
+    } catch (error) {
+      console.error("Get collections error:", error);
+      res.status(500).json({ message: "Failed to get collections" });
+    }
+  });
+
+  app.post('/api/collections', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collectionData = collectionSchema.parse(req.body);
+
+      // Check if user is trying to create a collaborative collection
+      if (collectionData.isCollaborative) {
+        const user = await storage.getUser(userId);
+        if (!user?.isPremium) {
+          return res.status(403).json({ 
+            message: "Collaborative collections require a premium subscription",
+            requiresPremium: true 
+          });
+        }
+      }
+
+      const collection = await storage.createCollection({
+        ...collectionData,
+        userId,
+      });
+
+      res.json(collection);
+    } catch (error) {
+      console.error("Create collection error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid collection data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create collection" });
+    }
+  });
+
+  app.get('/api/collections/:id/recipes', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collectionId = req.params.id;
+
+      // Verify user owns collection
+      const collection = await storage.getCollectionById(collectionId);
+      if (!collection || collection.userId !== userId) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+
+      const recipes = await storage.getCollectionRecipes(collectionId);
+      
+      const recipesWithSavedStatus = await Promise.all(
+        recipes.map(async (recipe) => ({
+          ...recipe,
+          isSaved: await storage.isRecipeSaved(userId, recipe.id),
+        }))
+      );
+
+      res.json(recipesWithSavedStatus);
+    } catch (error) {
+      console.error("Get collection recipes error:", error);
+      res.status(500).json({ message: "Failed to get collection recipes" });
+    }
+  });
+
+  app.post('/api/collections/:id/recipes/:recipeId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collectionId = req.params.id;
+      const recipeId = req.params.recipeId;
+
+      // Verify user owns collection
+      const collection = await storage.getCollectionById(collectionId);
+      if (!collection || collection.userId !== userId) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+
+      await storage.addRecipeToCollection(collectionId, recipeId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Add recipe to collection error:", error);
+      res.status(500).json({ message: "Failed to add recipe to collection" });
+    }
+  });
+
+  // Weekly menu generation
+  app.post('/api/weekly-menu', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const { request } = weeklyMenuSchema.parse(req.body);
+
+      // Get available recipes for menu generation
+      const availableRecipes = await storage.getRecipes({ limit: 100 });
+
+      const menuResult = await generateWeeklyMenu(
+        request,
+        {
+          dietaryRestrictions: user.dietaryRestrictions || [],
+          cookingStyle: user.cookingStyle,
+          maxCookingTime: user.maxCookingTime,
+        },
+        availableRecipes
+      );
+
+      // Create collection for the weekly menu
+      const collection = await storage.createCollection({
+        name: menuResult.menuName,
+        description: menuResult.description,
+        userId,
+        isWeeklyMenu: true,
+      });
+
+      // Add recipes to the collection
+      for (const menuItem of menuResult.recipes) {
+        await storage.addRecipeToCollection(collection.id, menuItem.recipeId);
+      }
+
+      res.json({
+        collection,
+        menu: menuResult,
+      });
+    } catch (error) {
+      console.error("Weekly menu generation error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid menu request", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to generate weekly menu" });
+    }
+  });
+
+  // Get user stats
+  app.get('/api/user/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const today = new Date().toDateString();
+      const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
+      
+      let dailySearchCount = user.dailySearchCount;
+      if (lastSearchDate !== today) {
+        dailySearchCount = 0;
+      }
+
+      res.json({
+        dailySearchCount,
+        maxDailySearches: user.isPremium ? 100 : 20,
+        isPremium: user.isPremium,
+      });
+    } catch (error) {
+      console.error("Get user stats error:", error);
+      res.status(500).json({ message: "Failed to get user stats" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

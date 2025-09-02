@@ -1,0 +1,59 @@
+# Fudio - AI Recipe Assistant
+
+## Overview
+
+Fudio is a modern AI-powered recipe discovery platform that allows users to find recipes through natural conversation or by uploading photos of ingredients. Built as a mobile-first web application, it leverages AI to provide personalized recipe recommendations from a curated catalog. Users can save recipes, create collections, generate weekly menus, and manage their cooking preferences through an intuitive interface.
+
+The application follows an MVP approach focused on core recipe discovery features, with premium capabilities like automatic shopping lists and advanced menu planning reserved for future development.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+The client uses React with TypeScript in a single-page application (SPA) architecture. The UI is built with shadcn/ui components and Tailwind CSS for consistent styling with a mobile-first responsive design. The application uses Wouter for lightweight client-side routing and TanStack Query for state management and API caching. The design follows a component-based architecture with reusable UI elements and custom hooks for authentication and data fetching.
+
+### Backend Architecture
+The server is built with Express.js and TypeScript, following a RESTful API design pattern. The architecture separates concerns with dedicated modules for authentication (Replit Auth with Passport), database operations (storage layer), and external AI integrations. The application uses a modular route structure with middleware for authentication, request logging, and error handling.
+
+### Database Design
+The system uses PostgreSQL as the primary database with Drizzle ORM for type-safe database operations. The schema includes users, recipes, collections, saved recipes, and search history tables. Sessions are stored in the database for authentication persistence. The recipe catalog includes comprehensive metadata like ingredients, cooking time, difficulty, creator information, and external video links.
+
+### AI Integration Strategy
+The application integrates with two AI services: Google Gemini API for image analysis and ingredient detection, and OpenAI GPT API for recipe matching and recommendations. The AI workflow processes user queries (text or images), filters the local recipe catalog, and uses AI to rank and personalize results. The system implements intelligent caching and fallback strategies to optimize performance and costs.
+
+### Authentication System
+Authentication is handled through Replit's OAuth system using Passport.js middleware. User sessions are managed with express-session and stored in PostgreSQL. The system includes proper CORS handling, secure cookies, and role-based access patterns for premium features.
+
+### Mobile-First Design
+The frontend is optimized for mobile devices with a maximum width container, touch-friendly interfaces, and responsive navigation. The application uses a bottom navigation pattern common in mobile apps and implements proper image handling for photo uploads with file size and type validation.
+
+## External Dependencies
+
+### Core Infrastructure
+- **Neon Database**: PostgreSQL hosting service for primary data storage
+- **Replit Authentication**: OAuth provider for user authentication and session management
+- **Vite**: Build tool and development server for the frontend application
+
+### AI and ML Services
+- **Google Gemini API**: Computer vision service for ingredient detection from uploaded images
+- **OpenAI GPT API**: Natural language processing for recipe matching, ranking, and conversational responses
+
+### UI and Development Tools
+- **shadcn/ui**: Component library built on Radix UI primitives for accessible, customizable components
+- **Tailwind CSS**: Utility-first CSS framework for responsive styling and design system
+- **Radix UI**: Low-level UI primitives for building high-quality, accessible design systems
+
+### Data and State Management
+- **TanStack Query**: Data fetching, caching, and synchronization library for managing server state
+- **Drizzle ORM**: TypeScript ORM for type-safe database operations and migrations
+
+### File Processing
+- **Multer**: Node.js middleware for handling multipart/form-data, primarily used for image uploads with size and type restrictions
+
+### Development and Build Tools
+- **TypeScript**: Static type checking across the entire application stack
+- **ESBuild**: Fast JavaScript bundler for production builds
+- **PostCSS**: CSS processing tool with Autoprefixer for browser compatibility

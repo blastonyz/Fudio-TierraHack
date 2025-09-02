@@ -1,0 +1,391 @@
+import {
+  users,
+  recipes,
+  collections,
+  collectionRecipes,
+  savedRecipes,
+  searchHistory,
+  type User,
+  type UpsertUser,
+  type Recipe,
+  type InsertRecipe,
+  type Collection,
+  type InsertCollection,
+  type SavedRecipe,
+  type SearchHistory,
+  type InsertSearchHistory,
+} from "@shared/schema";
+import { db } from "./db";
+import { eq, and, desc, asc, sql, inArray, like, or, ilike } from "drizzle-orm";
+
+export interface IStorage {
+  // User operations (required for Replit Auth)
+  getUser(id: string): Promise<User | undefined>;
+  upsertUser(user: UpsertUser): Promise<User>;
+  updateUserPreferences(id: string, preferences: Partial<User>): Promise<User>;
+  incrementDailySearchCount(id: string): Promise<void>;
+  resetDailySearchCount(id: string): Promise<void>;
+
+  // Recipe operations
+  getRecipes(filters?: RecipeFilters): Promise<Recipe[]>;
+  getRecipeById(id: string): Promise<Recipe | undefined>;
+  searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]>;
+  createRecipe(recipe: InsertRecipe): Promise<Recipe>;
+
+  // Collection operations
+  getUserCollections(userId: string): Promise<Collection[]>;
+  getCollectionById(id: string): Promise<Collection | undefined>;
+  createCollection(collection: InsertCollection): Promise<Collection>;
+  addRecipeToCollection(collectionId: string, recipeId: string): Promise<void>;
+  removeRecipeFromCollection(collectionId: string, recipeId: string): Promise<void>;
+  getCollectionRecipes(collectionId: string): Promise<Recipe[]>;
+
+  // Saved recipes operations
+  saveRecipe(userId: string, recipeId: string): Promise<void>;
+  unsaveRecipe(userId: string, recipeId: string): Promise<void>;
+  getUserSavedRecipes(userId: string): Promise<Recipe[]>;
+  isRecipeSaved(userId: string, recipeId: string): Promise<boolean>;
+
+  // Search history operations
+  addSearchHistory(searchHistory: InsertSearchHistory): Promise<void>;
+  getUserSearchHistory(userId: string, limit?: number): Promise<SearchHistory[]>;
+}
+
+export interface RecipeFilters {
+  timeRange?: string; // "lte_10", "lte_15", "min_16_30", "min_31_45", "gt_45"
+  difficulty?: string;
+  dietaryRestrictions?: string[];
+  tags?: string[];
+  ingredients?: string[];
+  limit?: number;
+  offset?: number;
+}
+
+export class DatabaseStorage implements IStorage {
+  // User operations
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async upsertUser(userData: UpsertUser): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
+          ...userData,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUserPreferences(id: string, preferences: Partial<User>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set({ ...preferences, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async incrementDailySearchCount(id: string): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        dailySearchCount: sql`${users.dailySearchCount} + 1`,
+        lastSearchDate: new Date(),
+      })
+      .where(eq(users.id, id));
+  }
+
+  async resetDailySearchCount(id: string): Promise<void> {
+    await db
+      .update(users)
+      .set({
+        dailySearchCount: 0,
+        lastSearchDate: new Date(),
+      })
+      .where(eq(users.id, id));
+  }
+
+  // Recipe operations
+  async getRecipes(filters?: RecipeFilters): Promise<Recipe[]> {
+    let whereConditions = [eq(recipes.isActive, true)];
+
+    if (filters?.timeRange) {
+      switch (filters.timeRange) {
+        case "lte_10":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} <= 10`);
+          break;
+        case "lte_15":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} > 10 AND ${recipes.cookingTimeMinutes} <= 15`);
+          break;
+        case "min_16_30":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} >= 16 AND ${recipes.cookingTimeMinutes} <= 30`);
+          break;
+        case "min_31_45":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} >= 31 AND ${recipes.cookingTimeMinutes} <= 45`);
+          break;
+        case "gt_45":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} > 45`);
+          break;
+      }
+    }
+
+    if (filters?.difficulty) {
+      whereConditions.push(eq(recipes.difficulty, filters.difficulty));
+    }
+
+    if (filters?.tags && filters.tags.length > 0) {
+      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
+    }
+
+    if (filters?.ingredients && filters.ingredients.length > 0) {
+      whereConditions.push(sql`${recipes.ingredients} && ${filters.ingredients}`);
+    }
+
+    let query = db.select().from(recipes)
+      .where(and(...whereConditions))
+      .orderBy(desc(recipes.createdAt));
+
+    if (filters?.limit) {
+      query = query.limit(filters.limit);
+    }
+
+    if (filters?.offset) {
+      query = query.offset(filters.offset);
+    }
+
+    return await query;
+  }
+
+  async getRecipeById(id: string): Promise<Recipe | undefined> {
+    const [recipe] = await db
+      .select()
+      .from(recipes)
+      .where(and(eq(recipes.id, id), eq(recipes.isActive, true)));
+    return recipe;
+  }
+
+  async searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]> {
+    let whereConditions = [eq(recipes.isActive, true)];
+
+    // Text search in title and description
+    if (query) {
+      whereConditions.push(
+        or(
+          like(recipes.title, `%${query}%`),
+          like(recipes.description, `%${query}%`)
+        )
+      );
+    }
+
+    // Ingredient matching
+    if (ingredients && ingredients.length > 0) {
+      whereConditions.push(sql`${recipes.ingredients} && ${ingredients}`);
+    }
+
+    // Apply other filters
+    if (filters?.timeRange) {
+      switch (filters.timeRange) {
+        case "lte_10":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} <= 10`);
+          break;
+        case "lte_15":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} > 10 AND ${recipes.cookingTimeMinutes} <= 15`);
+          break;
+        case "min_16_30":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} >= 16 AND ${recipes.cookingTimeMinutes} <= 30`);
+          break;
+        case "min_31_45":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} >= 31 AND ${recipes.cookingTimeMinutes} <= 45`);
+          break;
+        case "gt_45":
+          whereConditions.push(sql`${recipes.cookingTimeMinutes} > 45`);
+          break;
+      }
+    }
+
+    if (filters?.difficulty) {
+      whereConditions.push(eq(recipes.difficulty, filters.difficulty));
+    }
+
+    if (filters?.tags && filters.tags.length > 0) {
+      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
+    }
+
+    let dbQuery = db
+      .select()
+      .from(recipes)
+      .where(and(...whereConditions))
+      .orderBy(desc(recipes.createdAt));
+
+    if (filters?.limit) {
+      dbQuery = dbQuery.limit(filters.limit);
+    }
+
+    if (filters?.offset) {
+      dbQuery = dbQuery.offset(filters.offset);
+    }
+
+    return await dbQuery;
+  }
+
+  async createRecipe(recipe: InsertRecipe): Promise<Recipe> {
+    const [newRecipe] = await db
+      .insert(recipes)
+      .values(recipe)
+      .returning();
+    return newRecipe;
+  }
+
+  // Collection operations
+  async getUserCollections(userId: string): Promise<Collection[]> {
+    return await db
+      .select()
+      .from(collections)
+      .where(eq(collections.userId, userId))
+      .orderBy(desc(collections.updatedAt));
+  }
+
+  async getCollectionById(id: string): Promise<Collection | undefined> {
+    const [collection] = await db
+      .select()
+      .from(collections)
+      .where(eq(collections.id, id));
+    return collection;
+  }
+
+  async createCollection(collection: InsertCollection): Promise<Collection> {
+    const [newCollection] = await db
+      .insert(collections)
+      .values(collection)
+      .returning();
+    return newCollection;
+  }
+
+  async addRecipeToCollection(collectionId: string, recipeId: string): Promise<void> {
+    await db
+      .insert(collectionRecipes)
+      .values({
+        collectionId,
+        recipeId,
+      });
+  }
+
+  async removeRecipeFromCollection(collectionId: string, recipeId: string): Promise<void> {
+    await db
+      .delete(collectionRecipes)
+      .where(
+        and(
+          eq(collectionRecipes.collectionId, collectionId),
+          eq(collectionRecipes.recipeId, recipeId)
+        )
+      );
+  }
+
+  async getCollectionRecipes(collectionId: string): Promise<Recipe[]> {
+    return await db
+      .select({
+        id: recipes.id,
+        title: recipes.title,
+        description: recipes.description,
+        creatorName: recipes.creatorName,
+        creatorInstagram: recipes.creatorInstagram,
+        creatorTiktok: recipes.creatorTiktok,
+        imageUrl: recipes.imageUrl,
+        videoUrl: recipes.videoUrl,
+        difficulty: recipes.difficulty,
+        cookingTimeMinutes: recipes.cookingTimeMinutes,
+        ingredients: recipes.ingredients,
+        tags: recipes.tags,
+        isActive: recipes.isActive,
+        createdAt: recipes.createdAt,
+      })
+      .from(collectionRecipes)
+      .innerJoin(recipes, eq(collectionRecipes.recipeId, recipes.id))
+      .where(eq(collectionRecipes.collectionId, collectionId))
+      .orderBy(desc(collectionRecipes.addedAt));
+  }
+
+  // Saved recipes operations
+  async saveRecipe(userId: string, recipeId: string): Promise<void> {
+    await db
+      .insert(savedRecipes)
+      .values({
+        userId,
+        recipeId,
+      })
+      .onConflictDoNothing();
+  }
+
+  async unsaveRecipe(userId: string, recipeId: string): Promise<void> {
+    await db
+      .delete(savedRecipes)
+      .where(
+        and(
+          eq(savedRecipes.userId, userId),
+          eq(savedRecipes.recipeId, recipeId)
+        )
+      );
+  }
+
+  async getUserSavedRecipes(userId: string): Promise<Recipe[]> {
+    return await db
+      .select({
+        id: recipes.id,
+        title: recipes.title,
+        description: recipes.description,
+        creatorName: recipes.creatorName,
+        creatorInstagram: recipes.creatorInstagram,
+        creatorTiktok: recipes.creatorTiktok,
+        imageUrl: recipes.imageUrl,
+        videoUrl: recipes.videoUrl,
+        difficulty: recipes.difficulty,
+        cookingTimeMinutes: recipes.cookingTimeMinutes,
+        ingredients: recipes.ingredients,
+        tags: recipes.tags,
+        isActive: recipes.isActive,
+        createdAt: recipes.createdAt,
+      })
+      .from(savedRecipes)
+      .innerJoin(recipes, eq(savedRecipes.recipeId, recipes.id))
+      .where(eq(savedRecipes.userId, userId))
+      .orderBy(desc(savedRecipes.savedAt));
+  }
+
+  async isRecipeSaved(userId: string, recipeId: string): Promise<boolean> {
+    const [result] = await db
+      .select()
+      .from(savedRecipes)
+      .where(
+        and(
+          eq(savedRecipes.userId, userId),
+          eq(savedRecipes.recipeId, recipeId)
+        )
+      );
+    return !!result;
+  }
+
+  // Search history operations
+  async addSearchHistory(searchHistoryData: InsertSearchHistory): Promise<void> {
+    await db
+      .insert(searchHistory)
+      .values(searchHistoryData);
+  }
+
+  async getUserSearchHistory(userId: string, limit = 10): Promise<SearchHistory[]> {
+    return await db
+      .select()
+      .from(searchHistory)
+      .where(eq(searchHistory.userId, userId))
+      .orderBy(desc(searchHistory.searchedAt))
+      .limit(limit);
+  }
+}
+
+export const storage = new DatabaseStorage();

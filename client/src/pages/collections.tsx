@@ -1,0 +1,510 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import BottomNavigation from "@/components/BottomNavigation";
+import RecipeCard from "@/components/RecipeCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
+
+interface Collection {
+  id: string;
+  name: string;
+  description?: string;
+  userId: string;
+  isCollaborative: boolean;
+  isWeeklyMenu: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface Recipe {
+  id: string;
+  title: string;
+  description: string;
+  creatorName: string;
+  creatorInstagram?: string;
+  creatorTiktok?: string;
+  imageUrl: string;
+  videoUrl: string;
+  difficulty: string;
+  cookingTimeMinutes: number;
+  ingredients: string[];
+  tags: string[];
+  isSaved: boolean;
+}
+
+export default function Collections() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [selectedCollection, setSelectedCollection] = useState<string | null>(null);
+  const [newCollectionName, setNewCollectionName] = useState("");
+  const [newCollectionDescription, setNewCollectionDescription] = useState("");
+  const [isCollaborative, setIsCollaborative] = useState(false);
+  const [showWeeklyMenuModal, setShowWeeklyMenuModal] = useState(false);
+  const [weeklyMenuRequest, setWeeklyMenuRequest] = useState("");
+
+  const { data: collections, isLoading: collectionsLoading } = useQuery<Collection[]>({
+    queryKey: ["/api/collections"],
+  });
+
+  const { data: savedRecipes } = useQuery<Recipe[]>({
+    queryKey: ["/api/recipes/saved"],
+  });
+
+  const { data: collectionRecipes } = useQuery<Recipe[]>({
+    queryKey: ["/api/collections", selectedCollection, "recipes"],
+    enabled: !!selectedCollection,
+  });
+
+  const createCollectionMutation = useMutation({
+    mutationFn: async ({ name, description, isCollaborative }: { name: string; description?: string; isCollaborative: boolean }) => {
+      const response = await apiRequest('POST', '/api/collections', {
+        name,
+        description,
+        isCollaborative,
+      });
+      
+      if (!response.ok) {
+        const errorData = await response.json();
+        if (errorData.requiresPremium) {
+          throw new Error(`PREMIUM_REQUIRED:${errorData.message}`);
+        }
+        throw new Error(errorData.message || 'Failed to create collection');
+      }
+      
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
+      setShowCreateModal(false);
+      setNewCollectionName("");
+      setNewCollectionDescription("");
+      setIsCollaborative(false);
+      toast({
+        title: "Éxito",
+        description: "Colección creada exitosamente.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error as Error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+
+      const errorMessage = (error as Error).message;
+      if (errorMessage.startsWith('PREMIUM_REQUIRED:')) {
+        const premiumMessage = errorMessage.replace('PREMIUM_REQUIRED:', '');
+        toast({
+          title: "Premium Required",
+          description: premiumMessage,
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: "Error",
+        description: "No se pudo crear la colección.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const createWeeklyMenuMutation = useMutation({
+    mutationFn: async (request: string) => {
+      const response = await apiRequest('POST', '/api/weekly-menu', {
+        request,
+      });
+      return await response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
+      setShowWeeklyMenuModal(false);
+      setWeeklyMenuRequest("");
+      toast({
+        title: "Éxito",
+        description: "Menú semanal generado y guardado como colección.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error as Error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+
+      toast({
+        title: "Error",
+        description: "No se pudo generar el menú semanal.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleCreateCollection = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCollectionName.trim()) return;
+
+    createCollectionMutation.mutate({
+      name: newCollectionName.trim(),
+      description: newCollectionDescription.trim() || undefined,
+      isCollaborative,
+    });
+  };
+
+  const handleCreateWeeklyMenu = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!weeklyMenuRequest.trim()) return;
+
+    createWeeklyMenuMutation.mutate(weeklyMenuRequest.trim());
+  };
+
+  if (selectedCollection) {
+    const collection = collections?.find(c => c.id === selectedCollection);
+    
+    return (
+      <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
+        {/* Header */}
+        <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+          <div className="flex items-center justify-between">
+            <button
+              onClick={() => setSelectedCollection(null)}
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
+              data-testid="button-back-collections"
+            >
+              <i className="fas fa-arrow-left text-muted-foreground"></i>
+            </button>
+            <h1 className="text-xl font-bold text-foreground truncate">{collection?.name}</h1>
+            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+              <i className="fas fa-ellipsis-h text-muted-foreground"></i>
+            </button>
+          </div>
+        </header>
+
+        {/* Collection Recipes */}
+        <main className="px-4 py-6">
+          {collectionRecipes && collectionRecipes.length > 0 ? (
+            <div className="grid grid-cols-2 gap-4">
+              {collectionRecipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-folder-open text-muted-foreground text-xl"></i>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2">Colección vacía</h3>
+              <p className="text-sm text-muted-foreground">
+                Aún no has agregado recetas a esta colección.
+              </p>
+            </div>
+          )}
+        </main>
+
+        <BottomNavigation currentPage="collections" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
+      {/* Header */}
+      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+        <div className="flex items-center justify-between">
+          <h1 className="text-xl font-bold text-foreground">Colecciones</h1>
+          <button 
+            className="p-2 hover:bg-muted rounded-lg transition-colors"
+            onClick={() => setShowCreateModal(true)}
+            data-testid="button-create-collection"
+          >
+            <i className="fas fa-plus text-muted-foreground"></i>
+          </button>
+        </div>
+      </header>
+
+      <main className="px-4 py-6 space-y-6">
+        {/* Quick Access */}
+        <div className="grid grid-cols-2 gap-4">
+          <div 
+            className="bg-card border border-border rounded-2xl p-4 hover:scale-105 cursor-pointer transition-transform"
+            onClick={() => setSelectedCollection('saved')}
+            data-testid="card-saved-recipes"
+          >
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
+                <i className="fas fa-bookmark text-primary"></i>
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm text-card-foreground">Guardados</h3>
+                <p className="text-xs text-muted-foreground">
+                  {savedRecipes?.length || 0} recetas
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-card border border-border rounded-2xl p-4 hover:scale-105 cursor-pointer transition-transform relative">
+            <div className="flex items-center space-x-3">
+              <div className="w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center">
+                <i className="fas fa-users text-accent"></i>
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center space-x-2">
+                  <h3 className="font-semibold text-sm text-card-foreground">Colaborativas</h3>
+                  {!user?.isPremium && (
+                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
+                      <i className="fas fa-crown mr-1 text-xs"></i>
+                      Premium
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {collections?.filter(c => c.isCollaborative).length || 0} colecciones
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Weekly Menu Generator */}
+        <div className="bg-gradient-to-r from-secondary/10 to-primary/10 border border-secondary/20 rounded-2xl p-4">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <h3 className="font-semibold text-card-foreground">Generar menú semanal</h3>
+              <p className="text-sm text-muted-foreground">Deja que la IA planifique tu semana</p>
+            </div>
+            <i className="fas fa-calendar-alt text-secondary text-xl"></i>
+          </div>
+          <Button
+            onClick={() => setShowWeeklyMenuModal(true)}
+            className="w-full bg-secondary text-secondary-foreground"
+            data-testid="button-generate-weekly-menu"
+          >
+            Crear menú
+          </Button>
+        </div>
+
+        {/* My Collections */}
+        <div className="space-y-4">
+          <h3 className="text-lg font-semibold text-foreground">Mis colecciones</h3>
+          
+          {collectionsLoading ? (
+            <div className="space-y-4">
+              {[1, 2, 3].map(i => (
+                <div key={i} className="bg-card border border-border rounded-2xl p-4 animate-pulse">
+                  <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-muted rounded w-1/2"></div>
+                </div>
+              ))}
+            </div>
+          ) : collections && collections.length > 0 ? (
+            <div className="space-y-4">
+              {collections.map((collection) => (
+                <div
+                  key={collection.id}
+                  className="bg-card border border-border rounded-2xl p-4 space-y-3 hover:scale-105 cursor-pointer transition-transform"
+                  onClick={() => setSelectedCollection(collection.id)}
+                  data-testid={`card-collection-${collection.id}`}
+                >
+                  <div className="flex items-start justify-between">
+                    <div className="flex-1">
+                      <h4 className="font-semibold text-card-foreground">{collection.name}</h4>
+                      <p className="text-sm text-muted-foreground">
+                        {collection.description || "Sin descripción"}
+                      </p>
+                      {collection.isWeeklyMenu && (
+                        <span className="inline-block bg-secondary text-secondary-foreground text-xs px-2 py-1 rounded-lg font-medium mt-2">
+                          Menú semanal
+                        </span>
+                      )}
+                      {collection.isCollaborative && (
+                        <span className="inline-block bg-accent text-accent-foreground text-xs px-2 py-1 rounded-lg font-medium mt-2 ml-2">
+                          Colaborativa
+                        </span>
+                      )}
+                    </div>
+                    <button className="p-1.5 hover:bg-muted rounded-lg transition-colors">
+                      <i className="fas fa-ellipsis-h text-muted-foreground text-sm"></i>
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-8">
+              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
+                <i className="fas fa-folder text-muted-foreground text-xl"></i>
+              </div>
+              <h3 className="text-lg font-semibold text-foreground mb-2">Sin colecciones</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Crea tu primera colección para organizar tus recetas favoritas.
+              </p>
+              <Button
+                onClick={() => setShowCreateModal(true)}
+                className="bg-primary text-primary-foreground"
+              >
+                Crear colección
+              </Button>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {/* Create Collection Modal */}
+      <Dialog open={showCreateModal} onOpenChange={setShowCreateModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Nueva colección</DialogTitle>
+            <DialogDescription>
+              Crea una nueva colección para organizar tus recetas favoritas.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleCreateCollection} className="space-y-4">
+            <div>
+              <Label htmlFor="collection-name">Nombre</Label>
+              <Input
+                id="collection-name"
+                value={newCollectionName}
+                onChange={(e) => setNewCollectionName(e.target.value)}
+                placeholder="Ej: Cenas rápidas"
+                data-testid="input-collection-name"
+              />
+            </div>
+            
+            <div>
+              <Label htmlFor="collection-description">Descripción (opcional)</Label>
+              <Textarea
+                id="collection-description"
+                value={newCollectionDescription}
+                onChange={(e) => setNewCollectionDescription(e.target.value)}
+                placeholder="Describe tu colección..."
+                data-testid="textarea-collection-description"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center space-x-2">
+                <Switch
+                  id="collaborative"
+                  checked={isCollaborative}
+                  onCheckedChange={(checked) => {
+                    if (checked && !user?.isPremium) {
+                      toast({
+                        title: "Premium Required",
+                        description: "Collaborative collections require a premium subscription",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    setIsCollaborative(checked);
+                  }}
+                  disabled={!user?.isPremium}
+                  data-testid="switch-collaborative"
+                />
+                <Label htmlFor="collaborative" className={!user?.isPremium ? "text-muted-foreground" : ""}>
+                  Colección colaborativa
+                </Label>
+                {!user?.isPremium && (
+                  <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
+                    <i className="fas fa-crown mr-1"></i>
+                    Premium
+                  </span>
+                )}
+              </div>
+              {!user?.isPremium && (
+                <p className="text-xs text-muted-foreground">
+                  Upgrade to Premium to create collaborative collections that can be shared with other users.
+                </p>
+              )}
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowCreateModal(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={!newCollectionName.trim() || createCollectionMutation.isPending}
+                data-testid="button-create-collection-submit"
+              >
+                {createCollectionMutation.isPending ? "Creando..." : "Crear"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Weekly Menu Modal */}
+      <Dialog open={showWeeklyMenuModal} onOpenChange={setShowWeeklyMenuModal}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Generar menú semanal</DialogTitle>
+            <DialogDescription>
+              Describe qué tipo de menú semanal quieres que genere Fudio para ti.
+            </DialogDescription>
+          </DialogHeader>
+          
+          <form onSubmit={handleCreateWeeklyMenu} className="space-y-4">
+            <div>
+              <Label htmlFor="menu-request">Tu solicitud</Label>
+              <Textarea
+                id="menu-request"
+                value={weeklyMenuRequest}
+                onChange={(e) => setWeeklyMenuRequest(e.target.value)}
+                placeholder="Ej: Quiero cenas saludables y rápidas para toda la semana, con ingredientes fáciles de conseguir..."
+                rows={4}
+                data-testid="textarea-menu-request"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setShowWeeklyMenuModal(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                type="submit"
+                disabled={!weeklyMenuRequest.trim() || createWeeklyMenuMutation.isPending}
+                data-testid="button-generate-menu-submit"
+              >
+                {createWeeklyMenuMutation.isPending ? "Generando..." : "Generar menú"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <BottomNavigation currentPage="collections" />
+    </div>
+  );
+}
