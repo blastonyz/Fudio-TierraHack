@@ -133,6 +133,17 @@ export default function Chat() {
       });
       
       setMessages(historyMessages);
+      
+      // IMPORTANTE: Scroll al último mensaje DESPUÉS de cargar el historial
+      setTimeout(() => {
+        scrollToBottom();
+      }, 100);
+      setTimeout(() => {
+        scrollToBottom();
+      }, 300);
+      setTimeout(() => {
+        scrollToBottom();
+      }, 600);
     }
   }, [chatHistory]);
 
@@ -157,11 +168,13 @@ export default function Chat() {
 
   // Scroll al último mensaje cuando el componente se monte (al volver al chat)
   useEffect(() => {
-    // Scroll inmediato y con delay para asegurar que funcione
-    scrollToBottom();
-    const timeout = setTimeout(scrollToBottom, 100);
-    return () => clearTimeout(timeout);
-  }, []);
+    // Solo hacer scroll si ya hay mensajes cargados
+    if (messages.length > 0) {
+      scrollToBottom();
+      const timeout = setTimeout(scrollToBottom, 200);
+      return () => clearTimeout(timeout);
+    }
+  }, [messages.length]); // Depende de la cantidad de mensajes
 
   const searchMutation = useMutation({
     mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
