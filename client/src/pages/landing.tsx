@@ -1,19 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
-import { useLocation } from "wouter";
+import { Link } from "wouter";
 
 export default function Landing() {
   const { createGuestSession } = useAuth();
-  const [, setLocation] = useLocation();
-
-  const handleLogin = () => {
-    window.location.href = "/api/login";
-  };
-
-  const handleGuestMode = () => {
-    createGuestSession();
-    setLocation("/");
-  };
 
   return (
     <div className="min-h-screen max-w-md mx-auto bg-gradient-to-br from-orange-50 via-white to-amber-50 dark:from-background dark:via-background dark:to-background flex flex-col items-center justify-center px-4 relative overflow-hidden">
@@ -75,18 +65,19 @@ export default function Landing() {
 
         {/* CTA */}
         <div className="space-y-3 pt-4">
-          <Button 
-            onClick={handleLogin}
-            className="w-full food-gradient text-white py-3 text-base font-semibold rounded-2xl hover:scale-105 transition-all duration-300 shadow-lg animate-slide-up"
-            style={{animationDelay: '0.4s'}}
-            data-testid="button-login"
-          >
-            <i className="fas fa-rocket mr-2"></i>
-            Comenzar a cocinar
-          </Button>
+          <Link href="/login">
+            <Button 
+              className="w-full food-gradient text-white py-3 text-base font-semibold rounded-2xl hover:scale-105 transition-all duration-300 shadow-lg animate-slide-up"
+              style={{animationDelay: '0.4s'}}
+              data-testid="button-login"
+            >
+              <i className="fas fa-rocket mr-2"></i>
+              Comenzar a cocinar
+            </Button>
+          </Link>
           
           <Button 
-            onClick={handleGuestMode}
+            onClick={createGuestSession}
             variant="outline"
             className="w-full border-2 border-primary/20 text-primary py-3 text-base font-semibold rounded-2xl hover:scale-105 hover:bg-primary/5 transition-all duration-300 animate-slide-up"
             style={{animationDelay: '0.45s'}}

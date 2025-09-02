@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, optionalAuth } from "./replitAuth";
+import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
 import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
@@ -49,14 +49,14 @@ const shoppingListSchema = z.object({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
-  // Auth middleware
-  await setupAuth(app);
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const supabaseUser = req.user;
+      
+      // Sync Supabase user with our database
+      const user = await syncSupabaseUser(supabaseUser);
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -67,7 +67,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User preferences
   app.put('/api/user/preferences', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const preferences = req.body;
       
       const updatedUser = await storage.updateUserPreferences(userId, preferences);
@@ -83,7 +83,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       // Verificar si es usuario autenticado o invitado
       const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
-      const userId = isAuthenticated ? req.user.claims.sub : null;
+      const userId = isAuthenticated ? req.user.id : null;
       let user = null;
 
       if (isAuthenticated) {
@@ -230,7 +230,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Load more recipes (pagination)
   app.post('/api/search/more', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const { query, filters, detectedIngredients, offset = 5 } = req.body;
 
       const searchFilters = {
@@ -263,7 +263,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save/unsave recipe
   app.post('/api/recipes/:id/save', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const recipeId = req.params.id;
 
       await storage.saveRecipe(userId, recipeId);
@@ -276,7 +276,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete('/api/recipes/:id/save', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const recipeId = req.params.id;
 
       await storage.unsaveRecipe(userId, recipeId);
@@ -290,7 +290,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get saved recipes
   app.get('/api/recipes/saved', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const savedRecipes = await storage.getUserSavedRecipes(userId);
       
       const recipesWithSavedStatus = savedRecipes.map(recipe => ({
@@ -308,7 +308,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Collections
   app.get('/api/collections', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const collections = await storage.getUserCollections(userId);
       res.json(collections);
     } catch (error) {
@@ -319,7 +319,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/collections', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const collectionData = collectionSchema.parse(req.body);
 
       // Check if user is trying to create a collaborative collection
@@ -350,7 +350,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/collections/:id/recipes', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const collectionId = req.params.id;
 
       // Verify user owns collection
@@ -377,7 +377,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/collections/:id/recipes/:recipeId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const collectionId = req.params.id;
       const recipeId = req.params.recipeId;
 
@@ -398,7 +398,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Weekly menu generation
   app.post('/api/weekly-menu', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -449,7 +449,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user stats
   app.get('/api/user/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user) {
@@ -478,7 +478,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Generate shopping list from recipes
   app.post('/api/shopping-list/generate', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (!user?.isPremium) {
@@ -517,7 +517,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/chat/messages', optionalAuth, async (req: any, res) => {
     try {
       const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
-      const userId = isAuthenticated ? req.user.claims.sub : null;
+      const userId = isAuthenticated ? req.user.id : null;
       const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
       
       const messages = await storage.getUserChatMessages(userId, sessionId, 10);

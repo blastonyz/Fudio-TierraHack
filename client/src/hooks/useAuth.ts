@@ -1,5 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase";
 import { type User } from "@shared/schema";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 
 export interface GuestSession {
   isGuest: true;
@@ -23,17 +26,85 @@ const setGuestSessionInStorage = (session: GuestSession) => {
 };
 
 export function useAuth() {
+  const queryClient = useQueryClient();
+  const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
   const currentGuestSession = getGuestSession();
 
-  const { data: user, isLoading } = useQuery<User>({
+  // Listen to Supabase auth changes
+  useEffect(() => {
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSupabaseUser(session?.user ?? null);
+      setIsLoading(false);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        setSupabaseUser(session?.user ?? null);
+        setIsLoading(false);
+
+        // Clear guest session when user logs in
+        if (event === 'SIGNED_IN' && session?.user) {
+          localStorage.removeItem('fudio_guest_session');
+          // Invalidate queries to refetch user data
+          queryClient.invalidateQueries();
+        }
+
+        // Clear user data when user logs out
+        if (event === 'SIGNED_OUT') {
+          queryClient.clear();
+        }
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [queryClient]);
+
+  // Fetch user data from our database
+  const { data: user, isLoading: isUserLoading } = useQuery<User>({
     queryKey: ["/api/auth/user"],
     retry: false,
-    enabled: !currentGuestSession, // Solo hacer query si no es invitado
+    enabled: !!supabaseUser && !currentGuestSession,
     staleTime: 5 * 60 * 1000, // 5 minutos
-    refetchOnWindowFocus: false,
-    refetchOnMount: false,
   });
 
+  // Auth methods
+  const signIn = async (email: string, password: string) => {
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    return { error };
+  };
+
+  const signUp = async (email: string, password: string, metadata?: { firstName?: string; lastName?: string }) => {
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: metadata || {}
+      }
+    });
+    return { error };
+  };
+
+  const signOut = async () => {
+    const { error } = await supabase.auth.signOut();
+    return { error };
+  };
+
+  const signInWithGoogle = async () => {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/`
+      }
+    });
+    return { error };
+  };
+
+  // Guest session methods
   const createGuestSession = (): GuestSession => {
     const session: GuestSession = {
       isGuest: true,
@@ -41,7 +112,6 @@ export function useAuth() {
       maxMessages: 5,
     };
     setGuestSessionInStorage(session);
-    // Recargar página para actualizar el estado
     window.location.reload();
     return session;
   };
@@ -59,14 +129,23 @@ export function useAuth() {
     window.location.reload();
   };
 
-  const isGuest = !!currentGuestSession && !user;
+  const isGuest = !!currentGuestSession && !supabaseUser;
+  const isAuthenticated = !!supabaseUser && !!user;
+  const authLoading = isLoading || (!!supabaseUser && isUserLoading);
 
   return {
     user,
-    isLoading: !currentGuestSession && isLoading,
-    isAuthenticated: !!user,
+    supabaseUser,
+    isLoading: authLoading,
+    isAuthenticated,
     isGuest,
     guestSession: currentGuestSession,
+    // Auth methods
+    signIn,
+    signUp,
+    signOut,
+    signInWithGoogle,
+    // Guest methods
     createGuestSession,
     updateGuestSession,
     clearGuestSession,
