@@ -174,9 +174,6 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
                 {recipe.creatorInstagram && (
                   <i className="fab fa-instagram text-pink-300 text-xs"></i>
                 )}
-                {recipe.creatorTiktok && (
-                  <i className="fab fa-tiktok text-white text-xs"></i>
-                )}
                 <span className="text-xs text-white/80">Chef</span>
               </div>
             </div>
