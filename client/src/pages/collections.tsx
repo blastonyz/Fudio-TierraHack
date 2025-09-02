@@ -185,37 +185,37 @@ export default function Collections() {
     
     return (
       <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
-        {/* Header */}
-        <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+        {/* Modern Header */}
+        <header className="sticky top-0 z-50 glass-card px-4 py-2 animate-fade-in">
           <div className="flex items-center justify-between">
             <button
               onClick={() => setSelectedCollection(null)}
-              className="p-2 hover:bg-muted rounded-lg transition-colors"
+              className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105"
               data-testid="button-back-collections"
             >
-              <i className="fas fa-arrow-left text-muted-foreground"></i>
+              <i className="fas fa-arrow-left text-muted-foreground text-sm"></i>
             </button>
-            <h1 className="text-xl font-bold text-foreground truncate">{collection?.name}</h1>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <i className="fas fa-ellipsis-h text-muted-foreground"></i>
+            <h1 className="text-lg font-bold text-foreground truncate">{collection?.name}</h1>
+            <button className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105">
+              <i className="fas fa-ellipsis-h text-muted-foreground text-sm"></i>
             </button>
           </div>
         </header>
 
         {/* Collection Recipes */}
-        <main className="px-4 py-6">
+        <main className="px-3 py-4 pb-20">
           {collectionRecipes && collectionRecipes.length > 0 ? (
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-3">
               {collectionRecipes.map((recipe) => (
                 <RecipeCard key={recipe.id} recipe={recipe} />
               ))}
             </div>
           ) : (
-            <div className="text-center py-12">
-              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-folder-open text-muted-foreground text-xl"></i>
+            <div className="text-center py-8">
+              <div className="w-12 h-12 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-folder-open text-muted-foreground text-lg"></i>
               </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Colección vacía</h3>
+              <h3 className="text-base font-semibold text-foreground mb-2">Colección vacía</h3>
               <p className="text-sm text-muted-foreground">
                 Aún no has agregado recetas a esta colección.
               </p>
@@ -230,31 +230,36 @@ export default function Collections() {
 
   return (
     <div className="min-h-screen max-w-md mx-auto bg-background pb-20">
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-border px-4 py-3">
+      {/* Modern Header */}
+      <header className="sticky top-0 z-50 glass-card px-4 py-2 animate-fade-in">
         <div className="flex items-center justify-between">
-          <h1 className="text-xl font-bold text-foreground">Colecciones</h1>
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
+              <i className="fas fa-folder text-white text-sm"></i>
+            </div>
+            <h1 className="text-lg font-bold text-foreground">Colecciones</h1>
+          </div>
           <button 
-            className="p-2 hover:bg-muted rounded-lg transition-colors"
+            className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105"
             onClick={() => setShowCreateModal(true)}
             data-testid="button-create-collection"
           >
-            <i className="fas fa-plus text-muted-foreground"></i>
+            <i className="fas fa-plus text-muted-foreground text-sm"></i>
           </button>
         </div>
       </header>
 
-      <main className="px-4 py-6 space-y-6">
+      <main className="px-3 py-4 space-y-4 pb-20">
         {/* Quick Access */}
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <div 
-            className="bg-card border border-border rounded-2xl p-4 hover:scale-105 cursor-pointer transition-transform"
+            className="glass-card rounded-2xl p-3 hover:scale-105 cursor-pointer transition-all duration-300 border border-primary/20 animate-slide-up"
             onClick={() => setSelectedCollection('saved')}
             data-testid="card-saved-recipes"
           >
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-                <i className="fas fa-bookmark text-primary"></i>
+            <div className="flex items-center space-x-2">
+              <div className="w-8 h-8 bg-primary/10 rounded-xl flex items-center justify-center">
+                <i className="fas fa-bookmark text-primary text-sm"></i>
               </div>
               <div>
                 <h3 className="font-semibold text-sm text-card-foreground">Guardados</h3>
@@ -265,18 +270,17 @@ export default function Collections() {
             </div>
           </div>
 
-          <div className="bg-card border border-border rounded-2xl p-4 hover:scale-105 cursor-pointer transition-transform relative">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-accent/10 rounded-full flex items-center justify-center">
-                <i className="fas fa-users text-accent"></i>
+          <div className="glass-card rounded-2xl p-3 hover:scale-105 cursor-pointer transition-all duration-300 border border-accent/20 animate-slide-up relative">
+            <div className="flex items-center space-x-2">
+              <div className="w-8 h-8 bg-accent/10 rounded-xl flex items-center justify-center">
+                <i className="fas fa-users text-accent text-sm"></i>
               </div>
               <div className="flex-1">
-                <div className="flex items-center space-x-2">
-                  <h3 className="font-semibold text-sm text-card-foreground">Colaborativas</h3>
+                <div className="flex items-center space-x-1">
+                  <h3 className="font-semibold text-xs text-card-foreground">Colaborativas</h3>
                   {!user?.isPremium && (
-                    <span className="inline-flex items-center px-1.5 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
-                      <i className="fas fa-crown mr-1 text-xs"></i>
-                      Premium
+                    <span className="inline-flex items-center px-1 py-0.5 rounded text-xs font-medium bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-300">
+                      <i className="fas fa-crown text-xs"></i>
                     </span>
                   )}
                 </div>
@@ -289,82 +293,91 @@ export default function Collections() {
         </div>
 
         {/* Weekly Menu Generator */}
-        <div className="bg-gradient-to-r from-secondary/10 to-primary/10 border border-secondary/20 rounded-2xl p-4">
-          <div className="flex items-center justify-between mb-3">
+        <div className="glass-card rounded-2xl p-3 border border-secondary/20 animate-slide-up">
+          <div className="flex items-center justify-between mb-2">
             <div>
-              <h3 className="font-semibold text-card-foreground">Generar menú semanal</h3>
-              <p className="text-sm text-muted-foreground">Deja que la IA planifique tu semana</p>
+              <h3 className="font-semibold text-sm text-card-foreground">Menú semanal</h3>
+              <p className="text-xs text-muted-foreground">Planifica tu semana con IA</p>
             </div>
-            <i className="fas fa-calendar-alt text-secondary text-xl"></i>
+            <i className="fas fa-calendar-alt text-secondary text-lg"></i>
           </div>
           <Button
             onClick={() => setShowWeeklyMenuModal(true)}
-            className="w-full bg-secondary text-secondary-foreground"
+            className="w-full food-gradient text-white rounded-xl hover:scale-105 transition-all duration-300 shadow-md text-sm py-2"
             data-testid="button-generate-weekly-menu"
           >
+            <i className="fas fa-plus mr-2 text-xs"></i>
             Crear menú
           </Button>
         </div>
 
         {/* My Collections */}
-        <div className="space-y-4">
-          <h3 className="text-lg font-semibold text-foreground">Mis colecciones</h3>
+        <div className="space-y-3">
+          <h3 className="text-base font-semibold text-foreground flex items-center">
+            <i className="fas fa-folder-open mr-2 text-primary text-sm"></i>
+            Mis colecciones
+          </h3>
           
           {collectionsLoading ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {[1, 2, 3].map(i => (
-                <div key={i} className="bg-card border border-border rounded-2xl p-4 animate-pulse">
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
-                  <div className="h-3 bg-muted rounded w-1/2"></div>
+                <div key={i} className="glass-card rounded-2xl p-3 animate-pulse">
+                  <div className="h-4 bg-muted/50 rounded w-3/4 mb-2"></div>
+                  <div className="h-3 bg-muted/50 rounded w-1/2"></div>
                 </div>
               ))}
             </div>
           ) : collections && collections.length > 0 ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               {collections.map((collection) => (
                 <div
                   key={collection.id}
-                  className="bg-card border border-border rounded-2xl p-4 space-y-3 hover:scale-105 cursor-pointer transition-transform"
+                  className="glass-card rounded-2xl p-3 hover:scale-105 cursor-pointer transition-all duration-300 border border-border/50 animate-slide-up"
                   onClick={() => setSelectedCollection(collection.id)}
                   data-testid={`card-collection-${collection.id}`}
                 >
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <h4 className="font-semibold text-card-foreground">{collection.name}</h4>
-                      <p className="text-sm text-muted-foreground">
+                      <h4 className="font-semibold text-sm text-card-foreground">{collection.name}</h4>
+                      <p className="text-xs text-muted-foreground line-clamp-2">
                         {collection.description || "Sin descripción"}
                       </p>
-                      {collection.isWeeklyMenu && (
-                        <span className="inline-block bg-secondary text-secondary-foreground text-xs px-2 py-1 rounded-lg font-medium mt-2">
-                          Menú semanal
-                        </span>
-                      )}
-                      {collection.isCollaborative && (
-                        <span className="inline-block bg-accent text-accent-foreground text-xs px-2 py-1 rounded-lg font-medium mt-2 ml-2">
-                          Colaborativa
-                        </span>
-                      )}
+                      <div className="flex gap-1 mt-2">
+                        {collection.isWeeklyMenu && (
+                          <span className="inline-block bg-secondary/20 text-secondary text-xs px-2 py-0.5 rounded-xl font-medium">
+                            <i className="fas fa-calendar mr-1 text-xs"></i>
+                            Semanal
+                          </span>
+                        )}
+                        {collection.isCollaborative && (
+                          <span className="inline-block bg-accent/20 text-accent text-xs px-2 py-0.5 rounded-xl font-medium">
+                            <i className="fas fa-users mr-1 text-xs"></i>
+                            Colaborativa
+                          </span>
+                        )}
+                      </div>
                     </div>
-                    <button className="p-1.5 hover:bg-muted rounded-lg transition-colors">
-                      <i className="fas fa-ellipsis-h text-muted-foreground text-sm"></i>
+                    <button className="p-1.5 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105">
+                      <i className="fas fa-ellipsis-h text-muted-foreground text-xs"></i>
                     </button>
                   </div>
                 </div>
               ))}
             </div>
           ) : (
-            <div className="text-center py-8">
-              <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mx-auto mb-4">
-                <i className="fas fa-folder text-muted-foreground text-xl"></i>
+            <div className="text-center py-6">
+              <div className="w-12 h-12 bg-muted/50 rounded-2xl flex items-center justify-center mx-auto mb-3">
+                <i className="fas fa-folder text-muted-foreground text-lg"></i>
               </div>
-              <h3 className="text-lg font-semibold text-foreground mb-2">Sin colecciones</h3>
+              <h3 className="text-base font-semibold text-foreground mb-2">Sin colecciones</h3>
               <p className="text-sm text-muted-foreground mb-4">
                 Crea tu primera colección para organizar tus recetas favoritas.
               </p>
               <Button
                 onClick={() => setShowCreateModal(true)}
-                className="bg-primary text-primary-foreground"
+                className="food-gradient text-white rounded-xl hover:scale-105 transition-all duration-300 shadow-md"
               >
+                <i className="fas fa-plus mr-2 text-xs"></i>
                 Crear colección
               </Button>
             </div>
