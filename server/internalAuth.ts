@@ -93,12 +93,19 @@ export const hybridAuth: RequestHandler = async (req, res, next) => {
     const supabaseEmail = req.headers['x-supabase-user-email'];
     
     if (supabaseUserId && supabaseEmail) {
-      // User is authenticated with Supabase
-      req.user = {
-        id: supabaseUserId as string,
-        email: supabaseEmail as string,
-        authType: 'supabase'
-      };
+      // Check if user exists in local database
+      let user = await storage.getUser(supabaseUserId as string);
+      
+      if (!user) {
+        // Create user in local database
+        console.log('Creating new user from Supabase auth:', supabaseUserId);
+        user = await storage.upsertUser({
+          id: supabaseUserId as string,
+          email: supabaseEmail as string,
+        });
+      }
+      
+      req.user = user;
       return next();
     }
 
