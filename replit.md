@@ -9,6 +9,7 @@ The application follows an MVP approach focused on core recipe discovery feature
 ## User Preferences
 
 Preferred communication style: Simple, everyday language.
+Authentication: Simplified to Google OAuth only via Supabase (removed internal email/password system for simplicity).
 
 ## System Architecture
 
@@ -25,7 +26,7 @@ The system uses PostgreSQL as the primary database with Drizzle ORM for type-saf
 The application integrates with two AI services: Google Gemini API for image analysis and ingredient detection, and OpenAI GPT API for recipe matching and recommendations. The AI workflow processes user queries (text or images), filters the local recipe catalog, and uses AI to rank and personalize results. The system implements intelligent caching and fallback strategies to optimize performance and costs.
 
 ### Authentication System
-Authentication is handled through Replit's OAuth system using Passport.js middleware. User sessions are managed with express-session and stored in PostgreSQL. The system includes proper CORS handling, secure cookies, and role-based access patterns for premium features.
+Authentication is handled exclusively through Google OAuth via Supabase. The system automatically synchronizes Google OAuth users with the local database for data persistence. User sessions are managed by Supabase with automatic token refresh. The system supports both authenticated users (unlimited features) and guest mode (5 messages maximum). Includes proper CORS handling, secure cookies, and role-based access patterns for premium features.
 
 ### Mobile-First Design
 The frontend is optimized for mobile devices with a maximum width container, touch-friendly interfaces, and responsive navigation. The application uses a bottom navigation pattern common in mobile apps and implements proper image handling for photo uploads with file size and type validation.

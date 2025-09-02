@@ -1,5 +1,4 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { getAuthToken } from "./internalAuth";
 import { supabase } from "./supabase";
 
 async function throwIfResNotOk(res: Response) {
@@ -10,20 +9,11 @@ async function throwIfResNotOk(res: Response) {
 }
 
 async function getAuthHeaders() {
-  // Check for Supabase session first
   const { data: { session } } = await supabase.auth.getSession();
   if (session?.user) {
     return {
       'x-supabase-user-id': session.user.id,
       'x-supabase-user-email': session.user.email || '',
-    };
-  }
-
-  // Fallback to internal auth token
-  const token = getAuthToken();
-  if (token) {
-    return {
-      'Authorization': `Bearer ${token}`,
     };
   }
   

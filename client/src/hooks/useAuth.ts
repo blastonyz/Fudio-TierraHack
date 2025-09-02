@@ -2,7 +2,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { type User } from "@shared/schema";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
-import { getAuthToken, clearAuthToken, internalLogin, internalRegister, internalLogout } from "@/lib/internalAuth";
 import { supabase } from "@/lib/supabase";
 
 export interface GuestSession {
@@ -30,8 +29,6 @@ export function useAuth() {
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(true);
   const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
-  const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
-  const token = getAuthToken();
   const currentGuestSession = getGuestSession();
 
   // Listen to Supabase auth changes
@@ -66,92 +63,50 @@ export function useAuth() {
     };
   }, [queryClient]);
 
-  // Check if user is authenticated on mount (internal system)
-  useEffect(() => {
-    if (token && !supabaseUser) {
-      // If we have a token but no Supabase user, try to get user data
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-    }
-  }, [token, supabaseUser, queryClient]);
+  // Fetch user data from our API when authenticated
+  const { data: user } = useQuery({
+    queryKey: ["/api/auth/user"],
+    enabled: !!supabaseUser,
+    retry: false,
+  });
 
-  // Auth methods for internal system
-  const signIn = async (email: string, password: string) => {
-    try {
-      setIsLoading(true);
-      const response = await internalLogin(email, password);
-      setCurrentUser(response.user);
-      queryClient.invalidateQueries();
-      return { error: null };
-    } catch (error: any) {
-      return { error: { message: error.message } };
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const signUp = async (email: string, password: string) => {
-    try {
-      setIsLoading(true);
-      const response = await internalRegister(email, password);
-      setCurrentUser(response.user);
-      queryClient.invalidateQueries();
-      return { error: null };
-    } catch (error: any) {
-      return { error: { message: error.message } };
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const isAuthenticated = !!supabaseUser;
 
   const signOut = async () => {
-    internalLogout();
-    setCurrentUser(null);
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      console.error('Error signing out:', error);
+    }
     queryClient.clear();
-    return { error: null };
   };
 
-  // Guest session methods
-  const createGuestSession = (): GuestSession => {
-    const session: GuestSession = {
+  const createGuestSession = () => {
+    const guestSession: GuestSession = {
       isGuest: true,
       messagesUsed: 0,
       maxMessages: 5,
     };
+    setGuestSessionInStorage(guestSession);
+    return guestSession;
+  };
+
+  const updateGuestSession = (session: GuestSession) => {
     setGuestSessionInStorage(session);
-    window.location.reload();
-    return session;
   };
 
-  const updateGuestSession = (messagesUsed: number) => {
-    const session = getGuestSession();
-    if (session) {
-      const updatedSession = { ...session, messagesUsed };
-      setGuestSessionInStorage(updatedSession);
-    }
-  };
-
-  const clearGuestSession = () => {
-    localStorage.removeItem('fudio_guest_session');
-    window.location.reload();
-  };
-
-  const isGuest = !!currentGuestSession && !token && !supabaseUser;
-  const isAuthenticated = !!token || !!supabaseUser;
+  const isGuest = !isAuthenticated && !!currentGuestSession;
+  const canUseChat = isAuthenticated || (currentGuestSession && currentGuestSession.messagesUsed < currentGuestSession.maxMessages);
 
   return {
-    user: supabaseUser || currentUser,
+    user,
     supabaseUser,
-    isLoading,
     isAuthenticated,
+    isLoading,
     isGuest,
     guestSession: currentGuestSession,
-    // Auth methods
-    signIn,
-    signUp,
+    canUseChat,
     signOut,
-    // Guest methods
     createGuestSession,
     updateGuestSession,
-    clearGuestSession,
   };
 }

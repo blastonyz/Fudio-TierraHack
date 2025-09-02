@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
-import { internalAuth, optionalInternalAuth, authHelpers, hybridAuth, optionalHybridAuth } from "./internalAuth";
+import { optionalSupabaseAuth, requireSupabaseAuth } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
 import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
@@ -118,7 +118,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Auth routes are handled by the frontend router (Vite middleware)
 
-  // API Auth routes
+  // Auth endpoint - only for Supabase authenticated users
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const supabaseUser = req.user;
@@ -147,7 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
-  app.post('/api/search', optionalHybridAuth, upload.array('images', 3), async (req: any, res) => {
+  app.post('/api/search', optionalSupabaseAuth, upload.array('images', 3), async (req: any, res) => {
     try {
       // Verificar si es usuario autenticado o invitado
       const isAuthenticated = !!req.user;
@@ -296,7 +296,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Load more recipes (pagination)
-  app.post('/api/search/more', hybridAuth, async (req: any, res) => {
+  app.post('/api/search/more', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const { query, filters, detectedIngredients, offset = 5 } = req.body;
@@ -329,7 +329,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Save/unsave recipe
-  app.post('/api/recipes/:id/save', hybridAuth, async (req: any, res) => {
+  app.post('/api/recipes/:id/save', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const recipeId = req.params.id;
@@ -342,7 +342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/recipes/:id/save', hybridAuth, async (req: any, res) => {
+  app.delete('/api/recipes/:id/save', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const recipeId = req.params.id;
@@ -356,7 +356,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get saved recipes
-  app.get('/api/recipes/saved', hybridAuth, async (req: any, res) => {
+  app.get('/api/recipes/saved', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const savedRecipes = await storage.getUserSavedRecipes(userId);
@@ -374,7 +374,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Collections
-  app.get('/api/collections', optionalInternalAuth, async (req: any, res) => {
+  app.get('/api/collections', requireSupabaseAuth, async (req: any, res) => {
     try {
       const isAuthenticated = !!req.user;
       if (!isAuthenticated) {
@@ -390,7 +390,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/collections', hybridAuth, async (req: any, res) => {
+  app.post('/api/collections', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionData = collectionSchema.parse(req.body);
@@ -421,7 +421,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.get('/api/collections/:id/recipes', hybridAuth, async (req: any, res) => {
+  app.get('/api/collections/:id/recipes', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionId = req.params.id;
@@ -448,7 +448,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/collections/:id/recipes/:recipeId', hybridAuth, async (req: any, res) => {
+  app.post('/api/collections/:id/recipes/:recipeId', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionId = req.params.id;
@@ -520,7 +520,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user stats
-  app.get('/api/user/stats', optionalInternalAuth, async (req: any, res) => {
+  app.get('/api/user/stats', optionalSupabaseAuth, async (req: any, res) => {
     try {
       const isAuthenticated = !!req.user;
       if (!isAuthenticated) {
@@ -596,7 +596,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get chat message history - For both authenticated and guest users
-  app.get('/api/chat/messages', optionalHybridAuth, async (req: any, res) => {
+  app.get('/api/chat/messages', optionalSupabaseAuth, async (req: any, res) => {
     try {
       const isAuthenticated = !!req.user;
       const userId = isAuthenticated ? req.user.id : null;

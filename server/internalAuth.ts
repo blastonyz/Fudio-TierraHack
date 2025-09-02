@@ -135,10 +135,9 @@ export const hybridAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
-// Optional hybrid auth middleware - works with both Supabase and internal auth, but doesn't require authentication
-export const optionalHybridAuth: RequestHandler = async (req, res, next) => {
+// Simple Supabase auth middleware (optional)
+export const optionalSupabaseAuth: RequestHandler = async (req, res, next) => {
   try {
-    // First check for Supabase auth in custom header
     const supabaseUserId = req.headers['x-supabase-user-id'];
     const supabaseEmail = req.headers['x-supabase-user-email'];
     
@@ -156,29 +155,44 @@ export const optionalHybridAuth: RequestHandler = async (req, res, next) => {
       }
       
       req.user = user;
-      return next();
-    }
-
-    // Fallback to internal auth
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      const token = authHeader.split(' ')[1];
-      const decoded = verifyToken(token);
-      
-      if (decoded) {
-        const user = await storage.getUser(decoded.userId);
-        if (user) {
-          req.user = user;
-        }
-      }
     }
     
-    // Continue regardless of auth status (optional)
+    // Continue regardless of auth status
     next();
   } catch (error) {
-    console.error('Optional hybrid auth error:', error);
+    console.error('Supabase auth error:', error);
     req.user = undefined;
     next();
+  }
+};
+
+// Required Supabase auth middleware
+export const requireSupabaseAuth: RequestHandler = async (req, res, next) => {
+  try {
+    const supabaseUserId = req.headers['x-supabase-user-id'];
+    const supabaseEmail = req.headers['x-supabase-user-email'];
+    
+    if (!supabaseUserId || !supabaseEmail) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    // Check if user exists in local database
+    let user = await storage.getUser(supabaseUserId as string);
+    
+    if (!user) {
+      // Create user in local database
+      console.log('Creating new user from Supabase auth:', supabaseUserId);
+      user = await storage.upsertUser({
+        id: supabaseUserId as string,
+        email: supabaseEmail as string,
+      });
+    }
+    
+    req.user = user;
+    next();
+  } catch (error) {
+    console.error('Required Supabase auth error:', error);
+    return res.status(401).json({ message: 'Unauthorized' });
   }
 };
 
