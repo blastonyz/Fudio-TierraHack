@@ -99,19 +99,15 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       onClick={handleOpenVideo}
       data-testid={`card-recipe-${recipe.id}`}
     >
-      {/* Recipe Image Container - Formato 9:16 */}
+      {/* Recipe Image Container - Formato 9:16 más compacto */}
       <div className="relative overflow-hidden">
         <img
           src={recipe.imageUrl}
           alt={recipe.title}
-          className="w-full h-64 object-cover transition-transform duration-500"
-          style={{ aspectRatio: '9/16' }}
+          className="w-full h-48 object-cover transition-transform duration-500"
           data-testid={`img-recipe-${recipe.id}`}
         />
         
-        {/* Gradient Overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
-
         {/* Bookmark Button - Único elemento no clickeable */}
         <button
           onClick={(e) => {
@@ -119,84 +115,102 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             handleSaveToggle();
           }}
           disabled={saveMutation.isPending}
-          className="absolute top-3 right-3 w-10 h-10 bg-white/95 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-300 hover:bg-white z-10"
+          className="absolute top-2 right-2 w-8 h-8 bg-white/95 backdrop-blur-sm rounded-lg flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-300 hover:bg-white z-10"
           data-testid={`button-save-recipe-${recipe.id}`}
         >
           <i 
-            className={`text-lg transition-all duration-300 ${
+            className={`text-sm transition-all duration-300 ${
               recipe.isSaved 
                 ? "fas fa-heart text-red-500" 
                 : "far fa-heart text-muted-foreground hover:text-red-400"
             }`}
           ></i>
         </button>
+      </div>
 
-        {/* Play Icon Indicator */}
-        <div className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
-          <div className="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center shadow-2xl">
-            <i className="fas fa-play text-white text-xl ml-1"></i>
+      {/* Recipe Content */}
+      <div className="p-3 space-y-2">
+        {/* Title */}
+        <h3 className="font-bold text-sm text-foreground line-clamp-2 leading-tight">
+          {recipe.title}
+        </h3>
+        
+        {/* Description */}
+        <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+          {truncateText(recipe.description, 85)}
+        </p>
+
+        {/* Stats Row - Tiempo y Dificultad */}
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-1">
+            <i className="fas fa-clock text-orange-500 text-xs"></i>
+            <span className="text-xs font-medium text-foreground">{recipe.cookingTimeMinutes}min</span>
+          </div>
+          
+          <div className="flex items-center space-x-1">
+            <i className="fas fa-signal text-green-500 text-xs"></i>
+            <span className="text-xs font-medium text-foreground">{getDifficultyLabel(recipe.difficulty)}</span>
           </div>
         </div>
 
-        {/* Bottom Info Overlay */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-          {/* Title */}
-          <h3 className="font-bold text-lg leading-tight mb-2 line-clamp-2">
-            {recipe.title}
-          </h3>
-          
-          {/* Creator Info - Destacado */}
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 food-gradient rounded-full flex items-center justify-center shadow-lg">
-                <i className="fas fa-chef-hat text-white text-sm"></i>
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="text-sm font-bold text-white truncate">
-                  {recipe.creatorName}
-                </div>
-                <div className="flex items-center space-x-2 mt-0.5">
-                  {recipe.creatorInstagram && (
-                    <i className="fab fa-instagram text-pink-300 text-xs"></i>
-                  )}
-                  {recipe.creatorTiktok && (
-                    <i className="fab fa-tiktok text-white text-xs"></i>
-                  )}
-                  <span className="text-xs text-white/80">Chef</span>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Stats Row */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="flex items-center space-x-1">
-                <i className="fas fa-clock text-orange-300 text-xs"></i>
-                <span className="text-xs font-medium text-white">{recipe.cookingTimeMinutes}min</span>
-              </div>
-              
-              <div className="flex items-center space-x-1">
-                <i className="fas fa-signal text-green-300 text-xs"></i>
-                <span className="text-xs font-medium text-white">{getDifficultyLabel(recipe.difficulty)}</span>
-              </div>
-            </div>
-
-            {/* Tags */}
-            {recipe.tags && recipe.tags.length > 0 && (
-              <div className="flex gap-1">
-                {recipe.tags.slice(0, 1).map((tag, index) => (
-                  <span key={index} className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-xs rounded-full font-medium">
-                    #{tag}
-                  </span>
-                ))}
-                {recipe.tags.length > 1 && (
-                  <span className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white/80 text-xs rounded-full font-medium">
-                    +{recipe.tags.length - 1}
-                  </span>
-                )}
-              </div>
+        {/* Tags - Máximo 3 */}
+        {recipe.tags && recipe.tags.length > 0 && (
+          <div className="flex gap-1 flex-wrap">
+            {recipe.tags.slice(0, 3).map((tag, index) => (
+              <span key={index} className="px-2 py-0.5 bg-primary/10 text-primary text-xs rounded-full font-medium">
+                #{tag}
+              </span>
+            ))}
+            {recipe.tags.length > 3 && (
+              <span className="px-2 py-0.5 bg-muted/50 text-muted-foreground text-xs rounded-full font-medium">
+                +{recipe.tags.length - 3}
+              </span>
             )}
+          </div>
+        )}
+
+        {/* Creator Section con @ y enlace a IG */}
+        <div className="flex items-center space-x-2 pt-1 border-t border-border/30">
+          <div className="w-6 h-6 food-gradient rounded-full flex items-center justify-center shadow-sm">
+            <i className="fas fa-chef-hat text-white text-xs"></i>
+          </div>
+          <div className="flex-1 min-w-0">
+            {recipe.creatorInstagram ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenCreatorProfile();
+                }}
+                className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors truncate block"
+                data-testid={`button-creator-${recipe.id}`}
+              >
+                @{recipe.creatorInstagram.replace('@', '')}
+              </button>
+            ) : recipe.creatorTiktok ? (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenCreatorProfile();
+                }}
+                className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors truncate block"
+                data-testid={`button-creator-${recipe.id}`}
+              >
+                @{recipe.creatorTiktok.replace('@', '')}
+              </button>
+            ) : (
+              <span className="text-xs font-semibold text-foreground truncate block">
+                {recipe.creatorName}
+              </span>
+            )}
+            <div className="flex items-center space-x-1 mt-0.5">
+              {recipe.creatorInstagram && (
+                <i className="fab fa-instagram text-pink-500 text-xs"></i>
+              )}
+              {recipe.creatorTiktok && (
+                <i className="fab fa-tiktok text-black text-xs"></i>
+              )}
+              <span className="text-xs text-muted-foreground">Chef</span>
+            </div>
           </div>
         </div>
       </div>
