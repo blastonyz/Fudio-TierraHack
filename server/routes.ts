@@ -1,7 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
+import { setupAuth, isAuthenticated, optionalAuth } from "./replitAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
 import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
@@ -78,30 +78,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Recipe search (text + optional images)
-  app.post('/api/search', isAuthenticated, upload.array('images', 3), async (req: any, res) => {
+  // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
+  app.post('/api/search', optionalAuth, upload.array('images', 3), async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
+      // Verificar si es usuario autenticado o invitado
+      const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
+      const userId = isAuthenticated ? req.user.claims.sub : null;
+      let user = null;
 
-      // Check daily limit
-      const today = new Date().toDateString();
-      const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
-      
-      if (lastSearchDate !== today) {
-        // Reset daily count if it's a new day
-        await storage.resetDailySearchCount(userId);
-      }
+      if (isAuthenticated) {
+        user = await storage.getUser(userId);
+        
+        if (!user) {
+          return res.status(404).json({ message: "User not found" });
+        }
 
-      if (!user.isPremium && (user.dailySearchCount || 0) >= 20) {
-        return res.status(429).json({ 
-          message: "Daily search limit reached",
-          isLimitExceeded: true 
-        });
+        // Check daily limit solo para usuarios autenticados
+        const today = new Date().toDateString();
+        const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
+        
+        if (lastSearchDate !== today) {
+          // Reset daily count if it's a new day
+          await storage.resetDailySearchCount(userId);
+        }
+
+        if (!user.isPremium && (user.dailySearchCount || 0) >= 20) {
+          return res.status(429).json({ 
+            message: "Daily search limit reached",
+            isLimitExceeded: true 
+          });
+        }
       }
 
       // Parse filters if they come as string (from FormData)
@@ -139,16 +145,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const candidateRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
 
       // Use AI to generate response and rank recipes
+      const userPreferences = user ? {
+        dietaryRestrictions: user.dietaryRestrictions || [],
+        cookingStyle: user.cookingStyle || undefined,
+        maxCookingTime: user.maxCookingTime || undefined,
+        prefersFewUtensils: user.prefersFewUtensils || false,
+      } : {
+        // Preferencias por defecto para invitados
+        dietaryRestrictions: [],
+        cookingStyle: undefined,
+        maxCookingTime: undefined,
+        prefersFewUtensils: false,
+      };
+
       const aiResult = await generateRecipeMatching(
         {
           query,
           ingredients: detectedIngredients,
-          userPreferences: {
-            dietaryRestrictions: user.dietaryRestrictions || [],
-            cookingStyle: user.cookingStyle || undefined,
-            maxCookingTime: user.maxCookingTime || undefined,
-            prefersFewUtensils: user.prefersFewUtensils || false,
-          },
+          userPreferences,
         },
         candidateRecipes
       );
@@ -159,25 +173,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         .filter(Boolean)
         .slice(0, 5); // Return first 5 for display
 
-      // Store search history
-      await storage.addSearchHistory({
-        userId,
-        query: query || null,
-        detectedIngredients,
-        filters: filters || null,
-        resultCount: orderedRecipes.length,
-      });
+      // Store search history y increment counter solo para usuarios autenticados
+      if (isAuthenticated && userId) {
+        await storage.addSearchHistory({
+          userId,
+          query: query || null,
+          detectedIngredients,
+          filters: filters || null,
+          resultCount: orderedRecipes.length,
+        });
 
-      // Increment daily search count
-      await storage.incrementDailySearchCount(userId);
+        await storage.incrementDailySearchCount(userId);
+      }
 
-      // Check which recipes are saved by the user
+      // Check which recipes are saved by the user (solo para usuarios autenticados)
       const recipesWithSavedStatus = await Promise.all(
         orderedRecipes.map(async (recipe) => {
           if (!recipe) return null;
           return {
             ...recipe,
-            isSaved: await storage.isRecipeSaved(userId, recipe.id),
+            isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
           };
         })
       );
