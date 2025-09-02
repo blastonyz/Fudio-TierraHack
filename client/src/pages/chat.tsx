@@ -254,11 +254,11 @@ export default function Chat() {
       </header>
 
       {/* Chat Container */}
-      <main className="px-4 py-6 space-y-6 pb-16" ref={chatContainerRef} data-testid="chat-container">
+      <main className="px-3 py-4 space-y-4 pb-20" ref={chatContainerRef} data-testid="chat-container">
         
         {/* Welcome Banner */}
         {messages.length === 0 && (
-          <div className="glass-card rounded-3xl p-8 border border-primary/20 animate-slide-up">
+          <div className="glass-card rounded-3xl p-6 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
                 <i className="fas fa-robot text-white text-lg"></i>
@@ -356,28 +356,28 @@ export default function Chat() {
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-8 left-0 right-0 px-4 py-3 bg-white/95 backdrop-blur-sm border-t border-border/20">
+      <div className="fixed bottom-6 left-0 right-0 px-3 py-2 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
-          <form onSubmit={handleSubmit} className="flex items-center space-x-2">
+          <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
             <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
               <Input
                 type="text"
-                placeholder="Describe tu ingredientes o sube una foto..."
+                placeholder="Ingredientes o foto..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="border-0 bg-transparent px-4 py-3 pr-12 text-base placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-2xl"
+                className="border-0 bg-transparent px-3 py-3 pr-16 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-2xl"
                 data-testid="input-search-query"
               />
               
-              {/* Camera button inside input */}
+              {/* Camera button with visual prominence */}
               <button
                 type="button"
                 onClick={handlePhotoClick}
-                className="absolute right-2 top-1/2 transform -translate-y-1/2 w-8 h-8 flex items-center justify-center bg-primary/10 hover:bg-primary/20 rounded-xl transition-all duration-200 hover:scale-105 group"
+                className="absolute right-2 top-1/2 transform -translate-y-1/2 w-10 h-8 flex items-center justify-center bg-gradient-to-r from-orange-100 to-orange-50 hover:from-orange-200 hover:to-orange-100 border border-orange-200/50 rounded-xl transition-all duration-200 hover:scale-105 group shadow-sm"
                 data-testid="button-attach-photos"
-                title="Subir foto de ingredientes"
+                title="Subir foto"
               >
-                <i className="fas fa-camera text-primary text-sm group-hover:scale-110 transition-transform"></i>
+                <i className="fas fa-camera text-orange-600 text-sm group-hover:scale-110 transition-transform"></i>
               </button>
               
               <input
@@ -393,17 +393,17 @@ export default function Chat() {
               />
             </div>
             
-            {/* Send button */}
+            {/* Send button optimized for mobile */}
             <Button
               type="submit"
               disabled={searchMutation.isPending || (!query.trim() && selectedImages.length === 0)}
-              className="w-12 h-12 rounded-xl food-gradient text-white hover:scale-105 transition-all duration-300 shadow-md disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed flex items-center justify-center"
+              className="w-12 h-12 rounded-2xl food-gradient text-white hover:scale-105 transition-all duration-300 shadow-md disabled:opacity-50 disabled:scale-100 disabled:cursor-not-allowed flex items-center justify-center flex-shrink-0"
               data-testid="button-send-message"
             >
               {searchMutation.isPending ? (
-                <i className="fas fa-spinner fa-spin text-base"></i>
+                <i className="fas fa-spinner fa-spin text-sm"></i>
               ) : (
-                <i className="fas fa-paper-plane text-base"></i>
+                <i className="fas fa-paper-plane text-sm"></i>
               )}
             </Button>
           </form>
