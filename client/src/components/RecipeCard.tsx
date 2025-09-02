@@ -111,11 +111,11 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         {/* Gradient Overlay para legibilidad */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
         
-        {/* Difficulty Badge - Top Left */}
-        <div className="absolute top-3 left-3 px-2 py-1 bg-black/60 backdrop-blur-sm rounded-lg z-10">
+        {/* Difficulty Badge - Top Left - More Transparent */}
+        <div className="absolute top-3 left-3 px-2 py-1 bg-black/30 backdrop-blur-sm rounded-lg z-10">
           <div className="flex items-center space-x-1">
-            <i className="fas fa-signal text-green-300 text-xs"></i>
-            <span className="text-xs font-medium text-white">{getDifficultyLabel(recipe.difficulty)}</span>
+            <i className="fas fa-signal text-green-300/60 text-xs"></i>
+            <span className="text-xs font-medium text-white/60">{getDifficultyLabel(recipe.difficulty)}</span>
           </div>
         </div>
         
@@ -145,18 +145,22 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             {recipe.title}
           </h3>
           
-          {/* Creator destacado - Solo @nombre */}
-          <div className="mb-2">
-            <span className="text-sm font-bold text-white">
+          {/* Creator y tiempo - en la misma línea */}
+          <div className="mb-2 flex items-center justify-between">
+            <span className="text-xs font-semibold text-white/90">
               {recipe.creatorInstagram ? `@${recipe.creatorInstagram.replace('@', '')}` : 
                recipe.creatorTiktok ? `@${recipe.creatorTiktok.replace('@', '')}` : 
                `@${recipe.creatorName}`}
             </span>
+            <div className="flex items-center space-x-1">
+              <i className="fas fa-clock text-orange-300 text-xs"></i>
+              <span className="text-xs font-medium text-white">{recipe.cookingTimeMinutes}min</span>
+            </div>
           </div>
 
-          {/* Mini descripción del plato */}
+          {/* Mini descripción del plato - Con más relevancia */}
           <div className="mb-3">
-            <p className="text-xs text-white/80 leading-relaxed line-clamp-2">
+            <p className="text-xs text-white font-bold leading-relaxed line-clamp-2">
               {truncateText(recipe.description, 100)}
             </p>
           </div>
@@ -177,13 +181,6 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             </div>
           )}
 
-          {/* Solo tiempo de cocción en la parte inferior */}
-          <div className="flex items-center">
-            <div className="flex items-center space-x-1">
-              <i className="fas fa-clock text-orange-300 text-xs"></i>
-              <span className="text-xs font-medium text-white">{recipe.cookingTimeMinutes}min</span>
-            </div>
-          </div>
         </div>
       </div>
     </div>
