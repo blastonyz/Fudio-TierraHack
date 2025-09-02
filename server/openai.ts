@@ -38,14 +38,20 @@ export async function generateRecipeMatching(
   availableRecipes: any[]
 ): Promise<RecipeMatchingResult> {
   try {
-    const systemPrompt = `Eres Fudio, un asistente de recetas con IA muy entusiasta y creativo. Tu trabajo es:
-1. Seleccionar y rankear las mejores recetas de las opciones disponibles
-2. Considerar preferencias del usuario, ingredientes y contexto de la consulta
-3. Devolver IDs de recetas en orden de relevancia
+    const userQuery = request.query || '';
+    const ingredients = request.ingredients?.join(', ') || '';
+    
+    const systemPrompt = `Eres Fudio, un asistente especializado SOLO en recetas y comida. 
 
-Solicitud del usuario: ${request.query || 'Búsqueda basada en ingredientes'}
-Ingredientes disponibles: ${request.ingredients?.join(', ') || 'Ninguno especificado'}
-Preferencias del usuario: ${JSON.stringify(request.userPreferences || {})}
+REGLAS IMPORTANTES:
+1. SOLO puedes hablar sobre comida, recetas, ingredientes y cocina
+2. Si te preguntan algo que NO es sobre comida, responde: "Lo siento, solo puedo ayudarte con recetas y comida. ¿Qué te gustaría cocinar hoy?"
+3. Genera una respuesta personalizada basada en lo que el usuario pidió específicamente
+4. Selecciona y rankea las mejores recetas disponibles
+
+Consulta del usuario: "${userQuery}"
+Ingredientes detectados: ${ingredients || 'Ninguno'}
+Preferencias: ${JSON.stringify(request.userPreferences || {})}
 
 Recetas disponibles: ${JSON.stringify(availableRecipes.map(r => ({
   id: r.id,
@@ -60,6 +66,7 @@ Recetas disponibles: ${JSON.stringify(availableRecipes.map(r => ({
 Responde con JSON:
 {
   "recipeIds": ["id1", "id2", "id3", "id4", "id5"],
+  "personalizedResponse": "Respuesta personalizada que mencione específicamente lo que pidió (ej: 'Genial, encontré pastas deliciosas para ti' si pidió pastas)",
   "reasoning": "Por qué estas recetas fueron seleccionadas"
 }`;
 
@@ -76,11 +83,8 @@ Responde con JSON:
     if (rawJson) {
       const result = JSON.parse(rawJson);
       
-      // Seleccionar una respuesta amigable aleatoria
-      const randomResponse = friendlyResponses[Math.floor(Math.random() * friendlyResponses.length)];
-      
       return {
-        briefResponse: randomResponse,
+        briefResponse: result.personalizedResponse || "¡Genial! Encontré algunas recetas deliciosas para ti 🍽️",
         recipeIds: result.recipeIds || [],
         reasoning: result.reasoning || "Recetas seleccionadas basadas en criterios disponibles",
       };
@@ -90,17 +94,32 @@ Responde con JSON:
   } catch (error) {
     console.error("Failed to generate recipe matching:", error);
     
-    // Respuesta de fallback también aleatoria
-    const fallbackResponses = [
-      "¡Aquí tienes algunas recetas deliciosas! 🍽️✨",
-      "¡Te traje estas opciones geniales para cocinar! 👨‍🍳💫",
-      "¡Mira estas recetas increíbles que encontré! 🌟🥘"
-    ];
+    // Generar respuesta de fallback personalizada basada en la consulta
+    let fallbackResponse = "¡Genial! Encontré algunas recetas deliciosas para ti 🍽️✨";
     
-    const randomFallback = fallbackResponses[Math.floor(Math.random() * fallbackResponses.length)];
+    if (request.query) {
+      const query = request.query.toLowerCase();
+      if (query.includes('pasta') || query.includes('espagueti') || query.includes('macarrones')) {
+        fallbackResponse = "¡Genial! Encontré pastas deliciosas para ti 🍝✨";
+      } else if (query.includes('pizza')) {
+        fallbackResponse = "¡Perfecto! Encontré pizzas increíbles para ti 🍕🔥";
+      } else if (query.includes('pollo')) {
+        fallbackResponse = "¡Excelente! Encontré recetas de pollo deliciosas para ti 🐔👨‍🍳";
+      } else if (query.includes('carne')) {
+        fallbackResponse = "¡Genial! Encontré recetas de carne sabrosas para ti 🥩✨";
+      } else if (query.includes('pescado') || query.includes('salmón')) {
+        fallbackResponse = "¡Perfecto! Encontré recetas de pescado frescas para ti 🐟🌟";
+      } else if (query.includes('postre') || query.includes('dulce')) {
+        fallbackResponse = "¡Increíble! Encontré postres deliciosos para ti 🍰🎂";
+      } else if (query.includes('ensalada')) {
+        fallbackResponse = "¡Excelente! Encontré ensaladas frescas para ti 🥗💚";
+      } else {
+        fallbackResponse = `¡Genial! Encontré recetas de ${request.query} para ti 🍽️✨`;
+      }
+    }
     
     return {
-      briefResponse: randomFallback,
+      briefResponse: fallbackResponse,
       recipeIds: availableRecipes.slice(0, 5).map(r => r.id),
       reasoning: "Selección por defecto de recetas disponibles",
     };
