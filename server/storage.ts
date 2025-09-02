@@ -199,12 +199,16 @@ export class DatabaseStorage implements IStorage {
   async searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]> {
     let whereConditions = [eq(recipes.isActive, true)];
 
-    // Text search in title and description
+    // Text search in title, description, and categorized tags
     if (query) {
       whereConditions.push(
         or(
           like(recipes.title, `%${query}%`),
-          like(recipes.description, `%${query}%`)
+          like(recipes.description, `%${query}%`),
+          // Búsqueda en categorized tags JSONB
+          sql`${recipes.categorizedTags}::text ILIKE '%${query}%'`,
+          // Búsqueda en tags legacy también  
+          sql`array_to_string(${recipes.tags}, ',') ILIKE '%${query}%'`
         )
       );
     }
@@ -239,8 +243,17 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(recipes.difficulty, filters.difficulty));
     }
 
+    // Improved tag filtering - searches both legacy tags and categorized tags
     if (filters?.tags && filters.tags.length > 0) {
-      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
+      const tagConditions = filters.tags.map(tag => 
+        or(
+          // Legacy tags search
+          sql`${recipes.tags} && ARRAY[${tag}]`,
+          // Categorized tags search in JSONB
+          sql`${recipes.categorizedTags}::text ILIKE '%${tag}%'`
+        )
+      );
+      whereConditions.push(or(...tagConditions));
     }
 
     let dbQuery = db

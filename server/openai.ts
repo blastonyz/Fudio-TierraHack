@@ -65,14 +65,14 @@ function generateContextualResponse(query: string): string {
     }
   }
   
-  // Para búsquedas normales, respuestas creativas como antes
+  // Para búsquedas normales, respuestas MUY creativas y personalizadas
   
   if (lowerQuery.includes('pasta') || lowerQuery.includes('espagueti') || lowerQuery.includes('macarrones')) {
-    return "¡Excelente elección! 🍝✨ Pastas";
+    return "¡Mamma mía! 🍝🇮🇹 Pastas increíbles";
   } else if (lowerQuery.includes('pizza')) {
-    return "¡Qué antojo! 🍕🔥 Pizzas";
+    return "¡Che, qué ganas! 🍕🔥 Pizzas de 10";
   } else if (lowerQuery.includes('pollo')) {
-    return "¡Súper rico! 🐔👨‍🍳 Pollo";
+    return "¡Pollería gourmet! 🐔✨ Lo mejor";
   } else if (lowerQuery.includes('carne')) {
     return "¡Delicioso! 🥩🌟 Carne";
   } else if (lowerQuery.includes('pescado') || lowerQuery.includes('salmón')) {

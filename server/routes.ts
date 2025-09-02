@@ -139,36 +139,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
         detectedIngredients = await normalizeIngredientSynonyms(rawIngredients);
       }
 
-      // Search recipes based on query and detected ingredients
+      // Search recipes based on query and detected ingredients - OPTIMIZED for speed
       const searchFilters = {
         ...filters,
         ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
-        limit: 50, // Get more for AI ranking
+        limit: 20, // Reduced from 50 to speed up AI processing
       };
 
+      // Search recipes based on query and detected ingredients - OPTIMIZED for speed
       const candidateRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
 
-      // Use AI to generate response and rank recipes
+      // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
         dietaryRestrictions: user.dietaryRestrictions || [],
         cookingStyle: user.cookingStyle || undefined,
         maxCookingTime: user.maxCookingTime || undefined,
         prefersFewUtensils: user.prefersFewUtensils || false,
       } : {
-        // Preferencias por defecto para invitados
         dietaryRestrictions: [],
         cookingStyle: undefined,
         maxCookingTime: undefined,
         prefersFewUtensils: false,
       };
 
+      // SPEED OPTIMIZATION: Process only top 10 recipes for faster AI response
       const aiResult = await generateRecipeMatching(
         {
           query,
           ingredients: detectedIngredients,
           userPreferences,
         },
-        candidateRecipes
+        candidateRecipes.slice(0, 10) // Only process top 10 for speed
       );
 
       // Get ordered recipes based on AI ranking
