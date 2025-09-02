@@ -1,0 +1,267 @@
+# Fudio — Prompt de producto (MVP sin tech) — **MVP v1.1**
+
+> **Cambios clave de esta versión**: imagen vertical **9:16**; exclusión de links rotos/dudosos; **deduplicación de recetas**; **sinónimos permitidos** (normalización); rangos de **tiempo sin solapes** (≤10, ≤15, **16–30**, **31–45**, >45); visión por fotos con combinación y **deduplicado** de ingredientes; **respuesta breve admite emojis**; **Premium pospuesto** (placeholders); **BD interna en Replit** (*nota interna*); IA de visión/sinónimos con **Gemini** (*nota interna*).
+
+---
+
+## 1) Propuesta de valor
+
+* El usuario conversa con Fudio por texto o sube **una o varias fotos** (1 a 3) de ingredientes (ej.: su heladera).
+* Fudio devuelve **una respuesta muy breve (máx 2 renglones, admite emojis)** y muestra **tarjetas de recetas** (5 por página, con botón **“Ver más”**).
+* Las recetas provienen de un **catálogo propio** con: título, creador(es), breve descripción, ingredientes, imagen vertical **9:16** (por URL), dificultad, tiempo (min), URL del video (reel/short), links del creador (IG/TikTok), y **TAGS** (ver taxonomía).
+* Al tocar la **imagen** o el botón **“Ver video”**, se abre el video externo (reel/short) fuera de la app. El **nombre del creador** enlaza a su perfil (IG/TikTok) fuera de la app.
+* **Extras (MVP)**:
+
+  * **Menú semanal manual por chat** (para todos): el usuario lo solicita, Fudio propone un borrador, el usuario confirma y se **guarda como Colección**.
+* **Extras (Backlog Premium – pospuesto)**:
+
+  * **Lista de compras** desde recetas seleccionadas/menú.
+  * **Menú semanal automático** que aprende de gustos y respeta restricciones.
+
+> **Política de enlaces**: recetas con **link roto** o **link\_dudoso** quedan **excluidas** del catálogo y de los resultados.
+
+---
+
+## 2) Flujo central (búsqueda y respuesta)
+
+**Entrada por texto**
+
+* Ej.: “quiero algo sano en 10 min, fácil y económico”.
+
+**Entrada por foto**
+
+* El usuario adjunta **1 a 3 imágenes**. Fudio extrae una **lista corta (máx 12) de ingredientes**, normalizados y **deduplicados**. Si hay varias fotos, se **fusionan** y se **eliminan duplicados**.
+* La lista detectada se usa para filtrar el catálogo (ver Regla de precisión).
+
+**Regla de precisión y eficiencia**
+
+1. **Filtro local** sobre el catálogo (texto/ingredientes/tiempo/dificultad/tags) para armar hasta **50 candidatos** (ya deduplicados por receta/video).
+2. Crear un **resumen corto** de los **10 mejores** y **ordenarlos** por relevancia (consulta del usuario + preferencias guardadas + señales de gusto/aprendizaje básico).
+3. La **respuesta** incluye:
+
+   * un **mensaje breve** (máx 2 renglones),
+   * **5 tarjetas** con los mejores resultados de ese orden.
+   * Botón **“Ver más”** para mostrar los siguientes 5 de **la misma orden** **sin recalcular**.
+
+**Regla “consulta literal” (ahorro)**
+
+* Si el usuario pide algo directo y claro (ej.: “pollo + arroz + 10 min”), se responde **solo con filtro local** + tarjetas, **sin reordenamiento avanzado**.
+
+**Preferencias del usuario (en Perfil)**
+
+* Dietas, alergias, estilo (saludable / económico / rápido), tiempo máximo típico, y “pocos utensilios”.
+* Si el usuario no configuró nada, usar **valores por defecto** y mostrar un **banner no intrusivo** en el Chat invitando a completarlas. Las preferencias impactan en el orden y alimentan el aprendizaje básico (para el futuro menú automático).
+
+---
+
+## 3) Tarjeta de receta (UI y comportamiento)
+
+* **Imagen vertical 9:16** (tap abre el video externo).
+* **Título** y **breve descripción** (ideal 100–140 caracteres; si excede, truncar con “…” sin cortar palabras).
+* **Creador(es)**: mostrar nombre(s) y link a IG/TikTok si está disponible (abre fuera de la app). Para 2+ creadores, mostrar ambos; para >2, “+N” con popover/listado.
+* Botones: **“Ver video”** (mismo destino que la imagen) y **“Guardar”** (a Guardados o a una colección elegida en el momento).
+
+---
+
+## 4) Guardados y Colecciones
+
+* Usuarios registrados pueden **Guardar** recetas.
+* Pueden crear **Colecciones** (ej. “cenas rápidas”, “postres”), y marcarlas **colaborativas** para compartir con otros usuarios.
+* Vista **“Guardados”** lista todo; vista **“Colecciones”** permite crear, renombrar, invitar y ver recetas de una colección.
+
+---
+
+## 5) Límite diario por usuario (control de uso)
+
+* Usuarios **free**: **20 preguntas/día** (cada envío de texto o fotos cuenta como **1**).
+* Al superar el límite: no se procesa la búsqueda y se muestra un **modal**:
+  “Se te acabaron los tokens diarios. Vuelve mañana o suscríbete para ampliar el límite.”
+  Botón **“Ver planes”**: **placeholder** (sin flujo de pago en el MVP).
+
+---
+
+## 6) Premium y propinas (pospuesto en MVP)
+
+* **No desarrollar** en esta versión. Mantener solo **placeholders** (paywall, “Restaurar compras”, “Administrar suscripción”) sin activar compras.
+* Cuando se active: beneficios incluirán **100 preguntas/día**, **lista de compras semanal** y **menú semanal automático**.
+
+---
+
+## 7) Navegación / Menú principal (tabs) y Ajustes
+
+**Tabs (4)**
+
+1. **Fudio (Chat)** — pantalla por defecto tras login/registro. Input de texto, adjuntar **1–3** fotos, enviar. Resultados con “Ver más”.
+2. **Colección** —
+
+   * **Guardados**
+   * **Colaboraciones**
+   * **Mis menús** (manuales y automáticos; los automáticos quedan como **Backlog**)
+3. **Lista de compras** — **Backlog Premium** (mostrar placeholder en MVP).
+4. **Perfil** — preferencias (dietas, alergias, estilo, tiempo máx, pocos utensilios), estado de suscripción (placeholder), **Política de Privacidad**, cerrar sesión. Incluir botones **Restaurar compras**/**Administrar suscripción** como **deshabilitados** o informativos.
+
+**Lógica de inicio**
+
+* Al crear cuenta, el usuario va **directo al Chat (Fudio)**.
+* Si no hay preferencias, usar **defaults** y mostrar **banner** en Chat con acceso a **Perfil** para completarlas.
+
+---
+
+## 8) Filtros (para todos los usuarios)
+
+* **Todos** los filtros disponibles para todos (sin filtros premium).
+* **Tiempo**: **≤10**, **≤15**, **16–30**, **31–45**, **>45** (sin solapes).
+
+  * Inclusiones: `≤10` incluye 0–10 min; `≤15` incluye 11–15; `16–30` incluye 16–30; `31–45` incluye 31–45; `>45` = 46+.
+* **Dificultad**: muy fácil, fácil, media, avanzada.
+* **Ingrediente principal (proteína)**, **base** (arroz/pasta/etc.), **método/equipo** (freidora de aire, microondas, horno, sartén, etc.), **dietas/restricciones** (vegano, sin gluten, etc.), **ocasión** (entre semana, niños, estudiantes, etc.).
+* **Ordenar por**: “mejor para mí” (preferencias + señales), tiempo menor, económico.
+
+---
+
+## 9) Taxonomía de tags (catálogo)
+
+* **Slugs** en minúsculas con **underscore**.
+* **Sinónimos permitidos**: normalizar al slug canónico (p. ej., *airfryer* → `freidora_de_aire`; *calabacín/zapallito* → `zucchini` o regla regional).
+* **Revisión de typos**: `meditarranea` → **`mediterranea`**. `saltena`, `portena`, `cumpleanos`: mantener forma sin “ñ” en slugs.
+* Recomendado **3–8 tags** por receta (validación blanda).
+
+**Listas (actualizadas)**
+
+1. **intención/estilo**: saludable, rapido, economico, facil, para\_principiantes, alto\_en\_proteina, bajo\_en\_calorias, alto\_en\_fibra, comfort\_food, gourmet, meal\_prep, aprovechar\_sobras
+2. **momento**: desayuno, brunch, almuerzo, merienda, cena, snack, postre, bebida, smoothie, sopa, ensalada, sandwich, bowl
+3. **cocina**: argentina, mexicana, peruana, italiana, espanola, francesa, estadounidense, japonesa, china, india, thai, arabe, mediterranea, brasilena, saltena, portena, patagonica, noroeste\_argentino
+4. **metodo**: horno, sarten, olla, parrilla, plancha, wok, vapor, microondas, freidora\_de\_aire, olla\_lenta, olla\_a\_presion, sin\_coccion, sous\_vide, licuadora
+5. **tiempo**: **lte\_10**, **lte\_15**, **min\_16\_30**, **min\_31\_45**, **gt\_45**
+6. **dificultad**: muy\_facil, facil, media, avanzada
+7. **presupuesto**: economico, medio, premium
+8. **porciones**: para\_1, para\_2, para\_3\_4, para\_5\_plus, vianda, para\_eventos
+9. **dietas**: vegano, vegetariano, pescetariano, flexitariano, keto, low\_carb, mediterranea, sin\_azucar\_anadida, bajo\_en\_sodio
+10. **restricciones**: sin\_gluten, sin\_lactosa, sin\_huevo, sin\_soja, sin\_frutos\_secos, sin\_mariscos, sin\_pescado, sin\_sesamo
+11. **proteina**: pollo, carne\_vacuna, cerdo, pavo, cordero, pescado\_blanco, salmon, mariscos, huevo, tofu, tempeh, legumbres
+12. **base**: arroz, pasta, fideos, quinoa, cuscus, avena, pan, tortillas, papas, batata
+13. **verduras\_frutas**: tomate, cebolla, ajo, zanahoria, calabaza, berenjena, zucchini, brocoli, coliflor, hojas\_verdes, pimiento, maiz, palta, banana, manzana, frutos\_rojos
+14. **lacteos**: leche, yogur, crema, queso\_blando, queso\_duro, ricotta, mozzarella
+15. **grasas\_salsas**: aceite\_de\_oliva, manteca, mayonesa, salsa\_de\_tomate, soja\_sillao, pesto, vinagreta, mani\_peanut\_butter
+16. **sabor**: picante, dulce, salado, agridulce, umami, ahumado, citrico, herbal
+17. **textura**: cremoso, crujiente, jugoso, esponjoso
+18. **ocasion**: entre\_semana, asado, picnic, cumpleanos, navidad, pascua, date\_night, post\_entreno, para\_ninos, para\_estudiantes
+19. **video**: reel\_ig, tiktok, youtube\_short, dur\_lt\_30s, dur\_30\_60s, dur\_1\_3min, dur\_gt\_3min, vertical
+20. **meta**: metadata\_completa, metadata\_incompleta, **link\_verificado**, **link\_dudoso** (excluir de resultados)
+
+---
+
+## 10) Pantallas mínimas
+
+* **Registro / Login** (email + contraseña) → al entrar, ir **directo a Fudio (Chat)**.
+* **Tabs principales**:
+
+  * **Fudio (Chat)**: input, adjuntar **1–3** imágenes, enviar; resultados con “Ver más”. Banner si faltan preferencias.
+  * **Colección**:
+
+    * **Guardados** (lista y gestión),
+    * **Colaboraciones** (colecciones compartidas),
+    * **Mis menús** (manuales activos; automáticos en Backlog), guardados como Colección.
+  * **Lista de compras** (**Backlog Premium**): placeholder.
+  * **Perfil**: preferencias, estado de suscripción (placeholder), **Política de Privacidad**, cerrar sesión. Botones de compras **inactivos**.
+* **Premium / Paywall**: **placeholder** accesible desde límites agotados o Perfil.
+* **Menú semanal**:
+
+  * **Manual (para todos)**: el usuario pide “armame un menú semanal con…”, Fudio propone borrador, el usuario **Confirma** y se **guarda como Colección** (ej.: “Mi semana 2025-08-27”).
+
+---
+
+## 11) Estados vacíos y errores
+
+* **Búsqueda sin resultados**: mensaje empático + chips de filtros/ingredientes populares para reintentar.
+* **Límite diario agotado (free)**: modal con explicación + botón a **Premium (placeholder)**.
+* **Error al cargar video externo**: “Enlace no disponible ahora” + **alternativas** similares por tags/ingredientes.
+* **Sin conexión**: indicar y permitir reintentar; mostrar contenido local (guardados/colecciones) si está disponible.
+* **Fotos inválidas o demasiadas**: indicar límites (máx 3, buena luz) y pedir nuevas imágenes.
+* **Menú semanal manual**: si faltan días sin asignar, aviso + botón **Completar con 1 clic**.
+
+---
+
+## 12) Copys guía (tono y brevedad)
+
+* Respuesta breve (máx 2 renglones): “Te dejo opciones rápidas y livianas: ✨”
+* Botones: “Ver video”, “Guardar”, “Ver más”, “Suscribirme” (placeholder), “Restaurar compras” (placeholder), “Administrar suscripción” (placeholder), “Generar lista” (backlog), “Generar menú semanal” (backlog), “Reemplazar” (backlog), “Confirmar plan”, “Guardar como colección”.
+* Límite diario: “Se te acabaron los tokens diarios. Vuelve mañana o suscríbete para ampliar el límite.”
+* Menú semanal manual: “¿Querés que arme tu semana con 7 recetas? Decime estilos/tiempos y te propongo un borrador.”
+
+---
+
+## 13) Analítica (eventos básicos)
+
+* `search_performed`, `results_shown`, `video_opened`, `recipe_saved`, `collection_created`,
+* `paywall_opened` (placeholder), `purchase_started` (placeholder), `purchase_completed` (placeholder), `daily_cap_reached`,
+* `weekly_menu_generated_manual`, `weekly_menu_saved_to_collection`.
+
+> Incluir atributos clave (ej.: términos de búsqueda, filtros activos, cantidad de resultados, IDs de recetas mostradas, acción del usuario en paginación, etc.).
+
+---
+
+## 14) Accesibilidad y rendimiento
+
+* Texto legible, contraste suficiente, etiquetas en botones.
+* Placeholders/skeletons al cargar.
+* **Comprimir fotos** antes de enviar (aceptar 1–3 por búsqueda).
+* **Prefetch** de la siguiente página al acercarse al final; mantener cache de la anterior para scroll back fluido.
+* Guardar el **orden de resultados** de una búsqueda para paginación **sin recalcular** (persistirlo mientras el usuario no cambie filtros/consulta).
+
+---
+
+## 15) Cumplimiento de publicación (MVP)
+
+* **Premium/propinas pospuestos**: no ofrecer pagos externos (especialmente en iOS); mostrar **placeholders** informativos.
+* **Política de Privacidad** accesible desde Ajustes y durante registro.
+
+---
+
+## 16) Criterios de aceptación (MVP)
+
+* El usuario puede buscar por texto o **1–3 fotos** y ver **5 resultados** con **“Ver más”**.
+* **Respuesta breve** (máx 2 renglones, admite emojis) + tarjetas correctas.
+* **Deduplicación** efectiva: mismas recetas/video no aparecen repetidas; duplicados se eliminan del catálogo.
+* **Links dudosos/rotos** excluidos de resultados.
+* **Usuarios free**: **20 preguntas/día**; al superar, **modal** y bloqueo de acción (paywall placeholder).
+* **Menú semanal manual por chat**: se arma, se confirma y se **guarda automáticamente como Colección**.
+* Guardar recetas y crear colecciones (incl. colaborativas) funciona con usuarios registrados.
+* Abrir video y links de creadores lanza apps/visores externos.
+* **Filtros de tiempo sin solapes** operan según reglas definidas.
+* **Imagen 9:16** en tarjetas.
+
+---
+
+## 17) Catálogo: ingestión, normalización y deduplicación
+
+* **Normalización de sinónimos** a slugs canónicos (ingredientes, métodos, cocinas, etc.).
+* **Detección de duplicados** por **URL de video**, **hash** de imagen/URL, y combinación (título normalizado + creador principal). Mantener una **receta canónica** y eliminar el resto.
+* **Validación** mínima por receta: título, imagen vertical 9:16, URL de video válida, al menos 3 tags, tiempo (min) dentro de rangos.
+* Si **link\_dudoso** o el enlace falla en verificación, **no publicar**.
+
+---
+
+## 18) Fotos: visión y lista de ingredientes
+
+* Aceptar **1–3 fotos**; formatos comunes; rechazar borrosas/oscuras si la confianza de detección < umbral.
+* Extraer hasta **12 ingredientes**; si hay más, priorizar por confianza y frecuencia.
+* **Fusionar** ingredientes de múltiples fotos y **deduplicar** (p. ej., “tomate” y “tomates” → `tomate`).
+* Normalizar marcas a **ingrediente genérico** (ej.: “Philadelphia” → `queso_blando`).
+* (Opcional MVP) Mostrar lista detectada editable antes de aplicar filtros.
+
+---
+
+## 19) Reglas de ordenamiento
+
+* **Mejor para mí**: preferencias explícitas (Perfil) > señales de gusto (guardados, aperturas de video recientes) > coincidencia con consulta (texto/ingredientes) > tiempo menor si empate.
+* **Consulta literal**: si la entrada coincide con patrón (ingredientes + tiempo/dificultad), saltar reordenamiento avanzado.
+* Cambiar filtros **resetea** la paginación y recalcula el set.
+
+---
+
+## 20) Notas internas (no visibles al usuario final)
+
+* **IA**: usar **Gemini** para visión en fotos (detección de ingredientes) y manejo de **sinónimos**/normalización de texto.
+* **Datos**: **Base de datos interna en Replit** para catálogo, usuarios, guardados y colecciones (MVP).
+* Mantener logs mínimos para analítica descrita y troubleshooting (respetando privacidad).
