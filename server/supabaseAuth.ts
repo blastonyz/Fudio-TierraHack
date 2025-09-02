@@ -42,14 +42,22 @@ export const optionalAuth: RequestHandler = async (req, res, next) => {
     const authHeader = req.headers.authorization
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       // No auth header, continue as guest
+      req.user = undefined
       return next()
     }
 
     const token = authHeader.split(' ')[1]
+    if (!token || token === 'null' || token === 'undefined') {
+      // No valid token, continue as guest
+      req.user = undefined
+      return next()
+    }
+
     const { data, error } = await supabaseAdmin.auth.getUser(token)
 
     if (error || !data.user) {
       // Invalid token, continue as guest
+      req.user = undefined
       return next()
     }
 
@@ -59,6 +67,7 @@ export const optionalAuth: RequestHandler = async (req, res, next) => {
   } catch (error) {
     console.error('Optional auth error:', error)
     // Continue as guest even if there's an error
+    req.user = undefined
     return next()
   }
 }

@@ -50,7 +50,16 @@ const shoppingListSchema = z.object({
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
-  // Auth routes
+  // Auth routes - these redirect to frontend pages
+  app.get('/register', (req, res) => {
+    res.redirect('/#/register');
+  });
+
+  app.get('/login', (req, res) => {
+    res.redirect('/#/login');
+  });
+
+  // API Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
       const supabaseUser = req.user;
