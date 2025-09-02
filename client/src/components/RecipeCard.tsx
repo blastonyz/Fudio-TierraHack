@@ -111,6 +111,14 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         {/* Gradient Overlay para legibilidad */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent"></div>
         
+        {/* Difficulty Badge - Top Left */}
+        <div className="absolute top-3 left-3 px-2 py-1 bg-black/60 backdrop-blur-sm rounded-lg z-10">
+          <div className="flex items-center space-x-1">
+            <i className="fas fa-signal text-green-300 text-xs"></i>
+            <span className="text-xs font-medium text-white">{getDifficultyLabel(recipe.difficulty)}</span>
+          </div>
+        </div>
+        
         {/* Bookmark Button - Único elemento no clickeable */}
         <button
           onClick={(e) => {
@@ -146,55 +154,35 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             </span>
           </div>
 
-          {/* Ingredientes principales - Máximo 3 */}
+          {/* Mini descripción del plato */}
           <div className="mb-3">
-            <div className="flex items-center space-x-1 mb-1">
-              <i className="fas fa-carrot text-orange-300 text-xs"></i>
-              <span className="text-xs font-medium text-white/90">Ingredientes:</span>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              {recipe.ingredients.slice(0, 3).map((ingredient, index) => (
-                <span key={index} className="px-2 py-0.5 bg-white/15 backdrop-blur-sm text-white text-xs rounded-full font-medium border border-white/20">
-                  {ingredient}
+            <p className="text-xs text-white/80 leading-relaxed line-clamp-2">
+              {truncateText(recipe.description, 100)}
+            </p>
+          </div>
+
+          {/* Tags en la parte superior - Máximo 2 para no saturar */}
+          {recipe.tags && recipe.tags.length > 0 && (
+            <div className="flex gap-1 mb-2">
+              {recipe.tags.slice(0, 2).map((tag, index) => (
+                <span key={index} className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-xs rounded-full font-medium">
+                  #{tag}
                 </span>
               ))}
-              {recipe.ingredients.length > 3 && (
-                <span className="px-2 py-0.5 bg-white/10 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium border border-white/10">
-                  +{recipe.ingredients.length - 3} más
+              {recipe.tags.length > 2 && (
+                <span className="px-2 py-0.5 bg-white/15 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium">
+                  +{recipe.tags.length - 2}
                 </span>
               )}
             </div>
-          </div>
+          )}
 
-          {/* Stats y Tags en la parte inferior */}
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="flex items-center space-x-1">
-                <i className="fas fa-clock text-orange-300 text-xs"></i>
-                <span className="text-xs font-medium text-white">{recipe.cookingTimeMinutes}min</span>
-              </div>
-              
-              <div className="flex items-center space-x-1">
-                <i className="fas fa-signal text-green-300 text-xs"></i>
-                <span className="text-xs font-medium text-white">{getDifficultyLabel(recipe.difficulty)}</span>
-              </div>
+          {/* Solo tiempo de cocción en la parte inferior */}
+          <div className="flex items-center">
+            <div className="flex items-center space-x-1">
+              <i className="fas fa-clock text-orange-300 text-xs"></i>
+              <span className="text-xs font-medium text-white">{recipe.cookingTimeMinutes}min</span>
             </div>
-
-            {/* Tags - Máximo 2 para no saturar */}
-            {recipe.tags && recipe.tags.length > 0 && (
-              <div className="flex gap-1">
-                {recipe.tags.slice(0, 2).map((tag, index) => (
-                  <span key={index} className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-xs rounded-full font-medium">
-                    #{tag}
-                  </span>
-                ))}
-                {recipe.tags.length > 2 && (
-                  <span className="px-2 py-0.5 bg-white/15 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium">
-                    +{recipe.tags.length - 2}
-                  </span>
-                )}
-              </div>
-            )}
           </div>
         </div>
       </div>
