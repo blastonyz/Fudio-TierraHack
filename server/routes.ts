@@ -206,6 +206,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         messageType: imageFiles && imageFiles.length > 0 ? 'image' : 'text',
         imageUrl: null, // We don't store images for now
         detectedIngredients: detectedIngredients,
+        recipeResults: recipesWithSavedStatus, // Store the recipes that were shown
       };
 
       await storage.saveChatMessage(chatMessage);

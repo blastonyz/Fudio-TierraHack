@@ -1,7 +1,26 @@
+import RecipeCard from "./RecipeCard";
+
+interface Recipe {
+  id: string;
+  title: string;
+  description: string;
+  creatorName: string;
+  creatorInstagram?: string;
+  creatorTiktok?: string;
+  imageUrl: string;
+  videoUrl: string;
+  difficulty: string;
+  cookingTimeMinutes: number;
+  ingredients: string[];
+  tags: string[];
+  isSaved: boolean;
+}
+
 interface ChatMessage {
   type: 'user' | 'ai';
   content: string;
   images?: File[];
+  recipes?: Recipe[];
 }
 
 interface ChatMessageProps {
@@ -34,13 +53,25 @@ export default function ChatMessage({ message }: ChatMessageProps) {
 
   return (
     <div className="flex justify-start animate-fade-in px-1">
-      <div className="flex items-start space-x-2">
-        <div className="w-7 h-7 food-gradient rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
-          <i className="fas fa-robot text-white text-xs"></i>
+      <div className="flex flex-col space-y-3 w-full">
+        {/* AI Message */}
+        <div className="flex items-start space-x-2">
+          <div className="w-7 h-7 food-gradient rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
+            <i className="fas fa-robot text-white text-xs"></i>
+          </div>
+          <div className="chat-bubble chat-bubble-ai shadow-md max-w-[80%] sm:max-w-xs">
+            <p className="text-foreground leading-relaxed text-sm">{message.content}</p>
+          </div>
         </div>
-        <div className="chat-bubble chat-bubble-ai shadow-md max-w-[80%] sm:max-w-xs">
-          <p className="text-foreground leading-relaxed text-sm">{message.content}</p>
-        </div>
+
+        {/* Recipes if available */}
+        {message.recipes && message.recipes.length > 0 && (
+          <div className="ml-9 grid grid-cols-2 gap-3">
+            {message.recipes.map((recipe) => (
+              <RecipeCard key={recipe.id} recipe={recipe} />
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

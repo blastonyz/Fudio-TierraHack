@@ -105,6 +105,7 @@ export const chatMessages = pgTable("chat_messages", {
   messageType: varchar("message_type").notNull().default('text'), // 'text' or 'image'
   imageUrl: text("image_url"), // For image uploads
   detectedIngredients: text("detected_ingredients").array(),
+  recipeResults: jsonb("recipe_results"), // Store the recipes that were shown
   createdAt: timestamp("created_at").defaultNow(),
 });
 

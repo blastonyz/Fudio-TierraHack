@@ -59,6 +59,7 @@ interface ChatMessageDB {
   messageType: 'text' | 'image';
   imageUrl: string | null;
   detectedIngredients: string[] | null;
+  recipeResults: Recipe[] | null;
   createdAt: string;
 }
 
@@ -72,7 +73,7 @@ export default function Chat() {
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [currentOffset, setCurrentOffset] = useState(5);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[] }>>([]);
+  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[] }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -102,7 +103,7 @@ export default function Chat() {
   // Load previous messages from database when chatHistory is available
   useEffect(() => {
     if (chatHistory && chatHistory.length > 0) {
-      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[] }> = [];
+      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[] }> = [];
       
       chatHistory.forEach(dbMessage => {
         // Add user message
@@ -112,10 +113,11 @@ export default function Chat() {
           images: dbMessage.messageType === 'image' ? [] : undefined, // We don't store actual image files, just show the text
         });
         
-        // Add AI response
+        // Add AI response with recipes
         historyMessages.push({
           type: 'ai',
           content: dbMessage.aiResponse,
+          recipes: dbMessage.recipeResults || undefined, // Include the recipes that were part of the AI response
         });
       });
       
@@ -159,7 +161,11 @@ export default function Chat() {
     onSuccess: (data: SearchResult) => {
       setSearchResults(data);
       setCurrentOffset(5);
-      setMessages(prev => [...prev, { type: 'ai', content: data.briefResponse }]);
+      setMessages(prev => [...prev, { 
+        type: 'ai', 
+        content: data.briefResponse,
+        recipes: data.recipes // Include the recipes in the AI message
+      }]);
       
       // Scroll to bottom
       setTimeout(() => {
@@ -422,31 +428,6 @@ export default function Chat() {
           ))}
         </div>
 
-        {/* Recipe Results */}
-        {searchResults && (
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-foreground">Recetas para ti</h3>
-            
-            <div className="grid grid-cols-2 gap-4">
-              {searchResults.recipes.map((recipe) => (
-                <RecipeCard key={recipe.id} recipe={recipe} />
-              ))}
-            </div>
-
-            {searchResults.canLoadMore && searchResults.recipes.length >= 5 && (
-              <div className="flex justify-center pt-4">
-                <Button
-                  onClick={() => loadMoreMutation.mutate()}
-                  disabled={loadMoreMutation.isPending}
-                  className="bg-secondary text-secondary-foreground px-6 py-3 rounded-xl font-medium hover:bg-secondary/90 transition-colors"
-                  data-testid="button-load-more"
-                >
-                  {loadMoreMutation.isPending ? "Cargando..." : "Ver más recetas"}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Usage Limit Info */}
         {userStats && (
