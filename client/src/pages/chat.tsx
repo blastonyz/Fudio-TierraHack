@@ -212,7 +212,6 @@ export default function Chat() {
     fileInputRef.current?.click();
   };
 
-  const showPreferenceBanner = user && (!user.dietaryRestrictions?.length && !user.cookingStyle);
 
   return (
     <div className="min-h-screen max-w-md mx-auto bg-background relative pb-20">
@@ -276,26 +275,6 @@ export default function Chat() {
           </div>
         )}
 
-        {/* Preferences Banner */}
-        {showPreferenceBanner && (
-          <div className="bg-accent/10 rounded-xl p-4 border border-accent/20">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <i className="fas fa-cog text-accent"></i>
-                <span className="text-sm text-accent-foreground">Completa tus preferencias para mejores resultados</span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-accent font-medium"
-                onClick={() => window.location.href = "/profile"}
-                data-testid="button-open-preferences"
-              >
-                Configurar
-              </Button>
-            </div>
-          </div>
-        )}
 
         {/* Chat Messages */}
         <div className="space-y-4">
