@@ -356,8 +356,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get saved recipes
-  app.get('/api/recipes/saved', isAuthenticated, async (req: any, res) => {
+  app.get('/api/recipes/saved', optionalInternalAuth, async (req: any, res) => {
     try {
+      const isAuthenticated = !!req.user;
+      if (!isAuthenticated) {
+        return res.json([]);
+      }
+
       const userId = req.user.id;
       const savedRecipes = await storage.getUserSavedRecipes(userId);
       
@@ -374,8 +379,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Collections
-  app.get('/api/collections', isAuthenticated, async (req: any, res) => {
+  app.get('/api/collections', optionalInternalAuth, async (req: any, res) => {
     try {
+      const isAuthenticated = !!req.user;
+      if (!isAuthenticated) {
+        return res.json([]);
+      }
+
       const userId = req.user.id;
       const collections = await storage.getUserCollections(userId);
       res.json(collections);
@@ -515,8 +525,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user stats
-  app.get('/api/user/stats', isAuthenticated, async (req: any, res) => {
+  app.get('/api/user/stats', optionalInternalAuth, async (req: any, res) => {
     try {
+      const isAuthenticated = !!req.user;
+      if (!isAuthenticated) {
+        return res.json({ 
+          dailySearchCount: 0, 
+          maxDailySearches: 10, 
+          isPremium: false 
+        });
+      }
+
       const userId = req.user.id;
       const user = await storage.getUser(userId);
       
