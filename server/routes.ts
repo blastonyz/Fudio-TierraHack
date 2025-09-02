@@ -51,75 +51,10 @@ const shoppingListSchema = z.object({
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
-  // Internal Auth API routes (simple email/password)
-  app.post('/api/internal/register', async (req, res) => {
-    try {
-      const { email, password } = req.body;
-      
-      if (!email || !password) {
-        return res.status(400).json({ message: "Email y contraseña son requeridos" });
-      }
-
-      if (password.length < 6) {
-        return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
-      }
-
-      // Check if user already exists
-      const existingUser = await storage.getUserByEmail(email);
-      if (existingUser) {
-        return res.status(400).json({ message: "El usuario ya existe" });
-      }
-
-      // Create new user
-      const hashedPassword = authHelpers.hashPassword(password);
-      const user = await storage.createInternalUser({
-        email,
-        password: hashedPassword,
-      });
-
-      // Generate token
-      const token = authHelpers.generateToken(user.id);
-      
-      res.json({ user: { id: user.id, email: user.email }, token });
-    } catch (error) {
-      console.error("Registration error:", error);
-      res.status(500).json({ message: "Error interno del servidor" });
-    }
-  });
-
-  app.post('/api/internal/login', async (req, res) => {
-    try {
-      const { email, password } = req.body;
-      
-      if (!email || !password) {
-        return res.status(400).json({ message: "Email y contraseña son requeridos" });
-      }
-
-      // Find user
-      const user = await storage.getUserByEmail(email);
-      if (!user || !user.password) {
-        return res.status(401).json({ message: "Credenciales inválidas" });
-      }
-
-      // Verify password
-      if (!authHelpers.verifyPassword(password, user.password)) {
-        return res.status(401).json({ message: "Credenciales inválidas" });
-      }
-
-      // Generate token
-      const token = authHelpers.generateToken(user.id);
-      
-      res.json({ user: { id: user.id, email: user.email }, token });
-    } catch (error) {
-      console.error("Login error:", error);
-      res.status(500).json({ message: "Error interno del servidor" });
-    }
-  });
-
-  // Auth routes are handled by the frontend router (Vite middleware)
+  // Legacy endpoints removed - only Google OAuth via Supabase is supported now
 
   // Auth endpoint - only for Supabase authenticated users
-  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+  app.get('/api/auth/user', requireSupabaseAuth, async (req: any, res) => {
     try {
       const supabaseUser = req.user;
       
