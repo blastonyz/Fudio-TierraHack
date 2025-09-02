@@ -22,8 +22,10 @@ import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, like, or, ilike } from "drizzle-orm";
 
 export interface IStorage {
-  // User operations (required for Replit Auth)
+  // User operations (supports both Replit Auth and internal auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createInternalUser(user: { email: string; password: string }): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserPreferences(id: string, preferences: Partial<User>): Promise<User>;
   incrementDailySearchCount(id: string): Promise<void>;
@@ -72,6 +74,22 @@ export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createInternalUser(userData: { email: string; password: string }): Promise<User> {
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: userData.email,
+        password: userData.password,
+      })
+      .returning();
     return user;
   }
 

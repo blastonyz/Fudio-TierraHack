@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { type User } from "@shared/schema";
-import type { User as SupabaseUser } from "@supabase/supabase-js";
+import { getAuthToken, clearAuthToken, internalLogin, internalRegister, internalLogout } from "@/lib/internalAuth";
 
 export interface GuestSession {
   isGuest: true;
@@ -10,7 +9,7 @@ export interface GuestSession {
   maxMessages: 5;
 }
 
-// Funciones helper fuera del hook
+// Guest session helpers
 const getGuestSession = (): GuestSession | null => {
   try {
     const stored = localStorage.getItem('fudio_guest_session');
@@ -27,81 +26,53 @@ const setGuestSessionInStorage = (session: GuestSession) => {
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
+  const token = getAuthToken();
   const currentGuestSession = getGuestSession();
 
-  // Listen to Supabase auth changes
+  // Check if user is authenticated on mount
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSupabaseUser(session?.user ?? null);
-      setIsLoading(false);
-    });
+    if (token) {
+      // If we have a token, try to get user data
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    }
+  }, [token, queryClient]);
 
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
-        setSupabaseUser(session?.user ?? null);
-        setIsLoading(false);
-
-        // Clear guest session when user logs in
-        if (event === 'SIGNED_IN' && session?.user) {
-          localStorage.removeItem('fudio_guest_session');
-          // Invalidate queries to refetch user data
-          queryClient.invalidateQueries();
-        }
-
-        // Clear user data when user logs out
-        if (event === 'SIGNED_OUT') {
-          queryClient.clear();
-        }
-      }
-    );
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, [queryClient]);
-
-  // Fetch user data from our database
-  const { data: user, isLoading: isUserLoading } = useQuery<User>({
-    queryKey: ["/api/auth/user"],
-    retry: false,
-    enabled: !!supabaseUser,
-    staleTime: 5 * 60 * 1000, // 5 minutos
-  });
-
-  // Auth methods
+  // Auth methods for internal system
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error };
+    try {
+      setIsLoading(true);
+      const response = await internalLogin(email, password);
+      setCurrentUser(response.user);
+      queryClient.invalidateQueries();
+      return { error: null };
+    } catch (error: any) {
+      return { error: { message: error.message } };
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const signUp = async (email: string, password: string, metadata?: { firstName?: string; lastName?: string }) => {
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        data: metadata || {}
-      }
-    });
-    return { error };
+  const signUp = async (email: string, password: string) => {
+    try {
+      setIsLoading(true);
+      const response = await internalRegister(email, password);
+      setCurrentUser(response.user);
+      queryClient.invalidateQueries();
+      return { error: null };
+    } catch (error: any) {
+      return { error: { message: error.message } };
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    return { error };
-  };
-
-  const signInWithGoogle = async () => {
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/`
-      }
-    });
-    return { error };
+    internalLogout();
+    setCurrentUser(null);
+    queryClient.clear();
+    return { error: null };
   };
 
   // Guest session methods
@@ -129,14 +100,12 @@ export function useAuth() {
     window.location.reload();
   };
 
-  const isGuest = !!currentGuestSession && !supabaseUser;
-  const isAuthenticated = !!supabaseUser;
-  const authLoading = isLoading;
+  const isGuest = !!currentGuestSession && !token;
+  const isAuthenticated = !!token;
 
   return {
-    user,
-    supabaseUser,
-    isLoading: authLoading,
+    user: currentUser,
+    isLoading,
     isAuthenticated,
     isGuest,
     guestSession: currentGuestSession,
@@ -144,7 +113,6 @@ export function useAuth() {
     signIn,
     signUp,
     signOut,
-    signInWithGoogle,
     // Guest methods
     createGuestSession,
     updateGuestSession,

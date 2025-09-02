@@ -1,0 +1,94 @@
+import type { RequestHandler } from 'express';
+import { storage } from './storage';
+import jwt from 'jsonwebtoken';
+
+// Simple JWT secret - in production this should be in environment variables
+const JWT_SECRET = process.env.JWT_SECRET || 'fudio_dev_secret_2025';
+
+// Simple password hashing (in production, use bcrypt)
+function hashPassword(password: string): string {
+  // Simple hash for development - in production use bcrypt
+  return Buffer.from(password).toString('base64');
+}
+
+function verifyPassword(password: string, hash: string): boolean {
+  return hashPassword(password) === hash;
+}
+
+// Generate JWT token
+function generateToken(userId: string): string {
+  return jwt.sign({ userId }, JWT_SECRET, { expiresIn: '7d' });
+}
+
+// Verify JWT token
+function verifyToken(token: string): { userId: string } | null {
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+// Internal auth middleware
+export const internalAuth: RequestHandler = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ message: 'Unauthorized' });
+    }
+
+    const token = authHeader.split(' ')[1];
+    const decoded = verifyToken(token);
+    
+    if (!decoded) {
+      return res.status(401).json({ message: 'Invalid token' });
+    }
+
+    const user = await storage.getUser(decoded.userId);
+    if (!user) {
+      return res.status(401).json({ message: 'User not found' });
+    }
+
+    req.user = user;
+    next();
+  } catch (error) {
+    console.error('Auth error:', error);
+    return res.status(401).json({ message: 'Unauthorized' });
+  }
+};
+
+// Optional auth for guest access
+export const optionalInternalAuth: RequestHandler = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      req.user = undefined;
+      return next();
+    }
+
+    const token = authHeader.split(' ')[1];
+    const decoded = verifyToken(token);
+    
+    if (decoded) {
+      const user = await storage.getUser(decoded.userId);
+      req.user = user;
+    } else {
+      req.user = undefined;
+    }
+    
+    next();
+  } catch (error) {
+    console.error('Optional auth error:', error);
+    req.user = undefined;
+    next();
+  }
+};
+
+// Auth helper functions
+export const authHelpers = {
+  hashPassword,
+  verifyPassword,
+  generateToken,
+  verifyToken,
+};

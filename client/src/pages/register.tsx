@@ -10,7 +10,7 @@ import { Separator } from "@/components/ui/separator";
 
 export default function RegisterPage() {
   const [, navigate] = useLocation();
-  const { signUp, signInWithGoogle, isLoading } = useAuth();
+  const { signUp, isLoading } = useAuth();
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -50,31 +50,21 @@ export default function RegisterPage() {
     setLoading(true);
     setError("");
 
-    const { error } = await signUp(
-      formData.email, 
-      formData.password,
-      {
-        firstName: formData.firstName,
-        lastName: formData.lastName
-      }
-    );
+    const { error } = await signUp(formData.email, formData.password);
     
     if (error) {
       setError(error.message);
     } else {
-      setSuccess(true);
+      // Successful registration - navigate to home
+      navigate("/");
     }
     
     setLoading(false);
   };
 
+  // Temporarily disabled Google signup for internal auth
   const handleGoogleSignUp = async () => {
-    setError("");
-    const { error } = await signInWithGoogle();
-    
-    if (error) {
-      setError(error.message);
-    }
+    setError("Google signup temporalmente deshabilitado. Usa email y contraseña.");
   };
 
   if (isLoading) {

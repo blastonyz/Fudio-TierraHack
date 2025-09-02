@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
+import { internalAuth, optionalInternalAuth, authHelpers } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
 import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
@@ -50,6 +51,71 @@ const shoppingListSchema = z.object({
 
 export async function registerRoutes(app: Express): Promise<Server> {
 
+  // Internal Auth API routes (simple email/password)
+  app.post('/api/internal/register', async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email y contraseña son requeridos" });
+      }
+
+      if (password.length < 6) {
+        return res.status(400).json({ message: "La contraseña debe tener al menos 6 caracteres" });
+      }
+
+      // Check if user already exists
+      const existingUser = await storage.getUserByEmail(email);
+      if (existingUser) {
+        return res.status(400).json({ message: "El usuario ya existe" });
+      }
+
+      // Create new user
+      const hashedPassword = authHelpers.hashPassword(password);
+      const user = await storage.createInternalUser({
+        email,
+        password: hashedPassword,
+      });
+
+      // Generate token
+      const token = authHelpers.generateToken(user.id);
+      
+      res.json({ user: { id: user.id, email: user.email }, token });
+    } catch (error) {
+      console.error("Registration error:", error);
+      res.status(500).json({ message: "Error interno del servidor" });
+    }
+  });
+
+  app.post('/api/internal/login', async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      
+      if (!email || !password) {
+        return res.status(400).json({ message: "Email y contraseña son requeridos" });
+      }
+
+      // Find user
+      const user = await storage.getUserByEmail(email);
+      if (!user || !user.password) {
+        return res.status(401).json({ message: "Credenciales inválidas" });
+      }
+
+      // Verify password
+      if (!authHelpers.verifyPassword(password, user.password)) {
+        return res.status(401).json({ message: "Credenciales inválidas" });
+      }
+
+      // Generate token
+      const token = authHelpers.generateToken(user.id);
+      
+      res.json({ user: { id: user.id, email: user.email }, token });
+    } catch (error) {
+      console.error("Login error:", error);
+      res.status(500).json({ message: "Error interno del servidor" });
+    }
+  });
+
   // Auth routes are handled by the frontend router (Vite middleware)
 
   // API Auth routes
@@ -81,7 +147,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
-  app.post('/api/search', optionalAuth, upload.array('images', 3), async (req: any, res) => {
+  app.post('/api/search', optionalInternalAuth, upload.array('images', 3), async (req: any, res) => {
     try {
       // Verificar si es usuario autenticado o invitado
       const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
@@ -516,7 +582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get chat message history - For both authenticated and guest users
-  app.get('/api/chat/messages', optionalAuth, async (req: any, res) => {
+  app.get('/api/chat/messages', optionalInternalAuth, async (req: any, res) => {
     try {
       const isAuthenticated = req.isAuthenticated() && req.user?.claims?.sub;
       const userId = isAuthenticated ? req.user.id : null;
