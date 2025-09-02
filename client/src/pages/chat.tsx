@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest } from "@/lib/queryClient";
+import { supabase } from "@/lib/supabase";
 import BottomNavigation from "@/components/BottomNavigation";
 import RecipeCard from "@/components/RecipeCard";
 import FilterModal from "@/components/FilterModal";
@@ -87,8 +88,18 @@ export default function Chat() {
     queryKey: ["/api/chat/messages", guestSession?.sessionId],
     queryFn: async () => {
       const sessionId = guestSession?.sessionId || '';
+      
+      // Get auth headers
+      const { data: { session } } = await supabase.auth.getSession();
+      const authHeaders: Record<string, string> = {};
+      if (session?.user) {
+        authHeaders['x-supabase-user-id'] = session.user.id;
+        authHeaders['x-supabase-user-email'] = session.user.email || '';
+      }
+      
       const response = await fetch(`/api/chat/messages?sessionId=${sessionId}`, {
         credentials: 'include',
+        headers: authHeaders,
       });
       
       if (!response.ok) {
@@ -142,10 +153,19 @@ export default function Chat() {
         formData.append('images', image);
       });
 
+      // Get auth headers manually for FormData requests
+      const { data: { session } } = await supabase.auth.getSession();
+      const authHeaders: Record<string, string> = {};
+      if (session?.user) {
+        authHeaders['x-supabase-user-id'] = session.user.id;
+        authHeaders['x-supabase-user-email'] = session.user.email || '';
+      }
+
       const response = await fetch('/api/search', {
         method: 'POST',
         body: formData,
         credentials: 'include',
+        headers: authHeaders,
       });
 
       if (!response.ok) {

@@ -87,6 +87,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Verificar si es usuario autenticado o invitado
       const isAuthenticated = !!req.user;
       const userId = isAuthenticated ? req.user.id : null;
+      
       let user = null;
 
       if (isAuthenticated) {
