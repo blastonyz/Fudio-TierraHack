@@ -135,6 +135,53 @@ export const hybridAuth: RequestHandler = async (req, res, next) => {
   }
 };
 
+// Optional hybrid auth middleware - works with both Supabase and internal auth, but doesn't require authentication
+export const optionalHybridAuth: RequestHandler = async (req, res, next) => {
+  try {
+    // First check for Supabase auth in custom header
+    const supabaseUserId = req.headers['x-supabase-user-id'];
+    const supabaseEmail = req.headers['x-supabase-user-email'];
+    
+    if (supabaseUserId && supabaseEmail) {
+      // Check if user exists in local database
+      let user = await storage.getUser(supabaseUserId as string);
+      
+      if (!user) {
+        // Create user in local database
+        console.log('Creating new user from Supabase auth:', supabaseUserId);
+        user = await storage.upsertUser({
+          id: supabaseUserId as string,
+          email: supabaseEmail as string,
+        });
+      }
+      
+      req.user = user;
+      return next();
+    }
+
+    // Fallback to internal auth
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      const token = authHeader.split(' ')[1];
+      const decoded = verifyToken(token);
+      
+      if (decoded) {
+        const user = await storage.getUser(decoded.userId);
+        if (user) {
+          req.user = user;
+        }
+      }
+    }
+    
+    // Continue regardless of auth status (optional)
+    next();
+  } catch (error) {
+    console.error('Optional hybrid auth error:', error);
+    req.user = undefined;
+    next();
+  }
+};
+
 // Auth helper functions
 export const authHelpers = {
   hashPassword,
