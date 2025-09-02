@@ -51,7 +51,7 @@ interface Filters {
 }
 
 export default function Chat() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isGuest, guestSession, updateGuestSession } = useAuth();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -178,6 +178,18 @@ export default function Chat() {
     
     if (!query.trim() && selectedImages.length === 0) return;
 
+    // Validar límite para invitados
+    if (isGuest && guestSession) {
+      if (guestSession.messagesUsed >= guestSession.maxMessages) {
+        toast({
+          title: "Límite alcanzado",
+          description: "Has usado todos tus 5 mensajes de prueba. Regístrate para continuar.",
+          variant: "destructive",
+        });
+        return;
+      }
+    }
+
     // Add user message
     const userMessage = {
       type: 'user' as const,
@@ -185,6 +197,11 @@ export default function Chat() {
       images: selectedImages.length > 0 ? [...selectedImages] : undefined,
     };
     setMessages(prev => [...prev, userMessage]);
+
+    // Incrementar contador para invitados
+    if (isGuest && guestSession) {
+      updateGuestSession(guestSession.messagesUsed + 1);
+    }
 
     searchMutation.mutate({ 
       query: query.trim(), 
@@ -224,7 +241,13 @@ export default function Chat() {
             </div>
             <div>
               <h1 className="text-lg font-bold text-foreground">Fudio</h1>
-              <p className="text-xs text-muted-foreground leading-none">Asistente culinario</p>
+              {isGuest && guestSession ? (
+                <p className="text-xs text-orange-600 leading-none font-medium">
+                  Invitado - {guestSession.messagesUsed}/{guestSession.maxMessages} mensajes
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground leading-none">Asistente culinario</p>
+              )}
             </div>
           </div>
           <div className="flex items-center space-x-2">
@@ -252,6 +275,32 @@ export default function Chat() {
         </div>
       </header>
 
+      {/* Guest Warning Banner */}
+      {isGuest && guestSession && guestSession.messagesUsed >= 3 && (
+        <div className="mx-3 mt-2 glass-card rounded-2xl p-4 border border-orange-200 bg-orange-50/50 dark:bg-orange-950/20 animate-slide-up">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900 rounded-xl flex items-center justify-center">
+              <i className="fas fa-exclamation-triangle text-orange-600 text-sm"></i>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-orange-800 dark:text-orange-200">
+                {guestSession.messagesUsed === 5 ? "¡Límite alcanzado!" : "¡Solo te quedan " + (guestSession.maxMessages - guestSession.messagesUsed) + " mensajes!"}
+              </p>
+              <p className="text-xs text-orange-600 dark:text-orange-300">
+                Regístrate para continuar sin límites
+              </p>
+            </div>
+            <Button 
+              onClick={() => window.location.href = "/api/login"}
+              size="sm"
+              className="bg-orange-600 hover:bg-orange-700 text-white text-xs px-3 py-1"
+            >
+              Registrarse
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Chat Container */}
       <main className="px-3 py-4 space-y-4 pb-24" ref={chatContainerRef} data-testid="chat-container">
         
@@ -263,13 +312,32 @@ export default function Chat() {
                 <i className="fas fa-robot text-white text-lg"></i>
               </div>
               <div className="flex-1">
-                <h3 className="text-lg font-bold text-foreground mb-2">¡Hola! Soy Fudio 👋</h3>
-                <p className="text-muted-foreground leading-relaxed">Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas.</p>
+                <h3 className="text-lg font-bold text-foreground mb-2">
+                  {isGuest ? "¡Bienvenido a Fudio! 👋" : "¡Hola! Soy Fudio 👋"}
+                </h3>
+                <p className="text-muted-foreground leading-relaxed">
+                  {isGuest 
+                    ? "Estás probando Fudio como invitado. Dime qué ingredientes tienes o sube fotos para encontrar recetas perfectas. ¡Tienes 5 mensajes para probar!" 
+                    : "Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas."
+                  }
+                </p>
                 <div className="flex gap-2 mt-4">
                   <span className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">🥕 Ingredientes</span>
                   <span className="px-3 py-1 bg-secondary/10 text-secondary text-xs rounded-full">📷 Fotos</span>
                   <span className="px-3 py-1 bg-accent/10 text-accent text-xs rounded-full">🍽️ Recetas</span>
                 </div>
+                {isGuest && (
+                  <div className="mt-4 p-3 bg-primary/5 rounded-2xl border border-primary/20">
+                    <p className="text-xs text-primary font-medium mb-2">¿Te gusta Fudio?</p>
+                    <Button 
+                      onClick={() => window.location.href = "/api/login"}
+                      size="sm"
+                      className="w-full bg-primary hover:bg-primary/90 text-white text-xs py-2"
+                    >
+                      Registrarse para acceso completo
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

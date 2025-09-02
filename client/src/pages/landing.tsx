@@ -1,8 +1,18 @@
 import { Button } from "@/components/ui/button";
+import { useAuth } from "@/hooks/useAuth";
+import { useLocation } from "wouter";
 
 export default function Landing() {
+  const { createGuestSession } = useAuth();
+  const [, setLocation] = useLocation();
+
   const handleLogin = () => {
     window.location.href = "/api/login";
+  };
+
+  const handleGuestMode = () => {
+    createGuestSession();
+    setLocation("/");
   };
 
   return (
@@ -74,6 +84,18 @@ export default function Landing() {
             <i className="fas fa-rocket mr-2"></i>
             Comenzar a cocinar
           </Button>
+          
+          <Button 
+            onClick={handleGuestMode}
+            variant="outline"
+            className="w-full border-2 border-primary/20 text-primary py-3 text-base font-semibold rounded-2xl hover:scale-105 hover:bg-primary/5 transition-all duration-300 animate-slide-up"
+            style={{animationDelay: '0.45s'}}
+            data-testid="button-guest-mode"
+          >
+            <i className="fas fa-eye mr-2"></i>
+            Probar como invitado (5 mensajes)
+          </Button>
+          
           <p className="text-xs text-muted-foreground animate-slide-up" style={{animationDelay: '0.5s'}}>
             Al continuar aceptas nuestros términos y política de privacidad
           </p>

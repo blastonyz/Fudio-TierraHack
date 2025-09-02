@@ -12,19 +12,29 @@ import ShoppingList from "@/pages/shopping-list";
 import NotFound from "@/pages/not-found";
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, isGuest } = useAuth();
 
   return (
     <Switch>
-      {isLoading || !isAuthenticated ? (
+      {isLoading ? (
         <Route path="/" component={Landing} />
-      ) : (
+      ) : isAuthenticated ? (
         <>
           <Route path="/" component={Chat} />
           <Route path="/collections" component={Collections} />
           <Route path="/profile" component={Profile} />
           <Route path="/shopping-list" component={ShoppingList} />
         </>
+      ) : isGuest ? (
+        <>
+          {/* Modo invitado - solo acceso al chat */}
+          <Route path="/" component={Chat} />
+          <Route path="/collections" component={Landing} />
+          <Route path="/profile" component={Landing} />
+          <Route path="/shopping-list" component={Landing} />
+        </>
+      ) : (
+        <Route path="/" component={Landing} />
       )}
       <Route component={NotFound} />
     </Switch>
