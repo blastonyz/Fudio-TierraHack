@@ -57,7 +57,17 @@ export const recipes = pgTable("recipes", {
   difficulty: varchar("difficulty").notNull(), // muy_facil, facil, media, avanzada
   cookingTimeMinutes: integer("cooking_time_minutes").notNull(),
   ingredients: text("ingredients").array().notNull(),
-  tags: text("tags").array().notNull(),
+  // Estructura mejorada de tags categorizados
+  categorizedTags: jsonb("categorized_tags").default(sql`'{}'::jsonb`),
+  // Campos específicos para filtros rápidos
+  budget: varchar("budget"), // economico, medio, premium
+  servings: varchar("servings"), // para_1, para_2, para_3_4, para_5_plus, vianda, para_eventos
+  timeRange: varchar("time_range"), // lte_10, lte_15, min_16_30, min_31_45, gt_45
+  cuisine: varchar("cuisine"), // argentina, mexicana, italiana, etc.
+  mealType: varchar("meal_type"), // desayuno, almuerzo, cena, snack, etc.
+  cookingMethod: varchar("cooking_method"), // horno, sarten, plancha, etc.
+  // Tags legacy (mantener por compatibilidad)
+  tags: text("tags").array().default(sql`'{}'::text[]`),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -195,10 +205,92 @@ export const insertChatMessageSchema = createInsertSchema(chatMessages).omit({
   createdAt: true,
 });
 
+// Tipo para tags categorizados
+export const CategorizedTagsSchema = z.object({
+  intencion_estilo: z.array(z.enum([
+    "saludable", "rapido", "economico", "facil", "para_principiantes",
+    "alto_en_proteina", "bajo_en_calorias", "alto_en_fibra",
+    "comfort_food", "gourmet", "meal_prep", "aprovechar_sobras"
+  ])).optional(),
+  momento: z.array(z.enum([
+    "desayuno", "brunch", "almuerzo", "merienda", "cena",
+    "snack", "postre", "bebida", "smoothie", "sopa",
+    "ensalada", "sandwich", "bowl"
+  ])).optional(),
+  cocina: z.array(z.enum([
+    "argentina", "mexicana", "peruana", "italiana", "espanola",
+    "francesa", "estadounidense", "japonesa", "china", "india",
+    "thai", "arabe", "mediterranea", "brasilena", "saltena",
+    "portena", "patagonica", "noroeste_argentino"
+  ])).optional(),
+  metodo: z.array(z.enum([
+    "horno", "sarten", "olla", "parrilla", "plancha",
+    "wok", "vapor", "microondas", "freidora_de_aire",
+    "olla_lenta", "olla_a_presion", "sin_coccion",
+    "sous_vide", "licuadora"
+  ])).optional(),
+  tiempo: z.array(z.enum([
+    "lte_10", "lte_15", "min_16_30", "min_31_45", "gt_45"
+  ])).optional(),
+  dificultad: z.array(z.enum([
+    "muy_facil", "facil", "media", "avanzada"
+  ])).optional(),
+  presupuesto: z.array(z.enum([
+    "economico", "medio", "premium"
+  ])).optional(),
+  porciones: z.array(z.enum([
+    "para_1", "para_2", "para_3_4", "para_5_plus", "vianda", "para_eventos"
+  ])).optional(),
+  dietas: z.array(z.enum([
+    "vegano", "vegetariano", "pescetariano", "flexitariano",
+    "keto", "low_carb", "mediterranea", "sin_azucar_anadida", "bajo_en_sodio"
+  ])).optional(),
+  restricciones: z.array(z.enum([
+    "sin_gluten", "sin_lactosa", "sin_huevo", "sin_soja",
+    "sin_frutos_secos", "sin_mariscos", "sin_pescado", "sin_sesamo"
+  ])).optional(),
+  proteina: z.array(z.enum([
+    "pollo", "carne_vacuna", "cerdo", "pavo", "cordero",
+    "pescado_blanco", "salmon", "mariscos", "huevo",
+    "tofu", "tempeh", "legumbres"
+  ])).optional(),
+  base: z.array(z.enum([
+    "arroz", "pasta", "fideos", "quinoa", "cuscus",
+    "avena", "pan", "tortillas", "papas", "batata"
+  ])).optional(),
+  verduras_frutas: z.array(z.enum([
+    "tomate", "cebolla", "ajo", "zanahoria", "calabaza",
+    "berenjena", "zucchini", "brocoli", "coliflor",
+    "hojas_verdes", "pimiento", "maiz", "palta",
+    "banana", "manzana", "frutos_rojos"
+  ])).optional(),
+  lacteos: z.array(z.enum([
+    "leche", "yogur", "crema", "queso_blando",
+    "queso_duro", "ricotta", "mozzarella"
+  ])).optional(),
+  grasas_salsas: z.array(z.enum([
+    "aceite_de_oliva", "manteca", "mayonesa", "salsa_de_tomate",
+    "soja_sillao", "pesto", "vinagreta", "mani_peanut_butter"
+  ])).optional(),
+  sabor: z.array(z.enum([
+    "picante", "dulce", "salado", "agridulce",
+    "umami", "ahumado", "citrico", "herbal"
+  ])).optional(),
+  textura: z.array(z.enum([
+    "cremoso", "crujiente", "jugoso", "esponjoso"
+  ])).optional(),
+  ocasion: z.array(z.enum([
+    "entre_semana", "asado", "picnic", "cumpleanos",
+    "navidad", "pascua", "date_night", "post_entreno",
+    "para_ninos", "para_estudiantes"
+  ])).optional()
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 export type Recipe = typeof recipes.$inferSelect;
+export type CategorizedTags = z.infer<typeof CategorizedTagsSchema>;
 export type InsertRecipe = z.infer<typeof insertRecipeSchema>;
 export type Collection = typeof collections.$inferSelect;
 export type InsertCollection = z.infer<typeof insertCollectionSchema>;
