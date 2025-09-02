@@ -1,8 +1,7 @@
-import { useMutation } from "@tanstack/react-query";
+import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { isUnauthorizedError } from "@/lib/authUtils";
-import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Button } from "@/components/ui/button";
+import SaveToCollectionModal from "./SaveToCollectionModal";
 
 interface Recipe {
   id: string;
@@ -26,42 +25,23 @@ interface RecipeCardProps {
 
 export default function RecipeCard({ recipe }: RecipeCardProps) {
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
+  const [showSaveModal, setShowSaveModal] = useState(false);
 
-  const saveMutation = useMutation({
-    mutationFn: async (isSaving: boolean) => {
-      if (isSaving) {
-        await apiRequest('POST', `/api/recipes/${recipe.id}/save`);
-      } else {
-        await apiRequest('DELETE', `/api/recipes/${recipe.id}/save`);
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recipes/saved"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/search"] });
-    },
-    onError: (error) => {
-      if (isUnauthorizedError(error as Error)) {
-        toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
-          variant: "destructive",
-        });
-        setTimeout(() => {
-          window.location.href = "/api/login";
-        }, 500);
-        return;
-      }
-
+  const handleSaveClick = () => {
+    if (!isAuthenticated) {
       toast({
-        title: "Error",
-        description: "No se pudo guardar la receta.",
+        title: "Inicia sesión",
+        description: "Necesitas una cuenta para guardar recetas",
         variant: "destructive",
       });
-    },
-  });
-
-  const handleSaveToggle = () => {
-    saveMutation.mutate(!recipe.isSaved);
+      setTimeout(() => {
+        window.location.href = "/access";
+      }, 1000);
+      return;
+    }
+    
+    setShowSaveModal(true);
   };
 
   const handleOpenVideo = () => {
@@ -119,23 +99,24 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           </div>
         </div>
         
-        {/* Bookmark Button - Único elemento no clickeable */}
+        {/* Enhanced Save Button with better animation */}
         <button
           onClick={(e) => {
             e.stopPropagation();
-            handleSaveToggle();
+            handleSaveClick();
           }}
-          disabled={saveMutation.isPending}
-          className="absolute top-3 right-3 w-9 h-9 bg-white/95 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg hover:scale-110 transition-all duration-300 hover:bg-white z-10"
+          className={`absolute top-3 right-3 w-10 h-10 backdrop-blur-sm rounded-xl flex items-center justify-center shadow-lg transition-all duration-300 z-10 group ${
+            recipe.isSaved 
+              ? "bg-red-50/95 border-2 border-red-200 hover:bg-red-100/95 hover:border-red-300 hover:scale-110" 
+              : "bg-white/95 border-2 border-gray-200 hover:bg-white hover:border-red-200 hover:scale-110"
+          }`}
           data-testid={`button-save-recipe-${recipe.id}`}
         >
-          <i 
-            className={`text-base transition-all duration-300 ${
-              recipe.isSaved 
-                ? "fas fa-heart text-red-500" 
-                : "far fa-heart text-muted-foreground hover:text-red-400"
-            }`}
-          ></i>
+          {recipe.isSaved ? (
+            <i className="fas fa-heart text-lg text-red-500 animate-pulse group-hover:scale-110 transition-transform duration-200"></i>
+          ) : (
+            <i className="far fa-heart text-lg text-gray-600 group-hover:text-red-500 group-hover:scale-110 transition-all duration-200"></i>
+          )}
         </button>
 
         {/* Content Overlay - Posicionado más bajo para mayor visualización de la imagen */}
@@ -183,6 +164,17 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 
         </div>
       </div>
+
+      {/* Save to Collection Modal */}
+      <SaveToCollectionModal
+        isOpen={showSaveModal}
+        onClose={() => setShowSaveModal(false)}
+        recipe={{
+          id: recipe.id,
+          title: recipe.title,
+          isSaved: recipe.isSaved,
+        }}
+      />
     </div>
   );
 }
