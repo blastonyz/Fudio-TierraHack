@@ -1,7 +1,9 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { type User } from "@shared/schema";
+import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { getAuthToken, clearAuthToken, internalLogin, internalRegister, internalLogout } from "@/lib/internalAuth";
+import { supabase } from "@/lib/supabase";
 
 export interface GuestSession {
   isGuest: true;
@@ -26,18 +28,51 @@ const setGuestSessionInStorage = (session: GuestSession) => {
 
 export function useAuth() {
   const queryClient = useQueryClient();
-  const [isLoading, setIsLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
   const [currentUser, setCurrentUser] = useState<{ id: string; email: string } | null>(null);
   const token = getAuthToken();
   const currentGuestSession = getGuestSession();
 
-  // Check if user is authenticated on mount
+  // Listen to Supabase auth changes
   useEffect(() => {
-    if (token) {
-      // If we have a token, try to get user data
+    // Get initial session
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSupabaseUser(session?.user ?? null);
+      setIsLoading(false);
+    });
+
+    // Listen for auth changes
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, session) => {
+        setSupabaseUser(session?.user ?? null);
+        setIsLoading(false);
+
+        // Clear guest session when user logs in with Supabase
+        if (event === 'SIGNED_IN' && session?.user) {
+          localStorage.removeItem('fudio_guest_session');
+          queryClient.invalidateQueries();
+        }
+
+        // Clear user data when user logs out
+        if (event === 'SIGNED_OUT') {
+          queryClient.clear();
+        }
+      }
+    );
+
+    return () => {
+      subscription.unsubscribe();
+    };
+  }, [queryClient]);
+
+  // Check if user is authenticated on mount (internal system)
+  useEffect(() => {
+    if (token && !supabaseUser) {
+      // If we have a token but no Supabase user, try to get user data
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
     }
-  }, [token, queryClient]);
+  }, [token, supabaseUser, queryClient]);
 
   // Auth methods for internal system
   const signIn = async (email: string, password: string) => {
@@ -100,11 +135,12 @@ export function useAuth() {
     window.location.reload();
   };
 
-  const isGuest = !!currentGuestSession && !token;
-  const isAuthenticated = !!token;
+  const isGuest = !!currentGuestSession && !token && !supabaseUser;
+  const isAuthenticated = !!token || !!supabaseUser;
 
   return {
-    user: currentUser,
+    user: supabaseUser || currentUser,
+    supabaseUser,
     isLoading,
     isAuthenticated,
     isGuest,
