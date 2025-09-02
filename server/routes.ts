@@ -102,7 +102,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           await storage.resetDailySearchCount(userId);
         }
 
-        if (!user.isPremium && (user.dailySearchCount || 0) >= 20) {
+        if (!user.isPremium && (user.dailySearchCount || 0) >= 10) {
           return res.status(429).json({ 
             message: "Daily search limit reached",
             isLimitExceeded: true 
