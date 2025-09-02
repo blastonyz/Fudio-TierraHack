@@ -143,33 +143,11 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
               <i className="fas fa-chef-hat text-white text-sm"></i>
             </div>
             <div className="flex-1 min-w-0">
-              {recipe.creatorInstagram ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenCreatorProfile();
-                  }}
-                  className="text-sm font-bold text-white hover:text-primary transition-colors truncate block"
-                  data-testid={`button-creator-${recipe.id}`}
-                >
-                  @{recipe.creatorInstagram.replace('@', '')}
-                </button>
-              ) : recipe.creatorTiktok ? (
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleOpenCreatorProfile();
-                  }}
-                  className="text-sm font-bold text-white hover:text-primary transition-colors truncate block"
-                  data-testid={`button-creator-${recipe.id}`}
-                >
-                  @{recipe.creatorTiktok.replace('@', '')}
-                </button>
-              ) : (
-                <span className="text-sm font-bold text-white truncate block">
-                  {recipe.creatorName}
-                </span>
-              )}
+              <span className="text-sm font-bold text-white truncate block">
+                {recipe.creatorInstagram ? `@${recipe.creatorInstagram.replace('@', '')}` : 
+                 recipe.creatorTiktok ? `@${recipe.creatorTiktok.replace('@', '')}` : 
+                 recipe.creatorName}
+              </span>
               <div className="flex items-center space-x-2 mt-0.5">
                 {recipe.creatorInstagram && (
                   <i className="fab fa-instagram text-pink-300 text-xs"></i>
