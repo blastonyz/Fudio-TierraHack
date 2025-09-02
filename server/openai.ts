@@ -79,6 +79,59 @@ Respond with JSON:
   }
 }
 
+export async function generateShoppingList(recipes: any[], servings: number = 4): Promise<{
+  ingredients: { name: string; quantity: string; category: string; checked: boolean }[];
+  totalItems: number;
+  estimatedCost: string;
+}> {
+  try {
+    const recipeData = recipes.map(recipe => ({
+      title: recipe.title,
+      ingredients: recipe.ingredients,
+    }));
+
+    const prompt = `Eres un experto en cocina. Genera una lista de compras optimizada basada en las siguientes recetas para ${servings} personas.
+
+Recetas:
+${recipeData.map(recipe => `- ${recipe.title}: ${recipe.ingredients.join(', ')}`).join('\n')}
+
+Reglas:
+1. Combina ingredientes similares (ej: si 2 recetas usan cebolla, calcula la cantidad total)
+2. Especifica cantidades realistas en gramos, unidades, etc.
+3. Organiza por categorías de supermercado
+4. Incluye estimación de costo total en USD
+
+Responde en JSON con este formato:
+{
+  "ingredients": [
+    {"name": "nombre", "quantity": "cantidad con unidad", "category": "categoría", "checked": false}
+  ],
+  "totalItems": número,
+  "estimatedCost": "precio estimado"
+}
+
+Categorías válidas: "Carnes y Pescados", "Verduras y Frutas", "Lácteos", "Panadería", "Despensa", "Condimentos"`;
+
+    const response = await openai.chat.completions.create({
+      model: "gpt-5", // the newest OpenAI model is "gpt-5" which was released August 7, 2025. do not change this unless explicitly requested by the user
+      messages: [{ role: "user", content: prompt }],
+      response_format: { type: "json_object" },
+      temperature: 0.7,
+    });
+
+    const result = JSON.parse(response.choices[0].message.content || '{}');
+    
+    return {
+      ingredients: result.ingredients || [],
+      totalItems: result.totalItems || 0,
+      estimatedCost: result.estimatedCost || "No disponible",
+    };
+  } catch (error) {
+    console.error("Error generating shopping list:", error);
+    throw new Error(`Failed to generate shopping list: ${error}`);
+  }
+}
+
 export async function generateWeeklyMenu(
   userRequest: string,
   userPreferences: any,

@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated } from "./replitAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
-import { generateRecipeMatching, generateWeeklyMenu } from "./openai";
+import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
 import { z } from "zod";
 
@@ -41,6 +41,11 @@ const collectionSchema = z.object({
 
 const weeklyMenuSchema = z.object({
   request: z.string().min(1, "Menu request is required"),
+});
+
+const shoppingListSchema = z.object({
+  recipeIds: z.array(z.string()).min(1, "At least one recipe is required"),
+  servings: z.number().min(1).max(20).optional(),
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -99,7 +104,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const { query, filters } = searchRequestSchema.parse(req.body);
+      // Parse filters if they come as string (from FormData)
+      let parsedFilters = req.body.filters;
+      if (typeof parsedFilters === 'string') {
+        try {
+          parsedFilters = JSON.parse(parsedFilters);
+        } catch (e) {
+          parsedFilters = {};
+        }
+      }
+      
+      const { query, filters } = searchRequestSchema.parse({
+        query: req.body.query,
+        filters: parsedFilters
+      });
       const imageFiles = req.files as Express.Multer.File[];
 
       let detectedIngredients: string[] = [];
@@ -425,6 +443,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get user stats error:", error);
       res.status(500).json({ message: "Failed to get user stats" });
+    }
+  });
+
+  // Generate shopping list from recipes
+  app.post('/api/shopping-list/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPremium) {
+        return res.status(403).json({ 
+          message: "Shopping list generation requires a premium subscription",
+          requiresPremium: true 
+        });
+      }
+
+      const { recipeIds, servings = 4 } = shoppingListSchema.parse(req.body);
+
+      // Get recipe details
+      const recipes = await Promise.all(
+        recipeIds.map(id => storage.getRecipeById(id))
+      );
+
+      const validRecipes = recipes.filter(recipe => recipe !== undefined);
+      
+      if (validRecipes.length === 0) {
+        return res.status(400).json({ message: "No valid recipes found" });
+      }
+
+      const shoppingList = await generateShoppingList(validRecipes, servings);
+
+      res.json(shoppingList);
+    } catch (error) {
+      console.error("Shopping list generation error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid shopping list request", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to generate shopping list" });
     }
   });
 
