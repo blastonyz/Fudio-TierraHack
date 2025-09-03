@@ -66,8 +66,9 @@ export const queryClient = new QueryClient({
       queryFn: getQueryFn({ on401: "throw" }),
       refetchInterval: false,
       refetchOnWindowFocus: false,
-      staleTime: Infinity,
-      retry: false,
+      staleTime: 60000, // OPTIMIZADO: Cache de 1 minuto en lugar de infinito
+      retry: 1, // OPTIMIZADO: 1 retry en lugar de 0
+      gcTime: 300000, // OPTIMIZADO: Limpiar cache después de 5 minutos
     },
     mutations: {
       retry: false,

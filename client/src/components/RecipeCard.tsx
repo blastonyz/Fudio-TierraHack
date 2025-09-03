@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import SaveToCollectionModal from "./SaveToCollectionModal";
+import LazyImage from "./LazyImage";
 
 interface Recipe {
   id: string;
@@ -88,7 +89,7 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     >
       {/* Recipe Image Container - Formato 9:16 exacto */}
       <div className="relative overflow-hidden" style={{ aspectRatio: '9/16' }}>
-        <img
+        <LazyImage
           src={recipe.imageUrl}
           alt={recipe.title}
           className="w-full h-full object-cover transition-transform duration-500"

@@ -1,0 +1,133 @@
+"enriched": {
+        "title": "Arepas",
+        "description": "RECETAS PARA ENAMORAR: Parte 5 🫶 Arepas 🫓 \n•\nHoy es el día de la Arepa, una de las comidas más ricas que hemos probado. Nos gusta con todos sus rellenos, y de todas sus formas, así que les enseñamos a que las hagan y conquisten a su crush 😉 La receta de la carne mechada es de nuestros amigos @losdenam 🥰\n•\nPrueben esta receta cuando quieran enamorar a alguien, que van a ver que les va a encantar! ❤️",
+        "creatorName": "lasrecetasdesimon",
+        "creatorInstagram": "https://www.instagram.com/lasrecetasdesimon",
+        "creatorTiktok": "none",
+        "reelID": "C_6aiz2Sm-y",
+        "difficulty": "muy_facil",
+        "cookingTimeMinutes": 1,
+        "ingredients": [
+          "1.5 Kg Tapa de Asado",
+          "Caldo de Verduras",
+          "1 Cebolla",
+          "1 Cebolla de Verdeo",
+          "1 Morron Rojo",
+          "1/2 Verde",
+          "1 Diente de Ajo",
+          "1 Tomate",
+          "Sal",
+          "Pimienta",
+          "Comino",
+          "Pimentón",
+          "Extracto de Tomate",
+          "Quesito para el final",
+          "2 Tazas de Harina de Maíz Blanco Precocido de @presto.pronta",
+          "2 y 1/2 Tazas de Agua",
+          "3 Huevos Batidos",
+          "Cilantro",
+          "Palta para el final"
+        ],
+        "budget": "economico",
+        "servings": "para_2",
+        "timeRange": "lte_15",
+        "cuisine": "Venezolana",
+        "mealType": "Main",
+        "cookingMethod": "Asar/Salteado/Triturar",
+        "tags": [
+          "receta",
+          "recetas",
+          "recetafácil",
+          "recetasfaciles",
+          "arepa",
+          "arepas",
+          "reinapepiada",
+          "perico",
+          "pelua",
+          "carnemechada"
+        ],
+        "categorizedTags": {
+          "intencion_estilo": [
+            "informal",
+            "cercano",
+            "romántico"
+          ],
+          "momento": [
+            "almuerzo",
+            "cena",
+            "snack"
+          ],
+          "cocina": [
+            "venezolana",
+            "latina",
+            "tradicional"
+          ],
+          "metodo": [
+            "asar",
+            "saltear",
+            "preparar"
+          ],
+          "tiempo": [
+            "rápido",
+            "fácil",
+            "sencillo"
+          ],
+          "dificultad": [
+            "muy_facil"
+          ],
+          "presupuesto": [
+            "economico"
+          ],
+          "porciones": [
+            "para_2"
+          ],
+          "dietas": [
+            "omnivora",
+            "sin gluten",
+            "sin lactosa"
+          ],
+          "restricciones": [
+            "ninguna"
+          ],
+          "proteina": [
+            "carne",
+            "huevo",
+            "vegetales"
+          ],
+          "base": [
+            "harina",
+            "maíz",
+            "agua"
+          ],
+          "verduras_frutas": [
+            "cebolla",
+            "tomate",
+            "palta"
+          ],
+          "lacteos": [
+            "queso"
+          ],
+          "grasas_salsas": [
+            "aceite",
+            "caldo"
+          ],
+          "sabor": [
+            "salado",
+            "sabroso",
+            "picante"
+          ],
+          "textura": [
+            "crujiente",
+            "suave",
+            "cremoso"
+          ],
+          "ocasion": [
+            "reunión",
+            "familia",
+            "cita"
+          ]
+        }
+      },
+      "timestamp": "2025-09-03T20:01:00.958Z",
+      "status": "success"
+    },

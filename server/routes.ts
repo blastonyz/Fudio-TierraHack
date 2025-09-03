@@ -253,15 +253,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         detectedIngredients = Array.from(new Set([...detectedIngredients, ...imageIngredients]));
       }
 
-      // NUEVO FLUJO: Buscar en TODA la base de datos sin límite
+      // OPTIMIZADO: Buscar solo con límite inteligente
       const searchFilters = {
         ...filters,
         ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
-        // NO limit - buscar todas las recetas relevantes
+        limit: 50, // Limitar a 50 recetas máximo para optimizar rendimiento
       };
 
-      // Búsqueda optimizada en TODAS las recetas
-      const allRecipes = await storage.getRecipes({});
+      // Búsqueda optimizada con límite
+      const allRecipes = await storage.getRecipes(searchFilters);
       
       // Búsqueda inteligente usando términos interpretados
       const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
@@ -807,7 +807,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = isAuthenticated ? req.user.id : null;
       const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
       
-      const messages = await storage.getUserChatMessages(userId, sessionId, 20);
+      const limit = parseInt(req.query.limit as string) || 20;
+      const messages = await storage.getUserChatMessages(userId, sessionId, limit);
       
       // Return messages in reverse chronological order (most recent first)
       res.json(messages.reverse());

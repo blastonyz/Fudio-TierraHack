@@ -84,7 +84,7 @@ export default function Chat() {
     enabled: isAuthenticated,
   });
 
-  // Load chat message history
+  // Load chat message history - OPTIMIZADO con límite
   const { data: chatHistory, isLoading: loadingHistory, refetch: refetchChat } = useQuery<ChatMessageDB[]>({
     queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : 'guest-session'],
     queryFn: async () => {
@@ -98,7 +98,8 @@ export default function Chat() {
         authHeaders['x-supabase-user-email'] = session.user.email || '';
       }
       
-      const response = await fetch(`/api/chat/messages?sessionId=${sessionId}`, {
+      // OPTIMIZADO: Solo cargar últimos 10 mensajes para inicio rápido
+      const response = await fetch(`/api/chat/messages?sessionId=${sessionId}&limit=10`, {
         credentials: 'include',
         headers: authHeaders,
       });
@@ -110,6 +111,7 @@ export default function Chat() {
       return response.json();
     },
     retry: 1,
+    staleTime: 30000, // Cache por 30 segundos para evitar recargas innecesarias
   });
 
   // Load previous messages from database when chatHistory is available
