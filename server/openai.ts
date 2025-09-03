@@ -181,7 +181,7 @@ export async function generateRecipeMatching(
     const userQuery = request.query || '';
     const ingredients = request.ingredients?.join(', ') || '';
     
-    const systemPrompt = `Selecciona 5 recetas y genera respuesta empática.
+    const systemPrompt = `Selecciona 5 recetas usando EXACTAMENTE los IDs que te doy.
 
 LÓGICA:
 - "no pesado" = saludable, liviano
@@ -196,16 +196,14 @@ RESPUESTAS:
 Query: "${userQuery}"
 Ingredientes: ${ingredients}
 
-Recetas: ${JSON.stringify(availableRecipes.map(r => ({
-  id: r.id,
-  title: r.title,
-  time: r.cookingTimeMinutes,
-  tags: r.categorizedTags?.intencion_estilo || []
-})))}
+Recetas disponibles:
+${JSON.stringify(availableRecipes, null, 2)}
+
+IMPORTANTE: Usa SOLO los IDs exactos de arriba. NO inventes IDs nuevos.
 
 JSON:
 {
-  "recipeIds": ["5 IDs mejores"],
+  "recipeIds": ["5 IDs EXACTOS de la lista"],
   "personalizedResponse": "Máx 35 chars con emoji",
   "reasoning": "motivo"
 }`;

@@ -225,9 +225,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         top15Candidates.map((r: any) => ({
           id: r.id,
           title: r.title,
+          description: r.description?.substring(0, 100) || '',
+          ingredients: r.ingredients?.slice(0, 5) || [],
           time: r.cookingTimeMinutes,
+          difficulty: r.difficulty,
           tags: r.categorizedTags?.intencion_estilo || []
-        })) // Solo las 15 mejores pre-seleccionadas con datos mínimos
+        })) // Datos suficientes para que la IA haga buena selección
       );
 
       // Get ordered recipes based on AI ranking - sin duplicados
