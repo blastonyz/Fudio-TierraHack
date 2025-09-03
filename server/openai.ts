@@ -80,43 +80,32 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    const systemPrompt = `Eres un chef experto que selecciona recetas. CONVÉRSATE de forma natural y única cada vez.
+    // ARREGLADO: Prompt más simple y confiable
+    const systemPrompt = `Selecciona 4 recetas para: "${userQuery}"
 
-CONTEXTO:
-Query: "${userQuery}"
-Ingredientes: ${ingredients || 'ninguno'}
+Recetas disponibles:
+${availableRecipes.map(r => `${r.id} - ${r.title}`).join('\n')}
 
-Recetas disponibles (USA EXACTAMENTE ESTOS IDs):
-${availableRecipes.map(r => `ID: ${r.id} | ${r.title} | ${r.description || ''} | ${r.difficulty} | ${r.time}min`).join('\n')}
-
-INSTRUCCIONES:
-1. CONVERSA de forma natural (no siempre "Perfecto")
-2. USA EXACTAMENTE los IDs de arriba (formato UUID)
-3. Selecciona 4 recetas relevantes
-4. Respuesta conversacional LARGA con preguntas (150-200 chars)
-
-Ejemplos de respuestas buenas:
-- "¡Perfecto! Te tengo opciones deliciosas con pollo que no te van a caer pesado 😋 ¿Prefieres algo más fresco como una ensalada, o algo calentito? ¿Qué tal los sabores asiáticos?"
-- "¡Qué buena elección! Estas recetas están increíbles 😍 ¿Te gusta cocinar rápido o prefieres tomarte tu tiempo? ¿Hay sabores que no te gusten?"
-- "¡Excelente! Aquí tienes recetas que te van a fascinar 🍳 ¿Eres aventurero con los sabores o prefieres algo más tradicional? ¿Cuánto tiempo tienes para cocinar?"
-
-JSON:
+Responde solo JSON válido:
 {
-  "recipeIds": ["4 UUIDs exactos"],
-  "personalizedResponse": "Respuesta conversacional larga con preguntas",
-  "reasoning": "por qué estas recetas"
+  "recipeIds": ["id1", "id2", "id3", "id4"],
+  "personalizedResponse": "¡Perfecto! Te tengo opciones deliciosas que no son pesadas 😋 ¿Prefieres algo fresco o calentito?",
+  "reasoning": "Seleccionadas por ser ligeras"
 }`;
 
+    console.log('AI Prompt:', systemPrompt); // DEBUG
+    
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       config: {
         responseMimeType: "application/json",
-        maxOutputTokens: 200, // OPTIMIZADO: Menos tokens = más rápido
-        temperature: 0.8, // Más creatividad en respuestas
+        maxOutputTokens: 150, // Más limitado para evitar errores
+        temperature: 0.3, // Menos creatividad, más confiabilidad
       },
       contents: systemPrompt,
     });
 
+    console.log('AI Response:', response.text); // DEBUG
     const result = JSON.parse(response.text || '{}');
     
     return {
