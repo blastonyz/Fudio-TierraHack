@@ -1,0 +1,108 @@
+[
+  {
+    "output": {
+      "title": "Carbonada Argentina",
+      "description": "Una carbonada tradicional argentina con puré de zapallo que realza su sabor y espesa el caldo. Perfecta para compartir en días fríos o celebrar el Día de la Independencia.",
+      "creator_name": "Las Recetas de Simón",
+      "creator_instagram": "@lasrecetasdesimon",
+      "creator_tiktok": "",
+      "image_url": "https://instagram.fphl1-1.fna.fbcdn.net/v/t51.2885-15/520905430_18144222394403634_7209913125913247503_n.jpg?stp=dst-jpg_e15_tt6&_nc_ht=instagram.fphl1-1.fna.fbcdn.net&_nc_cat=106&_nc_oc=Q6cZ2QGl-V_MOoDP9Ws-vCcvZ91XD29Gu3fmjwTR6VZHX6-02c-00RBVLz6dGc1Y80af6J8&_nc_ohc=2rp-r26SqVwQ7kNvwG35s6u&_nc_gid=j823APC-03ZkZ31bx4g_Ew&edm=ANTKIIoBAAAA&ccb=7-5&oh=00_AfX-E3HMZrRAQfc-BSB1YQIYdvnqrHhhiEpGU2HKknRnSg&oe=689F5315&_nc_sid=d885a2",
+      "video_url": "https://instagram.fphl1-1.fna.fbcdn.net/o1/v/t2/f2/m86/AQMeMoTK4zzwC6iZZsQQ6h24j1GoQmqnwkfjvgkZLSIyf0313-T24dyefTef4B8F3XHG8bF00HpYVxhMULC6onX-wMd9YBkKdUoKqMU.mp4?_nc_cat=104&_nc_oc=AdlxemRW9BmWZrDSj4wtCbF6ABMsw4rXjaPEJiQIyHeDLdrtURQReEcUDoLRmLq1NFU&_nc_sid=5e9851&_nc_ht=instagram.fphl1-1.fna.fbcdn.net&_nc_ohc=VRO3IJJk_ioQ7kNvwEFjdJS&efg=eyJ2ZW5jb2RlX3RhZyI6Inhwdl9wcm9ncmVzc2l2ZS5JTlNUQUdSQU0uQ0xJUFMuQzMuNzIwLmRhc2hfYmFzZWxpbmVfMV92MSIsInhwdl9hc3NldF9pZCI6MTY5ODY5NzgzNDE0NzMzOSwidmlfdXNlY2FzZV9pZCI6MTAwOTksImR1cmF0aW9uX3MiOjQ4LCJ1cmxnZW5fc291cmNlIjoid3d3In0%3D&ccb=17-1&vs=8df8bae82d006c2a&_nc_vs=HBksFQIYUmlnX3hwdl9yZWVsc19wZXJtYW5lbnRfc3JfcHJvZC9BRTQyNUZFNDk2QTUzNEYxMDAzMTAwNTk0N0FGRTA4N192aWRlb19kYXNoaW5pdC5tcDQVAALIARIAFQIYOnBhc3N0aHJvdWdoX2V2ZXJzdG9yZS9HRXFuM1I3SFNyWEhwZVVJQUZmOHotUFFxUWNtYnFfRUFBQUYVAgLIARIAKAAYABsCiAd1c2Vfb2lsATEScHJvZ3Jlc3NpdmVfcmVjaXBlATEVAAAmlrjhj529hAYVAigCQzMsF0BIczMzMzMzGBJkYXNoX2Jhc2VsaW5lXzFfdjERAHX-B2XmnQEA&_nc_gid=j823APC-03ZkZ31bx4g_Ew&_nc_zt=28&oh=00_AfWN0X4kq8ahdByOg6JQtMTV7sDa81kgjxi84ifNp-DPag&oe=689B38BD",
+      "difficulty": "Fácil",
+      "cooking_time_minutes": "90",
+      "ingredients": [
+        "1 kg de paleta de res",
+        "½ zapallo Anco",
+        "½ zapallo (variedad extra)",
+        "1 batata",
+        "1 papa grande",
+        "1 tomate",
+        "3 cebollas medianas",
+        "2 zanahorias",
+        "1 cebolla de verdeo",
+        "1 morrón rojo",
+        "3 dientes de ajo",
+        "1 taza de puré de tomates",
+        "Un puñado de orejones",
+        "1 choclo",
+        "Hojas de laurel",
+        "Comino",
+        "Pimentón dulce",
+        "Ají molido",
+        "Sal",
+        "Vino tinto"
+      ],
+      "budget": "Medio",
+      "servings": "8",
+      "time_range": "1-2 horas",
+      "cuisine": "Argentina",
+      "meal_type": "Plato principal",
+      "cooking_method": "Guisado",
+      "tags": [
+        "carbonada",
+        "guiso",
+        "argentina",
+        "carne",
+        "comidaargentina",
+        "diadelapatria"
+      ],
+      "categorized_tags": {
+        "intencion_estilo": [
+          "Tradicional",
+          "Casera",
+          "Comfort"
+        ],
+        "momento": [
+          "Invierno",
+          "Almuerzo",
+          "Cena",
+          "Reunión Familiar"
+        ],
+        "cocina": [
+          "Argentina"
+        ],
+        "metodo": [
+          "Guisado",
+          "Estofado"
+        ],
+        "tiempo": [
+          "1-2 horas"
+        ],
+        "dificultad": [
+          "Fácil"
+        ],
+        "presupuesto": [
+          "Medio"
+        ],
+        "porciones": [
+          "6-8"
+        ],
+        "proteina": [
+          "Carne de res"
+        ],
+        "verduras_frutas": [
+          "Zapallo",
+          "Batata",
+          "Papa",
+          "Tomate",
+          "Cebolla",
+          "Zanahoria",
+          "Choclo"
+        ],
+        "lacteos": [],
+        "sabor": [
+          "Salado",
+          "Dulce"
+        ],
+        "textura": [
+          "Espeso"
+        ],
+        "ocasion": [
+          "Día de la Independencia",
+          "9 de Julio"
+        ]
+      },
+      "is_active": true
+    }
+  }
+]
