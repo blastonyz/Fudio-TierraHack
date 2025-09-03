@@ -66,7 +66,7 @@ export default function Landing() {
         {/* CTA */}
         <div className="space-y-4 pt-4">
           {/* Título elegante y compacto */}
-          <div className="flex flex-col items-center space-y-3 animate-slide-up" style={{animationDelay: '0.35s'}}>
+          <div className="flex flex-col items-center animate-slide-up" style={{animationDelay: '0.35s'}}>
             {/* Contenedor principal del título */}
             <div className="relative">
               {/* Glow sutil pero visible */}
@@ -76,13 +76,6 @@ export default function Landing() {
               <h2 className="relative px-4 py-1 text-xl font-medium tracking-wide bg-gradient-to-r from-orange-700 via-red-600 to-pink-600 bg-clip-text text-transparent animate-text-shine bg-size-200">
                 Comenzar a cocinar
               </h2>
-            </div>
-            
-            {/* Elementos decorativos más sutiles */}
-            <div className="flex items-center space-x-4">
-              <div className="w-8 h-px bg-gradient-to-r from-transparent to-orange-400/80 animate-fade-in" style={{animationDelay: '0.7s'}}></div>
-              <div className="w-1.5 h-1.5 bg-gradient-to-r from-orange-500 to-pink-500 rounded-full animate-pulse-elegant shadow-md shadow-orange-300/50" style={{animationDelay: '0.8s'}}></div>
-              <div className="w-8 h-px bg-gradient-to-l from-transparent to-pink-400/80 animate-fade-in" style={{animationDelay: '0.9s'}}></div>
             </div>
           </div>
           
