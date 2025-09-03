@@ -134,72 +134,35 @@ export default function Chat() {
       
       setMessages(historyMessages);
       
-      // IMPORTANTE: Scroll al último mensaje DESPUÉS de cargar el historial
-      // Usar requestAnimationFrame para asegurar que el DOM esté actualizado
-      requestAnimationFrame(() => {
-        scrollToBottom();
-      });
-      
-      // Scroll adicional con retraso para asegurar
+      // Posicionar directamente al último mensaje una vez que el DOM esté listo
       setTimeout(() => {
         scrollToBottom();
-      }, 100);
+      }, 0);
     }
   }, [chatHistory]);
 
-  // Función mejorada para hacer scroll al último mensaje
+  // Función para posicionar directamente al último mensaje (sin animación)
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
       const element = chatContainerRef.current;
-      element.scrollTo({
-        top: element.scrollHeight,
-        behavior: 'smooth'
-      });
+      // Posición directa sin animación para mejor UX en conversaciones largas
+      element.scrollTop = element.scrollHeight;
     }
   };
 
-  // Scroll automático cuando cambian los mensajes
+  // Posicionar al último mensaje cuando cambian los mensajes
   useEffect(() => {
-    // Usar requestAnimationFrame para scroll inmediato cuando el DOM esté listo
-    requestAnimationFrame(() => {
-      scrollToBottom();
-    });
-    
-    // Scroll adicional con retraso para asegurar en caso de imágenes o contenido pesado
-    const timeout = setTimeout(scrollToBottom, 150);
-    
-    return () => clearTimeout(timeout);
+    // Posicionar inmediatamente al último mensaje
+    scrollToBottom();
   }, [messages]);
 
-  // Scroll automático cuando se entra al chat (cuando el componente se monta)
+  // Posicionar al último mensaje cuando se entra al chat
   useEffect(() => {
-    // Hacer scroll inmediato al montar el componente
-    const initialScrollTimeout = setTimeout(() => {
+    // Posicionar inmediatamente al cargar la página/componente
+    if (messages.length > 0) {
       scrollToBottom();
-    }, 50);
-    
-    // Función para hacer scroll cuando la página recupera el foco
-    const handleFocus = () => {
-      scrollToBottom();
-    };
-    
-    // Agregar listener para cuando la ventana recupera el foco
-    window.addEventListener('focus', handleFocus);
-    
-    // Scroll cuando cambia la visibilidad de la página
-    const handleVisibilityChange = () => {
-      if (!document.hidden) {
-        scrollToBottom();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-    
-    return () => {
-      clearTimeout(initialScrollTimeout);
-      window.removeEventListener('focus', handleFocus);
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-    };
-  }, []); // Solo al montar
+    }
+  }, []); // Solo al montar el componente
 
   const searchMutation = useMutation({
     mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
@@ -250,12 +213,10 @@ export default function Chat() {
         queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
       }, 500);
       
-      // Scroll to bottom
+      // Posicionar directamente al último mensaje
       setTimeout(() => {
-        if (chatContainerRef.current) {
-          chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
-        }
-      }, 100);
+        scrollToBottom();
+      }, 0);
     },
     onError: (error) => {
       if (error.message === 'LIMIT_EXCEEDED') {
