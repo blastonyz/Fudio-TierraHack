@@ -23,11 +23,11 @@ export default function Profile() {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
   
-  const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>(user?.dietaryRestrictions || []);
-  const [allergies, setAllergies] = useState<string[]>(user?.allergies || []);
-  const [cookingStyle, setCookingStyle] = useState(user?.cookingStyle || "");
-  const [maxCookingTime, setMaxCookingTime] = useState(user?.maxCookingTime || 30);
-  const [prefersFewUtensils, setPrefersFewUtensils] = useState(user?.prefersFewUtensils || false);
+  const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>((user as any)?.dietaryRestrictions || []);
+  const [allergies, setAllergies] = useState<string[]>((user as any)?.allergies || []);
+  const [cookingStyle, setCookingStyle] = useState((user as any)?.cookingStyle || "");
+  const [maxCookingTime, setMaxCookingTime] = useState((user as any)?.maxCookingTime || 30);
+  const [prefersFewUtensils, setPrefersFewUtensils] = useState((user as any)?.prefersFewUtensils || false);
 
   const { data: userStats } = useQuery<UserStats>({
     queryKey: ["/api/user/stats"],
@@ -143,9 +143,9 @@ export default function Profile() {
           <div className="flex items-center space-x-4 mb-6">
             <div className="relative">
               <div className="w-20 h-20 rounded-3xl overflow-hidden shadow-lg">
-                {user?.profileImageUrl ? (
+                {(user as any)?.profileImageUrl ? (
                   <img 
-                    src={user.profileImageUrl} 
+                    src={(user as any).profileImageUrl} 
                     alt="Profile" 
                     className="w-full h-full object-cover"
                   />
@@ -159,9 +159,9 @@ export default function Profile() {
             </div>
             <div className="flex-1">
               <h2 className="text-xl font-bold text-foreground">
-                {user?.firstName || user?.email?.split('@')[0] || "Usuario"}
+                {(user as any)?.firstName || (user as any)?.email?.split('@')[0] || "Usuario"}
               </h2>
-              <p className="text-sm text-muted-foreground mb-2">{user?.email}</p>
+              <p className="text-sm text-muted-foreground mb-2">{(user as any)?.email}</p>
               {userStats && (
                 <div className="flex items-center space-x-4">
                   <span className={`px-3 py-1 rounded-full text-xs font-medium ${

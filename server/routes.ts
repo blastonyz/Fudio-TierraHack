@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
 import { optionalSupabaseAuth, requireSupabaseAuth } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
-import { generateRecipeMatching, interpretUserQuery } from "./openai";
+import { generateRecipeMatching, interpretUserQuery, generateWeeklyMenu, generateShoppingList } from "./openai";
 import multer from "multer";
 import { z } from "zod";
 
@@ -195,7 +195,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const moreRecipesMessage = {
               userId: isAuthenticated && userId ? userId : null,
               sessionId: isAuthenticated ? null : sessionId,
-              userMessage: originalQuery || null,
+              userMessage: originalQuery || '',
               aiResponse: updatedRemainingIds.length > 0 
                 ? `¡Aquí tienes ${validMoreRecipes.length} opciones más! 🍽️`
                 : `¡Aquí tienes las últimas ${validMoreRecipes.length} opciones! 🎆`,
@@ -222,7 +222,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const noMoreChatMessage = {
               userId: isAuthenticated && userId ? userId : null,
               sessionId: isAuthenticated ? null : sessionId,
-              userMessage: originalQuery || null,
+              userMessage: originalQuery || '',
               aiResponse: noMoreMessage,
               messageType: 'no_more_recipes',
               imageUrl: null,
@@ -275,7 +275,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             // Buscar coincidencias con términos interpretados
             const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
-              const termLower = term.toLowerCase();
+              const termLower = (term || '').toLowerCase();
               return (
                 recipe.title?.toLowerCase().includes(termLower) ||
                 recipe.description?.toLowerCase().includes(termLower) ||
@@ -475,7 +475,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const followUpChatMessage = {
           userId: isAuthenticated && userId ? userId : null,
           sessionId: isAuthenticated ? null : sessionId,
-          userMessage: null, // Es un mensaje del bot
+          userMessage: '', // Es un mensaje del bot
           aiResponse: randomMessage,
           messageType: 'followup',
           imageUrl: null,

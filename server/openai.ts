@@ -187,3 +187,156 @@ export async function normalizeIngredientSynonyms(ingredients: string[]): Promis
 
   return ingredients.map(ing => synonymMap[ing.toLowerCase()] || ing);
 }
+
+export interface WeeklyMenuResult {
+  menuName: string;
+  description: string;
+  recipes: Array<{
+    recipeId: string;
+    day: string;
+    mealType: string;
+    notes?: string;
+  }>;
+}
+
+export async function generateWeeklyMenu(
+  request: string,
+  userPreferences: {
+    dietaryRestrictions?: string[];
+    cookingStyle?: string;
+    maxCookingTime?: number;
+  },
+  availableRecipes: any[]
+): Promise<WeeklyMenuResult> {
+  try {
+    const prompt = `Genera un menú semanal basado en: "${request}"
+
+Preferencias del usuario:
+- Restricciones dietéticas: ${userPreferences.dietaryRestrictions?.join(', ') || 'ninguna'}
+- Estilo de cocina: ${userPreferences.cookingStyle || 'cualquiera'}
+- Tiempo máximo: ${userPreferences.maxCookingTime || 60} minutos
+
+Recetas disponibles (selecciona 7):
+${availableRecipes.slice(0, 20).map(r => `${r.id}: ${r.title} (${r.difficulty}, ${r.cookingTimeMinutes}min)`).join('\n')}
+
+Responde SOLO con JSON válido:
+{
+  "menuName": "Nombre del menú",
+  "description": "Descripción breve",
+  "recipes": [
+    {"recipeId": "id", "day": "Lunes", "mealType": "Cena"},
+    {"recipeId": "id", "day": "Martes", "mealType": "Cena"},
+    {"recipeId": "id", "day": "Miércoles", "mealType": "Cena"},
+    {"recipeId": "id", "day": "Jueves", "mealType": "Cena"},
+    {"recipeId": "id", "day": "Viernes", "mealType": "Cena"},
+    {"recipeId": "id", "day": "Sábado", "mealType": "Cena"},
+    {"recipeId": "id", "day": "Domingo", "mealType": "Cena"}
+  ]
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: {
+        responseMimeType: "application/json",
+      },
+      contents: prompt,
+    });
+
+    const result = JSON.parse(response.text || '{}');
+    return {
+      menuName: result.menuName || 'Menú Semanal',
+      description: result.description || 'Menú personalizado para la semana',
+      recipes: result.recipes || []
+    };
+  } catch (error) {
+    console.error('Error generating weekly menu:', error);
+    // Fallback - select 7 random recipes
+    const selectedRecipes = availableRecipes.slice(0, 7);
+    const days = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+    
+    return {
+      menuName: 'Menú Semanal',
+      description: 'Menú variado para la semana',
+      recipes: selectedRecipes.map((recipe, index) => ({
+        recipeId: recipe.id,
+        day: days[index],
+        mealType: 'Cena'
+      }))
+    };
+  }
+}
+
+export interface ShoppingListResult {
+  categories: Array<{
+    name: string;
+    items: Array<{
+      ingredient: string;
+      quantity: string;
+      unit: string;
+    }>;
+  }>;
+  totalItems: number;
+}
+
+export async function generateShoppingList(
+  recipes: any[],
+  servings: number = 4
+): Promise<ShoppingListResult> {
+  try {
+    const allIngredients = recipes.flatMap(recipe => recipe.ingredients || []);
+    
+    const prompt = `Genera una lista de compras optimizada para estas recetas (${servings} porciones):
+
+Ingredientes de todas las recetas:
+${allIngredients.join('\n')}
+
+Agrupa por categorías y calcula cantidades totales. Responde SOLO con JSON válido:
+{
+  "categories": [
+    {
+      "name": "Proteínas",
+      "items": [
+        {"ingredient": "Pollo", "quantity": "1", "unit": "kg"}
+      ]
+    },
+    {
+      "name": "Verduras",
+      "items": [
+        {"ingredient": "Tomates", "quantity": "500", "unit": "g"}
+      ]
+    }
+  ],
+  "totalItems": 15
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: {
+        responseMimeType: "application/json",
+      },
+      contents: prompt,
+    });
+
+    const result = JSON.parse(response.text || '{}');
+    return {
+      categories: result.categories || [],
+      totalItems: result.totalItems || 0
+    };
+  } catch (error) {
+    console.error('Error generating shopping list:', error);
+    // Fallback - simple list
+    const uniqueIngredients = [...new Set(recipes.flatMap(r => r.ingredients || []))];
+    
+    return {
+      categories: [{
+        name: 'Ingredientes',
+        items: uniqueIngredients.slice(0, 20).map(ingredient => ({
+          ingredient,
+          quantity: '1',
+          unit: 'unidad'
+        }))
+      }],
+      totalItems: uniqueIngredients.length
+    };
+  }
+}
