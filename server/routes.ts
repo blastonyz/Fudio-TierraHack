@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
 import { optionalSupabaseAuth, requireSupabaseAuth } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
-import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList } from "./openai";
+import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList, interpretUserQuery } from "./openai";
 import multer from "multer";
 import { z } from "zod";
 
@@ -124,19 +124,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      const { query, filters } = searchRequestSchema.parse({
+      const { query: originalQuery, filters } = searchRequestSchema.parse({
         query: req.body.query,
         filters: parsedFilters
       });
       const imageFiles = req.files as Express.Multer.File[];
 
       let detectedIngredients: string[] = [];
+      let normalizedQuery = originalQuery;
+      
+      // NUEVO: Interpretar y normalizar la búsqueda del usuario
+      if (originalQuery) {
+        const interpretation = await interpretUserQuery(originalQuery);
+        normalizedQuery = interpretation.normalizedQuery;
+        // Combinar ingredientes detectados por IA con los de imágenes
+        detectedIngredients = interpretation.suggestedIngredients;
+      }
       
       // Process uploaded images if any
       if (imageFiles && imageFiles.length > 0) {
         const imageBuffers = imageFiles.map(file => file.buffer);
         const rawIngredients = await detectIngredientsFromImages(imageBuffers);
-        detectedIngredients = await normalizeIngredientSynonyms(rawIngredients);
+        const imageIngredients = await normalizeIngredientSynonyms(rawIngredients);
+        // Combinar ingredientes de imagen con los detectados del texto
+        detectedIngredients = Array.from(new Set([...detectedIngredients, ...imageIngredients]));
       }
 
       // NUEVO FLUJO: Buscar en TODA la base de datos sin límite
@@ -146,13 +157,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // NO limit - buscar todas las recetas relevantes
       };
 
-      // Obtener TODAS las recetas que coincidan
-      const allMatchingRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
+      // Obtener TODAS las recetas que coincidan con la búsqueda normalizada
+      const allMatchingRecipes = await storage.searchRecipes(normalizedQuery || "", detectedIngredients, searchFilters);
       
       // Calcular relevancia y tomar las 15 mejores candidatas
       const scoredRecipes = allMatchingRecipes.map(recipe => {
         let score = 0;
-        const searchLower = (query || '').toLowerCase();
+        const searchLower = (normalizedQuery || '').toLowerCase();
         
         // Score por coincidencia en título (más importante)
         if (recipe.title?.toLowerCase().includes(searchLower)) score += 10;
@@ -190,9 +201,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return { ...recipe, relevanceScore: score };
       });
       
-      // Ordenar por score y tomar las 15 mejores
+      // Ordenar por score y tomar las 15 mejores (sin duplicados)
+      const seenIds = new Set();
       const top15Candidates = scoredRecipes
         .sort((a, b) => b.relevanceScore - a.relevanceScore)
+        .filter(recipe => {
+          if (seenIds.has(recipe.id)) return false;
+          seenIds.add(recipe.id);
+          return true;
+        })
         .slice(0, 15);
 
       // Use AI to generate response and rank recipes - OPTIMIZED
@@ -208,27 +225,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prefersFewUtensils: false,
       };
 
-      // NUEVO: Dar las 15 mejores candidatas a la IA para que seleccione las 5 mejores
+      // NUEVO: Dar las 15 mejores candidatas a la IA para que seleccione las mejores
       const aiResult = await generateRecipeMatching(
         {
-          query,
+          query: originalQuery, // Usar query original para mantener contexto
           ingredients: detectedIngredients,
           userPreferences,
         },
         top15Candidates // Solo las 15 mejores pre-seleccionadas
       );
 
-      // Get ordered recipes based on AI ranking - máximo 5
-      const orderedRecipes = aiResult.recipeIds
+      // Get ordered recipes based on AI ranking - sin duplicados
+      const uniqueRecipeIds = Array.from(new Set(aiResult.recipeIds));
+      const orderedRecipes = uniqueRecipeIds
         .map(id => top15Candidates.find(r => r.id === id))
         .filter(Boolean)
-        .slice(0, 5); // SOLO las 5 mejores seleccionadas por la IA
+        .slice(0, 5); // SOLO las 5 mejores seleccionadas por la IA (únicas)
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {
         await storage.addSearchHistory({
           userId,
-          query: query || null,
+          query: originalQuery || null,
           detectedIngredients,
           filters: filters || null,
           resultCount: orderedRecipes.length,
@@ -255,7 +273,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const chatMessage = {
         userId: isAuthenticated && userId ? userId : null,
         sessionId: isAuthenticated ? null : sessionId,
-        userMessage: query || `Imagen enviada con ingredientes: ${detectedIngredients.join(', ')}`,
+        userMessage: originalQuery || `Imagen enviada con ingredientes: ${detectedIngredients.join(', ')}`,
         aiResponse: aiResult.briefResponse,
         messageType: imageFiles && imageFiles.length > 0 ? 'image' : 'text',
         imageUrl: null, // We don't store images for now

@@ -114,6 +114,67 @@ function generateContextualResponse(query: string): string {
   }
 }
 
+// NUEVO: Función para interpretar y normalizar búsquedas del usuario
+export async function interpretUserQuery(
+  userMessage: string
+): Promise<{
+  normalizedQuery: string;
+  detectedIntent: string;
+  suggestedIngredients: string[];
+}> {
+  try {
+    const systemPrompt = `Eres un experto en interpretar búsquedas de recetas. Tu trabajo es:
+1. Entender qué busca el usuario, incluso con errores ortográficos o typos
+2. Normalizar la búsqueda para facilitar la búsqueda en base de datos
+3. Detectar ingredientes mencionados
+4. Identificar la intención (saludable, rápido, económico, etc)
+
+Ejemplos:
+- "slaludable" → normalizado: "saludable", intención: "comida saludable"
+- "pasta rapdia" → normalizado: "pasta rápida", intención: "recetas rápidas"
+- "poio con aroz" → normalizado: "pollo con arroz", ingredientes: ["pollo", "arroz"]
+- "algo fresco para el calor" → normalizado: "fresco verano", intención: "comida refrescante"
+
+Mensaje del usuario: "${userMessage}"
+
+Responde con JSON:
+{
+  "normalizedQuery": "búsqueda normalizada y corregida",
+  "detectedIntent": "intención detectada",
+  "suggestedIngredients": ["ingrediente1", "ingrediente2"]
+}`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json",
+      },
+      contents: [{ role: "user", parts: [{ text: "Interpreta el mensaje del usuario." }] }],
+    });
+
+    const rawJson = response.text;
+    if (rawJson) {
+      return JSON.parse(rawJson);
+    }
+
+    // Fallback si falla la IA
+    return {
+      normalizedQuery: userMessage,
+      detectedIntent: "general",
+      suggestedIngredients: [],
+    };
+  } catch (error) {
+    console.error("Error interpretando query:", error);
+    // Fallback
+    return {
+      normalizedQuery: userMessage,
+      detectedIntent: "general",
+      suggestedIngredients: [],
+    };
+  }
+}
+
 export async function generateRecipeMatching(
   request: RecipeSearchRequest,
   availableRecipes: any[]
