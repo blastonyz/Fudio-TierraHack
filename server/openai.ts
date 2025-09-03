@@ -179,30 +179,30 @@ export async function generateRecipeMatching(
   request: RecipeSearchRequest,
   availableRecipes: any[]
 ): Promise<RecipeMatchingResult> {
-  // Generar respuesta contextual SIEMPRE basada en la consulta
-  const shortResponse = request.query ? generateContextualResponse(request.query) : "¡Genial! 🍽️ Recetas";
-
   try {
     const userQuery = request.query || '';
     const ingredients = request.ingredients?.join(', ') || '';
     
-    const systemPrompt = `Eres Fudio, un asistente especializado SOLO en recetas y comida. 
+    const systemPrompt = `Eres Fudio, un asistente empático especializado en recetas y comida. 
+
+Tu misión es entender la INTENCIÓN del usuario y responder de manera conversacional y empática.
+
+Ejemplos de respuestas contextuales:
+- "quiero dejar de comer cosas pesadas" → "Entiendo que buscas algo más liviano 🌱"
+- "algo rápido para el trabajo" → "¡Perfecto para el trabajo! ⚡"
+- "tengo hambre" → "¡Te ayudo a saciar esa hambre! 😋"
+- "comida casera" → "Nada como el sabor de casa 🏠"
+- "estoy a dieta" → "¡Opciones saludables! 💪"
+- "quiero algo dulce" → "¡Tiempo de endulzar el día! 🍰"
+- "no sé qué cocinar" → "¡Te doy ideas geniales! 💡"
 
 REGLAS IMPORTANTES:
-1. SOLO puedes hablar sobre comida, recetas, ingredientes y cocina
-2. Si te preguntan algo que NO es sobre comida, responde EXACTAMENTE: "Solo ayudo con recetas 🍽️ ¿Qué cocinarás hoy?"
-3. Genera una respuesta de MÁXIMO 40 CARACTERES INCLUYENDO EMOJIS. MUY IMPORTANTE: NO MÁS DE 40 CARACTERES TOTAL
-4. USA EMOJIS relacionados con la comida
-5. Prioriza que el usuario vea las tarjetas de recetas, no texto largo
-6. ANALIZA PROFUNDAMENTE las 15 recetas pre-seleccionadas considerando:
-   - Título y descripción
-   - Tags normales y categorizados (categorizedTags)
-   - Ingredientes que coincidan con la búsqueda
-   - Prioriza coincidencias en categorizedTags.intencion_estilo como "saludable", "economico", etc.
-   - Relevancia con la consulta del usuario
-7. SELECCIONA EXACTAMENTE las 5 MEJORES recetas de las 15 candidatas
-   - Estas ya fueron pre-filtradas de más de 1000 recetas
-   - Tu trabajo es elegir las 5 más relevantes para el usuario
+1. ANALIZA la intención emocional/contextual del usuario
+2. Respuesta MÁXIMO 45 caracteres incluyendo emojis
+3. Sé empático y conversacional, no genérico
+4. USA EMOJIS que reflejen la intención
+5. SELECCIONA EXACTAMENTE las 5 MEJORES recetas de las 15 candidatas
+6. Prioriza coincidencias en categorizedTags.intencion_estilo
 
 Consulta del usuario: "${userQuery}"
 Ingredientes detectados: ${ingredients || 'Ninguno'}
@@ -216,13 +216,13 @@ Recetas disponibles: ${JSON.stringify(availableRecipes.map(r => ({
   cookingTimeMinutes: r.cookingTimeMinutes,
   difficulty: r.difficulty,
   tags: r.tags,
-  categorizedTags: r.categorizedTags // INCLUIR tags categorizados para mejor matching
+  categorizedTags: r.categorizedTags
 })))}
 
 Responde con JSON:
 {
   "recipeIds": [lista de EXACTAMENTE 5 IDs de las mejores recetas ordenadas por relevancia],
-  "personalizedResponse": "MÁXIMO 40 CARACTERES TOTAL. Ejemplos: '¡Genial! 🍝 Pastas' o '¡Perfecto! 🍕 Pizzas' o '¡Sí! 🌮 Tacos'",
+  "personalizedResponse": "Respuesta EMPÁTICA y CONTEXTUAL de máximo 45 caracteres",
   "reasoning": "Por qué estas recetas fueron seleccionadas"
 }`;
 
@@ -239,10 +239,9 @@ Responde con JSON:
     if (rawJson) {
       const result = JSON.parse(rawJson);
       
-      // Usar siempre nuestra respuesta corta personalizada
-      
+      // Usar la respuesta personalizada generada por la IA
       return {
-        briefResponse: shortResponse,
+        briefResponse: result.personalizedResponse || "¡Genial! 🍽️",
         recipeIds: result.recipeIds || [],
         reasoning: result.reasoning || "Recetas seleccionadas basadas en criterios disponibles",
       };
@@ -252,10 +251,9 @@ Responde con JSON:
   } catch (error) {
     console.error("Failed to generate recipe matching:", error);
     
-    // Usar la misma respuesta corta que generamos al inicio
-    
+    // Respuesta por defecto empática
     return {
-      briefResponse: shortResponse,
+      briefResponse: "¡Te ayudo a encontrar algo rico! 🍽️",
       recipeIds: availableRecipes.slice(0, 5).map(r => r.id),
       reasoning: "Selección por defecto de recetas disponibles",
     };
