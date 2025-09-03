@@ -199,18 +199,33 @@ export class DatabaseStorage implements IStorage {
   async searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]> {
     let whereConditions = [eq(recipes.isActive, true)];
 
-    // ARREGLADO: Búsqueda de texto usando operadores de Drizzle
+    // MEJORADO: Búsqueda más flexible e inteligente
     if (query) {
-      whereConditions.push(
-        or(
-          ilike(recipes.title, `%${query}%`),
-          ilike(recipes.description, `%${query}%`),
-          // Búsqueda en tags categorizados JSONB 
-          sql`${recipes.categorizedTags}::text ILIKE ${'%' + query + '%'}`,
-          // Búsqueda en tags legacy array
-          sql`array_to_string(${recipes.tags}, ' ') ILIKE ${'%' + query + '%'}`
-        )
+      const searchTerms = query.toLowerCase().split(' ').filter(t => t.length > 0);
+      const searchConditions = [];
+      
+      // Búsqueda exacta en título y descripción
+      searchConditions.push(ilike(recipes.title, `%${query}%`));
+      searchConditions.push(ilike(recipes.description, `%${query}%`));
+      
+      // Búsqueda en JSONB categorizedTags - MÁS FLEXIBLE
+      for (const term of searchTerms) {
+        searchConditions.push(
+          sql`${recipes.categorizedTags}::text ILIKE ${'%' + term + '%'}`
+        );
+      }
+      
+      // Búsqueda en array tags legacy
+      searchConditions.push(
+        sql`array_to_string(${recipes.tags}, ' ') ILIKE ${'%' + query + '%'}`
       );
+      
+      // Búsqueda en ingredientes también
+      searchConditions.push(
+        sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + query + '%'}`
+      );
+      
+      whereConditions.push(or(...searchConditions));
     }
 
     // ARREGLADO: Búsqueda de ingredientes simplificada

@@ -139,14 +139,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         detectedIngredients = await normalizeIngredientSynonyms(rawIngredients);
       }
 
-      // Search recipes based on query and detected ingredients - OPTIMIZED for speed
+      // Search recipes based on query and detected ingredients - MEJORADO
       const searchFilters = {
         ...filters,
         ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
-        limit: 20, // Reduced from 50 to speed up AI processing
+        limit: 50, // Buscar más candidatos para mejores resultados
       };
 
-      // Search recipes based on query and detected ingredients - OPTIMIZED for speed
+      // Search recipes based on query and detected ingredients - MEJORADO
       const candidateRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
 
       // Use AI to generate response and rank recipes - OPTIMIZED
@@ -162,21 +162,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prefersFewUtensils: false,
       };
 
-      // SPEED OPTIMIZATION: Process only top 10 recipes for faster AI response
+      // MEJORADO: Dar más opciones a la IA para mejor selección
       const aiResult = await generateRecipeMatching(
         {
           query,
           ingredients: detectedIngredients,
           userPreferences,
         },
-        candidateRecipes.slice(0, 10) // Only process top 10 for speed
+        candidateRecipes // Darle todos los candidatos a la IA para mejor selección
       );
 
       // Get ordered recipes based on AI ranking
       const orderedRecipes = aiResult.recipeIds
         .map(id => candidateRecipes.find(r => r.id === id))
         .filter(Boolean)
-        .slice(0, 5); // Return first 5 for display
+        .slice(0, 10); // Retornar hasta 10 recetas seleccionadas por la IA
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {
