@@ -65,16 +65,24 @@ export default function Landing() {
 
         {/* CTA */}
         <div className="space-y-4 pt-4">
-          {/* Título elegante con gradiente y elementos visuales */}
-          <div className="flex flex-col items-center space-y-2 animate-slide-up" style={{animationDelay: '0.35s'}}>
-            <div className="flex items-center space-x-2">
-              <div className="w-2 h-2 bg-gradient-to-r from-orange-400 to-red-400 rounded-full animate-pulse"></div>
-              <h2 className="text-2xl font-bold bg-gradient-to-r from-orange-600 via-red-500 to-pink-500 bg-clip-text text-transparent">
+          {/* Título elegante y profesional */}
+          <div className="flex flex-col items-center space-y-3 animate-slide-up" style={{animationDelay: '0.35s'}}>
+            <div className="relative">
+              {/* Glow effect sutil detrás del texto */}
+              <div className="absolute inset-0 bg-gradient-to-r from-orange-200/20 via-red-200/20 to-pink-200/20 blur-xl animate-pulse-glow"></div>
+              
+              {/* Texto principal con tipografía elegante */}
+              <h2 className="relative text-2xl font-light tracking-wide bg-gradient-to-r from-orange-600 via-red-500 to-pink-500 bg-clip-text text-transparent animate-text-shine">
                 Comenzar a cocinar
               </h2>
-              <div className="w-2 h-2 bg-gradient-to-r from-pink-400 to-orange-400 rounded-full animate-pulse" style={{animationDelay: '0.5s'}}></div>
             </div>
-            <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-orange-400 to-transparent rounded-full"></div>
+            
+            {/* Elementos decorativos minimalistas */}
+            <div className="flex items-center space-x-4">
+              <div className="w-8 h-px bg-gradient-to-r from-transparent to-orange-300/60 animate-fade-in" style={{animationDelay: '0.7s'}}></div>
+              <div className="w-1 h-1 bg-orange-400/80 rounded-full animate-pulse-subtle" style={{animationDelay: '0.8s'}}></div>
+              <div className="w-8 h-px bg-gradient-to-l from-transparent to-pink-300/60 animate-fade-in" style={{animationDelay: '0.9s'}}></div>
+            </div>
           </div>
           
           <Link href="/access">
