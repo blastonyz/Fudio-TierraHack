@@ -333,7 +333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           seenIds.add(recipe.id);
           return true;
         })
-        .slice(0, 8); // OPTIMIZADO: Menos candidatos = respuesta más rápida
+        .slice(0, 8); // PASO 1: Filtramos a 8 candidatos de 15 posibles
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -380,15 +380,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Top 15 candidates for AI:', top15Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
       
-      // OPTIMIZADO: Candidates simplificados para IA más rápida
+      // PASO 2: Preparar 8 candidatos para la IA (datos simplificados)
       const aiCandidates = top15Candidates.map((r: any) => ({
         id: r.id,
         title: r.title,
-        description: r.description?.substring(0, 60) || '', // Más corto
-        ingredients: r.ingredients?.slice(0, 3) || [], // Menos ingredientes
+        description: r.description?.substring(0, 80) || '',
         time: r.cookingTimeMinutes,
         difficulty: r.difficulty
-        // Eliminamos tags para simplificar
       }));
       
       const aiResult = await generateRecipeMatching(

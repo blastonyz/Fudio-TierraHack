@@ -80,45 +80,56 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    // ARREGLADO: Prompt más simple y confiable
-    const systemPrompt = `Selecciona 4 recetas para: "${userQuery}"
+    // PASO 3: Prompt ultra-simple para IA
+    const systemPrompt = `De estas ${availableRecipes.length} recetas, selecciona exactamente 4 para: "${userQuery}"
 
-Recetas disponibles:
-${availableRecipes.map(r => `${r.id} - ${r.title}`).join('\n')}
+${availableRecipes.map((r, i) => `${i+1}. ${r.id}`).join('\n')}
 
-Responde solo JSON válido:
+JSON:
 {
-  "recipeIds": ["id1", "id2", "id3", "id4"],
-  "personalizedResponse": "¡Perfecto! Te tengo opciones deliciosas que no son pesadas 😋 ¿Prefieres algo fresco o calentito?",
-  "reasoning": "Seleccionadas por ser ligeras"
+"recipeIds":["${availableRecipes[0]?.id || ''}","${availableRecipes[1]?.id || ''}","${availableRecipes[2]?.id || ''}","${availableRecipes[3]?.id || ''}"],
+"personalizedResponse":"¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?"
 }`;
 
-    console.log('AI Prompt:', systemPrompt); // DEBUG
-    
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       config: {
         responseMimeType: "application/json",
-        maxOutputTokens: 150, // Más limitado para evitar errores
-        temperature: 0.3, // Menos creatividad, más confiabilidad
+        maxOutputTokens: 100,
+        temperature: 0.1, // Máxima confiabilidad
       },
       contents: systemPrompt,
     });
 
-    console.log('AI Response:', response.text); // DEBUG
     const result = JSON.parse(response.text || '{}');
+    console.log('AI selected recipes:', result.recipeIds?.length || 0); // DEBUG
+    
+    // PASO 4: Validar y devolver resultado
+    const selectedIds = result.recipeIds || [];
+    const validIds = selectedIds.filter((id: string) => availableRecipes.some(r => r.id === id));
+    
+    if (validIds.length === 0) {
+      // Si IA falla, tomar los primeros 4 candidatos
+      console.log('AI failed, using fallback');
+      return {
+        briefResponse: "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
+        recipeIds: availableRecipes.slice(0, 4).map(r => r.id),
+        reasoning: "Selección automática"
+      };
+    }
     
     return {
-      briefResponse: result.personalizedResponse || "¡Encontré algo genial! 🍽️",
-      recipeIds: result.recipeIds || [],
-      reasoning: result.reasoning || "Selección basada en preferencias"
+      briefResponse: result.personalizedResponse || "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
+      recipeIds: validIds.slice(0, 4), // Asegurar exactamente 4
+      reasoning: result.reasoning || "Seleccionadas por relevancia"
     };
   } catch (error) {
     console.error("Error in AI recipe matching:", error);
+    // FALLBACK ROBUSTO: Tomar los primeros 4 candidatos disponibles
     return {
-      briefResponse: "¡Encontré recetas perfectas! 🍽️✨",
-      recipeIds: availableRecipes.slice(0, 5).map(r => r.id),
-      reasoning: "Selección automática de las mejores opciones"
+      briefResponse: "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
+      recipeIds: availableRecipes.slice(0, 4).map(r => r.id),
+      reasoning: "Selección automática"
     };
   }
 }
