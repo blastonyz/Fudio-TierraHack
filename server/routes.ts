@@ -215,22 +215,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prefersFewUtensils: false,
       };
 
+      console.log('Top 15 candidates for AI:', top15Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
+      
       // NUEVO: Dar las 15 mejores candidatas a la IA para que seleccione las mejores
+      const aiCandidates = top15Candidates.map((r: any) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description?.substring(0, 100) || '',
+        ingredients: r.ingredients?.slice(0, 5) || [],
+        time: r.cookingTimeMinutes,
+        difficulty: r.difficulty,
+        tags: r.categorizedTags?.intencion_estilo || []
+      }));
+      
+      console.log('Sending to AI - first 3 candidates:', aiCandidates.slice(0, 3));
+      
       const aiResult = await generateRecipeMatching(
         {
           query: originalQuery, // Usar query original para mantener contexto
           ingredients: detectedIngredients,
           userPreferences,
         },
-        top15Candidates.map((r: any) => ({
-          id: r.id,
-          title: r.title,
-          description: r.description?.substring(0, 100) || '',
-          ingredients: r.ingredients?.slice(0, 5) || [],
-          time: r.cookingTimeMinutes,
-          difficulty: r.difficulty,
-          tags: r.categorizedTags?.intencion_estilo || []
-        })) // Datos suficientes para que la IA haga buena selección
+        aiCandidates
       );
 
       // Get ordered recipes based on AI ranking - sin duplicados
