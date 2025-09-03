@@ -269,8 +269,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         briefResponse: aiResult.briefResponse,
         recipes: recipesWithSavedStatus,
         detectedIngredients,
-        totalResults: candidateRecipes.length,
-        canLoadMore: candidateRecipes.length > 5,
+        totalResults: allMatchingRecipes.length,
+        canLoadMore: allMatchingRecipes.length > 5,
       });
     } catch (error) {
       console.error("Search error:", error);
