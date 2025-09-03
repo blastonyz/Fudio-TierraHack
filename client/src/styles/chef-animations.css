@@ -1,74 +1,92 @@
-/* Chef Thinking Animation Styles */
+/* Chef Thinking Animation Styles - Sartén con ingredientes */
 
-.chef-hat-animation {
-  animation: chef-bob 2s ease-in-out infinite;
+/* Sartén que se mueve */
+.pan-shake {
+  animation: pan-cooking 1s ease-in-out infinite;
 }
 
+/* Ingredientes saltando */
+.ingredient-jump-1 {
+  animation: ingredient-bounce 0.8s ease-in-out infinite;
+}
+
+.ingredient-jump-2 {
+  animation: ingredient-bounce 0.8s ease-in-out infinite 0.1s;
+}
+
+.ingredient-jump-3 {
+  animation: ingredient-bounce 0.8s ease-in-out infinite 0.2s;
+}
+
+.ingredient-jump-4 {
+  animation: ingredient-bounce 0.8s ease-in-out infinite 0.3s;
+}
+
+.ingredient-jump-5 {
+  animation: ingredient-bounce 0.8s ease-in-out infinite 0.4s;
+}
+
+.ingredient-jump-6 {
+  animation: ingredient-bounce 0.8s ease-in-out infinite 0.5s;
+}
+
+/* Vapor sutil */
 .steam-animation-1 {
-  animation: steam-rise 2s ease-in-out infinite;
+  animation: gentle-steam-rise 2s ease-in-out infinite;
 }
 
 .steam-animation-2 {
-  animation: steam-rise 2s ease-in-out infinite 0.3s;
+  animation: gentle-steam-rise 2s ease-in-out infinite 0.4s;
 }
 
-.steam-animation-3 {
-  animation: steam-rise 2s ease-in-out infinite 0.6s;
+/* Animaciones */
+@keyframes pan-cooking {
+  0%, 100% { transform: translateX(0px) rotate(0deg); }
+  25% { transform: translateX(-1px) rotate(-1deg); }
+  50% { transform: translateX(0px) rotate(0deg); }
+  75% { transform: translateX(1px) rotate(1deg); }
 }
 
-.utensil-rotate-1 {
-  animation: gentle-rotate 3s ease-in-out infinite;
+@keyframes ingredient-bounce {
+  0%, 100% { 
+    transform: translateY(0px) scale(1); 
+    opacity: 1;
+  }
+  50% { 
+    transform: translateY(-4px) scale(1.1); 
+    opacity: 0.8;
+  }
 }
 
-.utensil-rotate-2 {
-  animation: gentle-rotate 3s ease-in-out infinite 1s;
-}
-
-.utensil-rotate-3 {
-  animation: gentle-rotate 3s ease-in-out infinite 2s;
-}
-
-@keyframes chef-bob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-4px); }
-}
-
-@keyframes steam-rise {
+@keyframes gentle-steam-rise {
   0% { 
-    opacity: 0.8; 
+    opacity: 0.3; 
     transform: translateY(0px) scale(1);
   }
   50% { 
-    opacity: 0.4; 
-    transform: translateY(-10px) scale(1.1);
+    opacity: 0.6; 
+    transform: translateY(-6px) scale(1.05);
   }
   100% { 
     opacity: 0; 
-    transform: translateY(-20px) scale(0.8);
+    transform: translateY(-12px) scale(0.9);
   }
-}
-
-@keyframes gentle-rotate {
-  0%, 100% { transform: rotate(0deg) scale(1); }
-  25% { transform: rotate(5deg) scale(1.05); }
-  50% { transform: rotate(0deg) scale(1); }
-  75% { transform: rotate(-5deg) scale(1.05); }
 }
 
 /* Pulse animation for loading dots */
 .chef-loading-dots {
-  animation: chef-pulse 1.5s ease-in-out infinite;
+  animation: chef-pulse 1.2s ease-in-out infinite;
 }
 
 .chef-loading-dots:nth-child(2) {
-  animation-delay: 0.1s;
-}
-
-.chef-loading-dots:nth-child(3) {
   animation-delay: 0.2s;
 }
 
+.chef-loading-dots:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
 @keyframes chef-pulse {
-  0%, 100% { opacity: 0.4; transform: scale(1); }
-  50% { opacity: 1; transform: scale(1.2); }
+  0%, 100% { opacity: 0.3; transform: scale(0.8); }
+  50% { opacity: 0.8; transform: scale(1.1); }
 }
