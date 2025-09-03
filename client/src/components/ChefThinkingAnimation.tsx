@@ -18,7 +18,7 @@ export default function ChefThinkingAnimation() {
   }, [steps.length]);
 
   return (
-    <div className="flex flex-col items-center justify-center py-4 space-y-3">
+    <div className="flex flex-col items-center justify-center py-2 space-y-2">
       {/* Sartén con ingredientes saltando */}
       <div className="relative w-12 h-12">
         {/* Sartén base */}

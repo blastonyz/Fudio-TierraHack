@@ -419,10 +419,10 @@ export default function Chat() {
 
       {/* Chat Container */}
       <main 
-        className="px-3 py-2 space-y-3 pb-20 overflow-y-auto" 
+        className="px-3 py-1 space-y-2 pb-16 overflow-y-auto" 
         ref={chatContainerRef} 
         data-testid="chat-container"
-        style={{ height: 'calc(100vh - 160px)' }}
+        style={{ height: 'calc(100vh - 120px)' }}
       >
         
         {/* Loading Messages */}
@@ -437,7 +437,7 @@ export default function Chat() {
 
         {/* Welcome Banner */}
         {!loadingHistory && messages.length === 0 && (
-          <div className="glass-card rounded-3xl p-6 border border-primary/20 animate-slide-up">
+          <div className="glass-card rounded-3xl p-4 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
                 <i className="fas fa-robot text-white text-lg"></i>
@@ -452,13 +452,13 @@ export default function Chat() {
                     : "Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas."
                   }
                 </p>
-                <div className="flex gap-2 mt-4">
+                <div className="flex gap-2 mt-2">
                   <span className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">🥕 Ingredientes</span>
                   <span className="px-3 py-1 bg-secondary/10 text-secondary text-xs rounded-full">📷 Fotos</span>
                   <span className="px-3 py-1 bg-accent/10 text-accent text-xs rounded-full">🍽️ Recetas</span>
                 </div>
                 {isGuest && (
-                  <div className="mt-4 p-3 bg-primary/5 rounded-2xl border border-primary/20">
+                  <div className="mt-2 p-2 bg-primary/5 rounded-2xl border border-primary/20">
                     <p className="text-xs text-primary font-medium mb-2">¿Te gusta Fudio?</p>
                     <Button 
                       onClick={() => window.location.href = "/access"}
@@ -483,7 +483,7 @@ export default function Chat() {
           
           {/* Chef Thinking Animation when searching */}
           {searchMutation.isPending && (
-            <div className="flex justify-center py-3">
+            <div className="flex justify-center py-2">
               <ChefThinkingAnimation />
             </div>
           )}
@@ -493,7 +493,7 @@ export default function Chat() {
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-6 left-0 right-0 px-3 py-2 bg-white/95 backdrop-blur-sm border-t border-border/20">
+      <div className="fixed bottom-4 left-0 right-0 px-3 py-1 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
             <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
