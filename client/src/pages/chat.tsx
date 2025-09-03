@@ -493,7 +493,7 @@ export default function Chat() {
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-4 left-0 right-0 px-3 py-1 bg-white/95 backdrop-blur-sm border-t border-border/20">
+      <div className="fixed bottom-12 left-0 right-0 px-3 py-1 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
             <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
