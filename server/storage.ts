@@ -58,6 +58,7 @@ export interface IStorage {
   // Chat message operations
   saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   getUserChatMessages(userId: string | null, sessionId?: string, limit?: number): Promise<ChatMessage[]>;
+  getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null>;
 }
 
 export interface RecipeFilters {
@@ -466,6 +467,30 @@ export class DatabaseStorage implements IStorage {
       .where(whereCondition)
       .orderBy(desc(chatMessages.createdAt))
       .limit(limit);
+  }
+
+  async getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null> {
+    let whereCondition;
+    
+    if (userId) {
+      whereCondition = eq(chatMessages.userId, userId);
+    } else if (sessionId) {
+      whereCondition = and(
+        sql`${chatMessages.userId} IS NULL`,
+        eq(chatMessages.sessionId, sessionId)
+      );
+    } else {
+      return null;
+    }
+
+    const [message] = await db
+      .select()
+      .from(chatMessages)
+      .where(whereCondition)
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(1);
+      
+    return message || null;
   }
 }
 

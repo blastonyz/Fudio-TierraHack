@@ -117,6 +117,7 @@ export const chatMessages = pgTable("chat_messages", {
   imageUrl: text("image_url"), // For image uploads
   detectedIngredients: text("detected_ingredients").array(),
   recipeResults: jsonb("recipe_results"), // Store the recipes that were shown
+  remainingRecipeIds: text("remaining_recipe_ids").array(), // Para "ver más"
   createdAt: timestamp("created_at").defaultNow(),
 });
 

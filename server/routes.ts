@@ -135,6 +135,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Original query:', originalQuery);
       
+      // NUEVO: Detectar si el usuario quiere ver más recetas
+      const wantsMoreRecipes = originalQuery && (
+        originalQuery.toLowerCase().includes('más') ||
+        originalQuery.toLowerCase().includes('mas') ||
+        originalQuery.toLowerCase().includes('sí') ||
+        originalQuery.toLowerCase().includes('si') ||
+        originalQuery.toLowerCase().includes('claro') ||
+        originalQuery.toLowerCase().includes('por favor') ||
+        originalQuery.toLowerCase().includes('show me more') ||
+        originalQuery.toLowerCase().includes('more recipes') ||
+        originalQuery.toLowerCase().includes('otras opciones') ||
+        originalQuery.toLowerCase().includes('otras recetas')
+      );
+      
       // NUEVO: Interpretación inteligente del mensaje para mejor búsqueda
       let searchTerms: string[] = [];
       if (originalQuery) {
@@ -148,6 +162,86 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         console.log('Interpreted terms:', interpretedTerms);
+      }
+      
+      // NUEVO: Si el usuario quiere ver más, buscar recetas restantes del último chat
+      if (wantsMoreRecipes) {
+        const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+        const lastMessage = await storage.getLastChatMessage(isAuthenticated && userId ? userId : null, isAuthenticated ? null : sessionId);
+        
+        if (lastMessage && lastMessage.remainingRecipeIds && lastMessage.remainingRecipeIds.length > 0) {
+          // Obtener entre 2-8 recetas restantes
+          const numToShow = Math.min(Math.max(2, Math.floor(Math.random() * 7) + 2), lastMessage.remainingRecipeIds.length);
+          const selectedRemainingIds = lastMessage.remainingRecipeIds.slice(0, numToShow);
+          
+          // Obtener las recetas completas
+          const moreRecipes = await Promise.all(
+            selectedRemainingIds.map(async (id: string) => {
+              const recipe = await storage.getRecipeById(id);
+              if (!recipe) return null;
+              return {
+                ...recipe,
+                isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+              };
+            })
+          );
+          
+          const validMoreRecipes = moreRecipes.filter(Boolean);
+          
+          if (validMoreRecipes.length > 0) {
+            // Actualizar las recetas restantes (quitar las que ya mostramos)
+            const updatedRemainingIds = lastMessage.remainingRecipeIds.slice(numToShow);
+            
+            const moreRecipesMessage = {
+              userId: isAuthenticated && userId ? userId : null,
+              sessionId: isAuthenticated ? null : sessionId,
+              userMessage: originalQuery || null,
+              aiResponse: updatedRemainingIds.length > 0 
+                ? `¡Aquí tienes ${validMoreRecipes.length} opciones más! 🍽️`
+                : `¡Aquí tienes las últimas ${validMoreRecipes.length} opciones! 🎆`,
+              messageType: 'more_recipes',
+              imageUrl: null,
+              detectedIngredients: [],
+              recipeResults: validMoreRecipes,
+              remainingRecipeIds: updatedRemainingIds,
+            };
+            
+            await storage.saveChatMessage(moreRecipesMessage);
+            
+            return res.json({
+              briefResponse: moreRecipesMessage.aiResponse,
+              recipes: validMoreRecipes,
+              detectedIngredients: [],
+              totalResults: validMoreRecipes.length,
+              canLoadMore: updatedRemainingIds.length > 0,
+            });
+          } else {
+            // No hay más recetas disponibles
+            const noMoreMessage = "Lo siento, no tengo más recetas similares para mostrarte 😔";
+            
+            const noMoreChatMessage = {
+              userId: isAuthenticated && userId ? userId : null,
+              sessionId: isAuthenticated ? null : sessionId,
+              userMessage: originalQuery || null,
+              aiResponse: noMoreMessage,
+              messageType: 'no_more_recipes',
+              imageUrl: null,
+              detectedIngredients: [],
+              recipeResults: [],
+              remainingRecipeIds: [],
+            };
+            
+            await storage.saveChatMessage(noMoreChatMessage);
+            
+            return res.json({
+              briefResponse: noMoreMessage,
+              recipes: [],
+              detectedIngredients: [],
+              totalResults: 0,
+              canLoadMore: false,
+            });
+          }
+        }
       }
       
       // Process uploaded images if any
@@ -308,10 +402,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get ordered recipes based on AI ranking - sin duplicados
       const uniqueRecipeIds = Array.from(new Set(aiResult.recipeIds));
-      const orderedRecipes = uniqueRecipeIds
+      const allSelectedRecipes = uniqueRecipeIds
         .map(id => top15Candidates.find(r => r.id === id))
-        .filter(Boolean)
-        .slice(0, 4); // SOLO las 4 mejores seleccionadas por la IA (únicas)
+        .filter(Boolean);
+        
+      const firstBatchRecipes = allSelectedRecipes.slice(0, 4); // Primeras 4
+      const remainingRecipes = allSelectedRecipes.slice(4); // Para "ver más"
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {
@@ -320,7 +416,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           query: originalQuery || null,
           detectedIngredients,
           filters: filters || null,
-          resultCount: orderedRecipes.length,
+          resultCount: firstBatchRecipes.length,
         });
 
         await storage.incrementDailySearchCount(userId);
@@ -328,7 +424,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Check which recipes are saved by the user (solo para usuarios autenticados)
       const recipesWithSavedStatus = await Promise.all(
-        orderedRecipes.map(async (recipe) => {
+        firstBatchRecipes.map(async (recipe) => {
           if (!recipe) return null;
           return {
             ...recipe,
@@ -350,17 +446,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imageUrl: null, // We don't store images for now
         detectedIngredients: detectedIngredients,
         recipeResults: recipesWithSavedStatus, // Store the recipes that were shown
+        remainingRecipeIds: remainingRecipes.map(r => r.id), // Para "ver más"
       };
 
       await storage.saveChatMessage(chatMessage);
 
-      res.json({
+      // Enviar respuesta principal
+      const mainResponse = {
         briefResponse: aiResult.briefResponse,
         recipes: recipesWithSavedStatus,
         detectedIngredients,
         totalResults: allMatchingRecipes.length,
         canLoadMore: allMatchingRecipes.length > 5,
-      });
+      };
+      
+      res.json(mainResponse);
+      
+      // NUEVO: Enviar automáticamente mensaje preguntando si quieren ver más
+      if (remainingRecipes.length > 0) {
+        // Esperar un poco antes de enviar el mensaje de seguimiento
+        setTimeout(async () => {
+          const followUpMessages = [
+            "¿Te gustaría ver más opciones similares? 😊",
+            "¿Quieres que te muestre más recetas parecidas? 🍳",
+            "¿Te interesa ver otras opciones? 👀"
+          ];
+          
+          const randomMessage = followUpMessages[Math.floor(Math.random() * followUpMessages.length)];
+          
+          const followUpChatMessage = {
+            userId: isAuthenticated && userId ? userId : null,
+            sessionId: isAuthenticated ? null : sessionId,
+            userMessage: null, // Es un mensaje del bot
+            aiResponse: randomMessage,
+            messageType: 'followup',
+            imageUrl: null,
+            detectedIngredients: [],
+            recipeResults: [],
+            remainingRecipeIds: remainingRecipes.map(r => r.id),
+          };
+          
+          await storage.saveChatMessage(followUpChatMessage);
+        }, 1000); // Esperar 1 segundo
+      }
     } catch (error) {
       console.error("Search error:", error);
       if (error instanceof z.ZodError) {
