@@ -204,9 +204,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const scoredRecipes = allMatchingRecipes.map((recipe: any) => {
         let score = 0;
         
+        // NUEVO: Priorizar recetas recientes (probablemente del usuario)
+        const recipeDate = new Date(recipe.createdAt);
+        const daysSinceCreation = (Date.now() - recipeDate.getTime()) / (1000 * 60 * 60 * 24);
+        if (daysSinceCreation < 7) score += 15; // Boost para recetas de última semana
+        
         if (recipe.title?.toLowerCase().includes(searchLower)) score += 10;
         if (recipe.description?.toLowerCase().includes(searchLower)) score += 5;
         if (JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)) score += 8;
+        
+        // Boost para términos interpretados
+        searchTerms.forEach(term => {
+          if (recipe.title?.toLowerCase().includes(term.toLowerCase())) score += 7;
+          if (recipe.description?.toLowerCase().includes(term.toLowerCase())) score += 4;
+        });
         
         if (detectedIngredients.length > 0) {
           score += detectedIngredients.filter(ing => 
@@ -228,7 +239,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           seenIds.add(recipe.id);
           return true;
         })
-        .slice(0, 15);
+        .slice(0, 12); // Reducir candidatos para IA
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -300,7 +311,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const orderedRecipes = uniqueRecipeIds
         .map(id => top15Candidates.find(r => r.id === id))
         .filter(Boolean)
-        .slice(0, 5); // SOLO las 5 mejores seleccionadas por la IA (únicas)
+        .slice(0, 4); // SOLO las 4 mejores seleccionadas por la IA (únicas)
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {

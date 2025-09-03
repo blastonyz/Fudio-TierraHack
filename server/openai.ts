@@ -92,7 +92,7 @@ ${availableRecipes.map(r => `ID: ${r.id} | ${r.title} | ${r.description || ''} |
 INSTRUCCIONES:
 1. CONVERSA de forma natural (no siempre "Perfecto")
 2. USA EXACTAMENTE los IDs de arriba (formato UUID)
-3. Selecciona 5 recetas relevantes
+3. Selecciona 4 recetas relevantes
 4. Respuesta única y conversacional (35 chars max)
 
 Ejemplos de respuestas variadas:
@@ -103,7 +103,7 @@ Ejemplos de respuestas variadas:
 
 JSON:
 {
-  "recipeIds": ["5 UUIDs exactos"],
+  "recipeIds": ["4 UUIDs exactos"],
   "personalizedResponse": "respuesta única 35 chars",
   "reasoning": "por qué estas recetas"
 }`;
