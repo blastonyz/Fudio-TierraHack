@@ -154,38 +154,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (originalQuery) {
         normalizedQuery = originalQuery.toLowerCase();
         
-        // OPTIMIZADO: Interpretación rápida local sin AI
-        const queryLower = normalizedQuery;
-        const quickTerms: string[] = [];
-        
-        // Patrones rápidos de búsqueda
-        if (queryLower.includes('pollo')) quickTerms.push('pollo');
-        if (queryLower.includes('liviano') || queryLower.includes('ligero')) {
-          quickTerms.push('ensalada', 'ligero', 'vegetales');
-        }
-        if (queryLower.includes('rápido')) quickTerms.push('pasta', 'sandwich', 'tacos');
-        if (queryLower.includes('carne')) quickTerms.push('carne', 'asado');
-        if (queryLower.includes('vegetariano')) quickTerms.push('vegetariano', 'vegetales');
-        if (queryLower.includes('pasta')) quickTerms.push('pasta', 'italiano');
-        if (queryLower.includes('rico')) quickTerms.push('delicioso');
-        if (queryLower.includes('pescado')) quickTerms.push('pescado', 'salmon', 'atun');
-        if (queryLower.includes('postre')) quickTerms.push('postre', 'dulce');
-        if (queryLower.includes('desayuno')) quickTerms.push('desayuno', 'huevo');
-        if (queryLower.includes('cena')) quickTerms.push('cena', 'ligero');
-        if (queryLower.includes('almuerzo')) quickTerms.push('almuerzo', 'completo');
-        
-        // Si no hay términos rápidos, usar las palabras del query
-        searchTerms = quickTerms.length > 0 ? quickTerms : originalQuery.split(' ').filter(w => w.length > 2);
-        
-        // Detectar ingredientes rápido
-        const ingredientKeywords = ['pollo', 'carne', 'pescado', 'pasta', 'arroz', 'papa', 'tomate', 'queso', 'huevo'];
-        for (const ingredient of ingredientKeywords) {
-          if (queryLower.includes(ingredient)) {
-            detectedIngredients.push(ingredient);
-          }
+        // Extraer conceptos clave para búsqueda más inteligente
+        const interpretedTerms = await interpretUserQuery(originalQuery);
+        searchTerms = interpretedTerms.searchTerms;
+        if (interpretedTerms.ingredients.length > 0) {
+          detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
         }
         
-        console.log('Quick interpretation:', { searchTerms, detectedIngredients });
+        console.log('Interpreted terms:', interpretedTerms);
       }
       
       // NUEVO: Si el usuario quiere ver más, buscar recetas restantes del último chat
@@ -357,7 +333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           seenIds.add(recipe.id);
           return true;
         })
-        .slice(0, 5); // ULTRA OPTIMIZADO: Solo 5 candidatos = mucho más rápido
+        .slice(0, 8); // OPTIMIZADO: Menos candidatos = respuesta más rápida
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -404,12 +380,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Top 15 candidates for AI:', top15Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
       
-      // ULTRA SIMPLIFICADO: Solo lo esencial para velocidad máxima
+      // OPTIMIZADO: Candidates simplificados para IA más rápida
       const aiCandidates = top15Candidates.map((r: any) => ({
         id: r.id,
         title: r.title,
-        time: r.cookingTimeMinutes
-        // Solo ID, título y tiempo - nada más
+        description: r.description?.substring(0, 60) || '', // Más corto
+        ingredients: r.ingredients?.slice(0, 3) || [], // Menos ingredientes
+        time: r.cookingTimeMinutes,
+        difficulty: r.difficulty
+        // Eliminamos tags para simplificar
       }));
       
       const aiResult = await generateRecipeMatching(

@@ -49,7 +49,6 @@ Responde SOLO con JSON válido:
       model: "gemini-2.5-flash",
       config: {
         responseMimeType: "application/json",
-        maxOutputTokens: 50, // ULTRA RÁPIDO: Mínimo posible
       },
       contents: prompt,
     });
@@ -63,27 +62,9 @@ Responde SOLO con JSON válido:
     };
   } catch (error) {
     console.error('Error interpreting user query:', error);
-    // Fallback rápido con patrones simples
-    const quickPatterns: Record<string, string[]> = {
-      'liviano': ['ensalada', 'pollo', 'pescado', 'vegetales', 'ligero'],
-      'pesado': ['pasta', 'pizza', 'hamburguesa', 'milanesa'],
-      'rápido': ['pasta', 'tacos', 'sandwich', 'rapido', 'facil'],
-      'pollo': ['pollo'],
-      'carne': ['carne', 'asado', 'milanesa'],
-      'vegetariano': ['vegetales', 'ensalada', 'vegetariano']
-    };
-    
-    const lowerQuery = userQuery.toLowerCase();
-    let terms: string[] = [];
-    
-    for (const [key, values] of Object.entries(quickPatterns)) {
-      if (lowerQuery.includes(key)) {
-        terms = [...terms, ...values];
-      }
-    }
-    
+    // Fallback simple
     return {
-      searchTerms: terms.length > 0 ? terms : lowerQuery.split(' '),
+      searchTerms: userQuery.toLowerCase().split(' '),
       ingredients: [],
       category: '',
       intent: ''
@@ -99,27 +80,39 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    const systemPrompt = `Query: "${userQuery}"
+    const systemPrompt = `Eres un chef experto que selecciona recetas. CONVÉRSATE de forma natural y única cada vez.
 
-Recetas (USA ESTOS IDs):
-${availableRecipes.map(r => `${r.id}|${r.title}`).join('\n')}
+CONTEXTO:
+Query: "${userQuery}"
+Ingredientes: ${ingredients || 'ninguno'}
 
-Selecciona 3 recetas y responde conversacional con preguntas.
+Recetas disponibles (USA EXACTAMENTE ESTOS IDs):
+${availableRecipes.map(r => `ID: ${r.id} | ${r.title} | ${r.description || ''} | ${r.difficulty} | ${r.time}min`).join('\n')}
 
-Ejemplo: "¡Perfecto! Te tengo opciones deliciosas con pollo ligeras 😋 ¿Prefieres algo fresco o calentito? ¿Te gustan los sabores asiáticos?"
+INSTRUCCIONES:
+1. CONVERSA de forma natural (no siempre "Perfecto")
+2. USA EXACTAMENTE los IDs de arriba (formato UUID)
+3. Selecciona 4 recetas relevantes
+4. Respuesta conversacional LARGA con preguntas (150-200 chars)
+
+Ejemplos de respuestas buenas:
+- "¡Perfecto! Te tengo opciones deliciosas con pollo que no te van a caer pesado 😋 ¿Prefieres algo más fresco como una ensalada, o algo calentito? ¿Qué tal los sabores asiáticos?"
+- "¡Qué buena elección! Estas recetas están increíbles 😍 ¿Te gusta cocinar rápido o prefieres tomarte tu tiempo? ¿Hay sabores que no te gusten?"
+- "¡Excelente! Aquí tienes recetas que te van a fascinar 🍳 ¿Eres aventurero con los sabores o prefieres algo más tradicional? ¿Cuánto tiempo tienes para cocinar?"
 
 JSON:
 {
-  "recipeIds": ["3 IDs"],
-  "personalizedResponse": "respuesta con preguntas"
+  "recipeIds": ["4 UUIDs exactos"],
+  "personalizedResponse": "Respuesta conversacional larga con preguntas",
+  "reasoning": "por qué estas recetas"
 }`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       config: {
         responseMimeType: "application/json",
-        maxOutputTokens: 80, // ULTRA VELOZ
-        temperature: 0.6, // Predicción más rápida
+        maxOutputTokens: 200, // OPTIMIZADO: Menos tokens = más rápido
+        temperature: 0.8, // Más creatividad en respuestas
       },
       contents: systemPrompt,
     });
