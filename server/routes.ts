@@ -133,12 +133,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let detectedIngredients: string[] = [];
       let normalizedQuery = originalQuery;
       
-      // NUEVO: Interpretar y normalizar la búsqueda del usuario
+      // OPTIMIZADO: Búsqueda directa más rápida (sin interpretación previa)
       if (originalQuery) {
-        const interpretation = await interpretUserQuery(originalQuery);
-        normalizedQuery = interpretation.normalizedQuery;
-        // Combinar ingredientes detectados por IA con los de imágenes
-        detectedIngredients = interpretation.suggestedIngredients;
+        normalizedQuery = originalQuery.toLowerCase();
+        // La IA hará la interpretación semántica en el ranking final
       }
       
       // Process uploaded images if any
@@ -157,46 +155,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // NO limit - buscar todas las recetas relevantes
       };
 
-      // Obtener TODAS las recetas que coincidan con la búsqueda normalizada
-      const allMatchingRecipes = await storage.searchRecipes(normalizedQuery || "", detectedIngredients, searchFilters);
-      
-      // Calcular relevancia y tomar las 15 mejores candidatas
-      const scoredRecipes = allMatchingRecipes.map(recipe => {
-        let score = 0;
+      // Búsqueda optimizada en TODAS las recetas
+      const allRecipes = await storage.getRecipes({});
+      const allMatchingRecipes = allRecipes.filter((recipe: any) => {
+        if (!recipe) return false;
         const searchLower = (normalizedQuery || '').toLowerCase();
+        return (
+          recipe.title?.toLowerCase().includes(searchLower) ||
+          recipe.description?.toLowerCase().includes(searchLower) ||
+          recipe.tags?.some((tag: string) => tag.toLowerCase().includes(searchLower)) ||
+          JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower) ||
+          detectedIngredients.some(ing => 
+            recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
+          )
+        );
+      });
+      
+      // OPTIMIZADO: Scoring más rápido
+      const searchLower = (normalizedQuery || '').toLowerCase();
+      const scoredRecipes = allMatchingRecipes.map((recipe: any) => {
+        let score = 0;
         
-        // Score por coincidencia en título (más importante)
         if (recipe.title?.toLowerCase().includes(searchLower)) score += 10;
-        
-        // Score por coincidencia en descripción
         if (recipe.description?.toLowerCase().includes(searchLower)) score += 5;
+        if (JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)) score += 8;
         
-        // Score por coincidencia en tags categorizados (muy importante)
-        const categorizedTags = recipe.categorizedTags || {};
-        const tagsString = JSON.stringify(categorizedTags).toLowerCase();
-        if (tagsString.includes(searchLower)) score += 8;
-        
-        // Score por ingredientes detectados
-        if (detectedIngredients.length > 0 && recipe.ingredients) {
-          const matchedIngredients = detectedIngredients.filter(ing => 
-            recipe.ingredients.some(recIng => recIng.toLowerCase().includes(ing.toLowerCase()))
-          );
-          score += matchedIngredients.length * 3;
+        if (detectedIngredients.length > 0) {
+          score += detectedIngredients.filter(ing => 
+            recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
+          ).length * 3;
         }
         
-        // Score por filtros aplicados
-        if (filters?.difficulty && recipe.difficulty === filters.difficulty) score += 2;
-        if (filters?.timeRange && recipe.cookingTimeMinutes) {
-          // Verificar si cumple con el rango de tiempo
-          const time = recipe.cookingTimeMinutes;
-          if (
-            (filters.timeRange === 'lte_10' && time <= 10) ||
-            (filters.timeRange === 'lte_15' && time > 10 && time <= 15) ||
-            (filters.timeRange === 'min_16_30' && time >= 16 && time <= 30) ||
-            (filters.timeRange === 'min_31_45' && time >= 31 && time <= 45) ||
-            (filters.timeRange === 'gt_45' && time > 45)
-          ) score += 3;
-        }
+        if (filters?.difficulty === recipe.difficulty) score += 2;
         
         return { ...recipe, relevanceScore: score };
       });
@@ -204,8 +194,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Ordenar por score y tomar las 15 mejores (sin duplicados)
       const seenIds = new Set();
       const top15Candidates = scoredRecipes
-        .sort((a, b) => b.relevanceScore - a.relevanceScore)
-        .filter(recipe => {
+        .sort((a: any, b: any) => b.relevanceScore - a.relevanceScore)
+        .filter((recipe: any) => {
           if (seenIds.has(recipe.id)) return false;
           seenIds.add(recipe.id);
           return true;
@@ -232,7 +222,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ingredients: detectedIngredients,
           userPreferences,
         },
-        top15Candidates // Solo las 15 mejores pre-seleccionadas
+        top15Candidates.map((r: any) => ({
+          id: r.id,
+          title: r.title,
+          time: r.cookingTimeMinutes,
+          tags: r.categorizedTags?.intencion_estilo || []
+        })) // Solo las 15 mejores pre-seleccionadas con datos mínimos
       );
 
       // Get ordered recipes based on AI ranking - sin duplicados

@@ -123,35 +123,23 @@ export async function interpretUserQuery(
   suggestedIngredients: string[];
 }> {
   try {
-    const systemPrompt = `Eres un experto en interpretar búsquedas de recetas con LÓGICA SEMÁNTICA AVANZADA.
+    const systemPrompt = `Interpreta búsquedas de recetas con lógica semántica.
 
-Tu trabajo es hacer CONEXIONES INTELIGENTES:
+CONEXIONES:
+- "no pesado" = "saludable liviano"
+- "sin grasa" = "saludable diet" 
+- "rápido" = "fácil 30min"
+- "económico" = "barato básico"
+- "reconfortante" = "casero tradicional"
+- "fresco" = "ensaladas verano"
 
-🧠 CONEXIONES LÓGICAS IMPORTANTES:
-- "no pesado" = "saludable" + "liviano" + "bajo en calorías" + "digestivo"
-- "sin grasa" = "saludable" + "bajo en calorías" + "diet"
-- "algo liviano" = "saludable" + "fresco" + "fácil digestión"
-- "para bajar de peso" = "saludable" + "bajo en calorías" + "diet"
-- "sin culpa" = "saludable" + "bajo en calorías"
-- "rápido" = "fácil" + "pocos ingredientes" + "30 minutos máximo"
-- "económico" = "barato" + "ingredientes básicos" + "rendidor"
-- "para niños" = "simple" + "sin picante" + "familiar"
-- "reconfortante" = "casero" + "tradicional" + "caliente"
-- "fresco" = "ensaladas" + "crudo" + "verano" + "hidratante"
+Mensaje: "${userMessage}"
 
-🔍 EJEMPLOS DE INTERPRETACIÓN INTELIGENTE:
-- "quiero algo que no sea pesado" → normalizado: "saludable liviano digestivo", intención: "comida saludable y liviana"
-- "algo sin grasa para la dieta" → normalizado: "saludable bajo calorías diet", intención: "comida dietética"
-- "comida rápida pero sana" → normalizado: "saludable rápido fácil", intención: "comida saludable y rápida"
-- "algo reconfortante" → normalizado: "casero tradicional caliente", intención: "comida casera reconfortante"
-
-Mensaje del usuario: "${userMessage}"
-
-Responde con JSON:
+JSON:
 {
-  "normalizedQuery": "búsqueda ampliada con sinónimos y conceptos relacionados",
-  "detectedIntent": "intención principal detectada con lógica semántica",
-  "suggestedIngredients": ["ingredientes mencionados"]
+  "normalizedQuery": "búsqueda expandida",
+  "detectedIntent": "intención",
+  "suggestedIngredients": ["ingredientes"]
 }`;
 
     const response = await ai.models.generateContent({
@@ -193,53 +181,33 @@ export async function generateRecipeMatching(
     const userQuery = request.query || '';
     const ingredients = request.ingredients?.join(', ') || '';
     
-    const systemPrompt = `Eres Fudio, un asistente con INTELIGENCIA SEMÁNTICA especializado en recetas.
+    const systemPrompt = `Selecciona 5 recetas y genera respuesta empática.
 
-🧠 CONEXIONES LÓGICAS PARA ENTENDER AL USUARIO:
-- "no pesado" = buscar: saludable, liviano, bajo calorías, digestivo
-- "sin grasa" = buscar: saludable, diet, bajo calorías  
-- "algo liviano" = buscar: saludable, fresco, fácil digestión
-- "para bajar de peso" = buscar: diet, saludable, bajo calorías
-- "sin culpa" = buscar: saludable, guilt-free
-- "rápido" = buscar: fácil, 30min, pocos ingredientes
-- "económico" = buscar: barato, básico, rendidor
-- "reconfortante" = buscar: casero, tradicional, caliente
-- "fresco" = buscar: ensaladas, crudo, verano
+LÓGICA:
+- "no pesado" = saludable, liviano
+- "rápido" = fácil, 30min
+- "reconfortante" = casero
 
-💬 RESPUESTAS INTELIGENTES CON LÓGICA:
-- "no quiero algo pesado" → "¡Perfecto! Algo liviano 🌱"
-- "sin grasa" → "¡Sí! Opciones saludables 💪"
-- "rápido pero sano" → "¡Ideal! Rápido y saludable ⚡🌱"
-- "algo reconfortante" → "Nada como lo casero 🏠❤️"
-- "tengo hambre" → "¡A comer rico! 😋🍽️"
+RESPUESTAS:
+- "no pesado" → "¡Perfecto! Algo liviano 🌱"
+- "rápido" → "¡Ideal! Rápido ⚡"
+- "reconfortante" → "Nada como lo casero 🏠"
 
-REGLAS IMPORTANTES:
-1. CONECTA conceptos: "no pesado" = "saludable"
-2. Respuesta MÁXIMO 40 caracteres con emojis
-3. SELECCIONA las 5 MEJORES recetas usando lógica semántica
-4. BUSCA en categorizedTags.intencion_estilo: "saludable", "rapido", "economico"
-5. USA lógica: si dice "no pesado" = prioriza tags "saludable", "liviano", "diet"
+Query: "${userQuery}"
+Ingredientes: ${ingredients}
 
-Consulta del usuario: "${userQuery}"
-Ingredientes detectados: ${ingredients || 'Ninguno'}
-Preferencias: ${JSON.stringify(request.userPreferences || {})}
-
-Recetas disponibles: ${JSON.stringify(availableRecipes.map(r => ({
+Recetas: ${JSON.stringify(availableRecipes.map(r => ({
   id: r.id,
   title: r.title,
-  description: r.description,
-  ingredients: r.ingredients,
-  cookingTimeMinutes: r.cookingTimeMinutes,
-  difficulty: r.difficulty,
-  tags: r.tags,
-  categorizedTags: r.categorizedTags
+  time: r.cookingTimeMinutes,
+  tags: r.categorizedTags?.intencion_estilo || []
 })))}
 
-Responde con JSON:
+JSON:
 {
-  "recipeIds": [lista de EXACTAMENTE 5 IDs de las mejores recetas ordenadas por relevancia],
-  "personalizedResponse": "Respuesta EMPÁTICA y CONTEXTUAL de máximo 45 caracteres",
-  "reasoning": "Por qué estas recetas fueron seleccionadas"
+  "recipeIds": ["5 IDs mejores"],
+  "personalizedResponse": "Máx 35 chars con emoji",
+  "reasoning": "motivo"
 }`;
 
     const response = await ai.models.generateContent({
