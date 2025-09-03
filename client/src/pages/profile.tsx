@@ -20,7 +20,7 @@ interface UserStats {
 }
 
 export default function Profile() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { toast } = useToast();
   
   const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>(user?.dietaryRestrictions || []);
@@ -76,8 +76,19 @@ export default function Profile() {
     });
   };
 
-  const handleLogout = () => {
-    window.location.href = "/api/logout";
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      // Redirigir a la página de bienvenida después del logout
+      window.location.href = "/access";
+    } catch (error) {
+      console.error('Error during logout:', error);
+      toast({
+        title: "Error",
+        description: "Hubo un problema al cerrar sesión.",
+        variant: "destructive",
+      });
+    }
   };
 
   const toggleDietaryRestriction = (restriction: string) => {
