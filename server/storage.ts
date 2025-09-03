@@ -200,7 +200,7 @@ export class DatabaseStorage implements IStorage {
     let whereConditions = [eq(recipes.isActive, true)];
 
     // MEJORADO: Búsqueda más flexible e inteligente
-    if (query) {
+    if (query && query.trim().length > 0) {
       const searchTerms = query.toLowerCase().split(' ').filter(t => t.length > 0);
       const searchConditions = [];
       

@@ -157,19 +157,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Búsqueda optimizada en TODAS las recetas
       const allRecipes = await storage.getRecipes({});
-      const allMatchingRecipes = allRecipes.filter((recipe: any) => {
-        if (!recipe) return false;
-        const searchLower = (normalizedQuery || '').toLowerCase();
-        return (
-          recipe.title?.toLowerCase().includes(searchLower) ||
-          recipe.description?.toLowerCase().includes(searchLower) ||
-          recipe.tags?.some((tag: string) => tag.toLowerCase().includes(searchLower)) ||
-          JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower) ||
-          detectedIngredients.some(ing => 
-            recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
-          )
-        );
-      });
+      
+      // Si no hay query ni ingredientes, usar todas las recetas activas
+      const allMatchingRecipes = (!normalizedQuery && detectedIngredients.length === 0) 
+        ? allRecipes 
+        : allRecipes.filter((recipe: any) => {
+            if (!recipe) return false;
+            const searchLower = (normalizedQuery || '').toLowerCase();
+            
+            // Si hay query, buscar en texto
+            const matchesQuery = !searchLower || (
+              recipe.title?.toLowerCase().includes(searchLower) ||
+              recipe.description?.toLowerCase().includes(searchLower) ||
+              recipe.tags?.some((tag: string) => tag.toLowerCase().includes(searchLower)) ||
+              JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)
+            );
+            
+            // Si hay ingredientes, buscar matches
+            const matchesIngredients = detectedIngredients.length === 0 || 
+              detectedIngredients.some(ing => 
+                recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
+              );
+            
+            return matchesQuery || matchesIngredients;
+          });
       
       // OPTIMIZADO: Scoring más rápido
       const searchLower = (normalizedQuery || '').toLowerCase();
@@ -215,6 +226,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prefersFewUtensils: false,
       };
 
+      // Si no hay recetas, responder inmediatamente
+      if (top15Candidates.length === 0) {
+        const noRecipesResponse = {
+          briefResponse: "Lo siento, no encontré recetas que coincidan 😔",
+          recipes: [],
+          recipeIds: [],
+          reasoning: "No hay recetas en la base de datos que coincidan con tu búsqueda."
+        };
+        
+        // Save to history
+        if (userId) {
+          await storage.saveChatMessage({
+            userId,
+            userMessage: originalQuery,
+            aiResponse: noRecipesResponse.briefResponse,
+            recipeResults: [],
+            searchContext: {
+              detectedIngredients,
+              userPreferences,
+              timestamp: new Date(),
+            },
+          });
+        } else if (!userId) {
+          // Guest session - just save in memory or skip
+          // updateGuestSession logic would go here if implemented
+        }
+        
+        return res.json(noRecipesResponse);
+      }
+      
       console.log('Top 15 candidates for AI:', top15Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
       
       // NUEVO: Dar las 15 mejores candidatas a la IA para que seleccione las mejores
@@ -227,8 +268,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         difficulty: r.difficulty,
         tags: r.categorizedTags?.intencion_estilo || []
       }));
-      
-      console.log('Sending to AI - first 3 candidates:', aiCandidates.slice(0, 3));
       
       const aiResult = await generateRecipeMatching(
         {
