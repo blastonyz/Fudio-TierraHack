@@ -85,9 +85,9 @@ export default function Chat() {
 
   // Load chat message history
   const { data: chatHistory, isLoading: loadingHistory, refetch: refetchChat } = useQuery<ChatMessageDB[]>({
-    queryKey: ["/api/chat/messages", isAuthenticated ? user?.id : guestSession?.sessionId],
+    queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : 'guest-session'],
     queryFn: async () => {
-      const sessionId = guestSession?.sessionId || '';
+      const sessionId = isGuest ? 'guest-session' : '';
       
       // Get auth headers
       const { data: { session } } = await supabase.auth.getSession();
@@ -125,7 +125,6 @@ export default function Chat() {
         });
         
         // Add AI response with recipes
-        console.log('Loading history message recipes:', dbMessage.recipeResults?.length);
         historyMessages.push({
           type: 'ai',
           content: dbMessage.aiResponse,
@@ -201,8 +200,6 @@ export default function Chat() {
       return await response.json();
     },
     onSuccess: (data: SearchResult) => {
-      console.log('Search response data:', data);
-      console.log('Recipes count:', data.recipes?.length);
       setSearchResults(data);
       setCurrentOffset(5);
       setMessages(prev => [...prev, { 
@@ -314,7 +311,7 @@ export default function Chat() {
 
     // Incrementar contador para invitados
     if (isGuest && guestSession) {
-      updateGuestSession(guestSession.messagesUsed + 1);
+      updateGuestSession({ ...(guestSession as any), messagesUsed: (guestSession as any).messagesUsed + 1 });
     }
 
     searchMutation.mutate({ 
@@ -377,9 +374,9 @@ export default function Chat() {
               <i className="fas fa-sliders-h text-muted-foreground text-sm"></i>
             </button>
             <div className="w-8 h-8 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-xl overflow-hidden border border-white shadow-md">
-              {user?.profileImageUrl ? (
+              {(user as any)?.profileImageUrl ? (
                 <img 
-                  src={user.profileImageUrl} 
+                  src={(user as any).profileImageUrl} 
                   alt="Profile" 
                   className="w-full h-full object-cover"
                 />

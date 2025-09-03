@@ -231,14 +231,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Get ordered recipes based on AI ranking - sin duplicados
-      console.log('AI result:', aiResult);
-      console.log('AI selected recipe IDs:', aiResult.recipeIds);
       const uniqueRecipeIds = Array.from(new Set(aiResult.recipeIds));
       const orderedRecipes = uniqueRecipeIds
         .map(id => top15Candidates.find(r => r.id === id))
         .filter(Boolean)
         .slice(0, 5); // SOLO las 5 mejores seleccionadas por la IA (únicas)
-      console.log('Final ordered recipes count:', orderedRecipes.length);
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {
