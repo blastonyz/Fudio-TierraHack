@@ -228,10 +228,11 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(or(...searchConditions));
     }
 
-    // ARREGLADO: Búsqueda de ingredientes simplificada
+    // ARREGLADO: Búsqueda de ingredientes con formato PostgreSQL correcto
     if (ingredients && ingredients.length > 0) {
-      // Usar overlaps operator de manera más simple
-      whereConditions.push(sql`${recipes.ingredients} && ${ingredients}`);
+      // Formatear array para PostgreSQL correctamente
+      const pgArray = `{${ingredients.map(ing => `"${ing.replace(/"/g, '\\"')}"`).join(',')}}`;
+      whereConditions.push(sql`${recipes.ingredients} && ${pgArray}::text[]`);
     }
 
     // Filtros de tiempo (funcionan correctamente)
@@ -259,9 +260,10 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(recipes.difficulty, filters.difficulty));
     }
 
-    // ARREGLADO: Filtrado de tags simplificado
+    // ARREGLADO: Filtrado de tags con formato PostgreSQL correcto
     if (filters?.tags && filters.tags.length > 0) {
-      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
+      const pgTagsArray = `{${filters.tags.map(tag => `"${tag.replace(/"/g, '\\"')}"`).join(',')}}`;
+      whereConditions.push(sql`${recipes.tags} && ${pgTagsArray}::text[]`);
     }
 
     let baseQuery = db
