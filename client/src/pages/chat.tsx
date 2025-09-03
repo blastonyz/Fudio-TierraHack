@@ -440,7 +440,7 @@ export default function Chat() {
           <div className="glass-card rounded-3xl p-4 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
-                <i className="fas fa-robot text-white text-lg"></i>
+                <i className="fas fa-utensils text-white text-lg"></i>
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-foreground mb-2">
