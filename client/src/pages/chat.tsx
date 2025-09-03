@@ -135,46 +135,71 @@ export default function Chat() {
       setMessages(historyMessages);
       
       // IMPORTANTE: Scroll al último mensaje DESPUÉS de cargar el historial
+      // Usar requestAnimationFrame para asegurar que el DOM esté actualizado
+      requestAnimationFrame(() => {
+        scrollToBottom();
+      });
+      
+      // Scroll adicional con retraso para asegurar
       setTimeout(() => {
         scrollToBottom();
       }, 100);
-      setTimeout(() => {
-        scrollToBottom();
-      }, 300);
-      setTimeout(() => {
-        scrollToBottom();
-      }, 600);
     }
   }, [chatHistory]);
 
-  // Función para hacer scroll al último mensaje
+  // Función mejorada para hacer scroll al último mensaje
   const scrollToBottom = () => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      const element = chatContainerRef.current;
+      element.scrollTo({
+        top: element.scrollHeight,
+        behavior: 'smooth'
+      });
     }
   };
 
-  // Scroll al último mensaje siempre que cambien los mensajes
+  // Scroll automático cuando cambian los mensajes
   useEffect(() => {
-    // Usar múltiples timeouts para asegurar que funcione
-    const timeouts = [50, 100, 200, 500].map(delay =>
-      setTimeout(scrollToBottom, delay)
-    );
+    // Usar requestAnimationFrame para scroll inmediato cuando el DOM esté listo
+    requestAnimationFrame(() => {
+      scrollToBottom();
+    });
     
-    return () => {
-      timeouts.forEach(timeout => clearTimeout(timeout));
-    };
+    // Scroll adicional con retraso para asegurar en caso de imágenes o contenido pesado
+    const timeout = setTimeout(scrollToBottom, 150);
+    
+    return () => clearTimeout(timeout);
   }, [messages]);
 
-  // Scroll al último mensaje cuando el componente se monte (al volver al chat)
+  // Scroll automático cuando se entra al chat (cuando el componente se monta)
   useEffect(() => {
-    // Solo hacer scroll si ya hay mensajes cargados
-    if (messages.length > 0) {
+    // Hacer scroll inmediato al montar el componente
+    const initialScrollTimeout = setTimeout(() => {
       scrollToBottom();
-      const timeout = setTimeout(scrollToBottom, 200);
-      return () => clearTimeout(timeout);
-    }
-  }, [messages.length]); // Depende de la cantidad de mensajes
+    }, 50);
+    
+    // Función para hacer scroll cuando la página recupera el foco
+    const handleFocus = () => {
+      scrollToBottom();
+    };
+    
+    // Agregar listener para cuando la ventana recupera el foco
+    window.addEventListener('focus', handleFocus);
+    
+    // Scroll cuando cambia la visibilidad de la página
+    const handleVisibilityChange = () => {
+      if (!document.hidden) {
+        scrollToBottom();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    return () => {
+      clearTimeout(initialScrollTimeout);
+      window.removeEventListener('focus', handleFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, []); // Solo al montar
 
   const searchMutation = useMutation({
     mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
@@ -427,7 +452,12 @@ export default function Chat() {
       )}
 
       {/* Chat Container */}
-      <main className="px-3 py-4 space-y-4 pb-24" ref={chatContainerRef} data-testid="chat-container">
+      <main 
+        className="px-3 py-4 space-y-4 pb-24 overflow-y-auto" 
+        ref={chatContainerRef} 
+        data-testid="chat-container"
+        style={{ height: 'calc(100vh - 240px)' }}
+      >
         
         {/* Loading Messages */}
         {loadingHistory && (
