@@ -1,0 +1,74 @@
+/* Chef Thinking Animation Styles */
+
+.chef-hat-animation {
+  animation: chef-bob 2s ease-in-out infinite;
+}
+
+.steam-animation-1 {
+  animation: steam-rise 2s ease-in-out infinite;
+}
+
+.steam-animation-2 {
+  animation: steam-rise 2s ease-in-out infinite 0.3s;
+}
+
+.steam-animation-3 {
+  animation: steam-rise 2s ease-in-out infinite 0.6s;
+}
+
+.utensil-rotate-1 {
+  animation: gentle-rotate 3s ease-in-out infinite;
+}
+
+.utensil-rotate-2 {
+  animation: gentle-rotate 3s ease-in-out infinite 1s;
+}
+
+.utensil-rotate-3 {
+  animation: gentle-rotate 3s ease-in-out infinite 2s;
+}
+
+@keyframes chef-bob {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes steam-rise {
+  0% { 
+    opacity: 0.8; 
+    transform: translateY(0px) scale(1);
+  }
+  50% { 
+    opacity: 0.4; 
+    transform: translateY(-10px) scale(1.1);
+  }
+  100% { 
+    opacity: 0; 
+    transform: translateY(-20px) scale(0.8);
+  }
+}
+
+@keyframes gentle-rotate {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(5deg) scale(1.05); }
+  50% { transform: rotate(0deg) scale(1); }
+  75% { transform: rotate(-5deg) scale(1.05); }
+}
+
+/* Pulse animation for loading dots */
+.chef-loading-dots {
+  animation: chef-pulse 1.5s ease-in-out infinite;
+}
+
+.chef-loading-dots:nth-child(2) {
+  animation-delay: 0.1s;
+}
+
+.chef-loading-dots:nth-child(3) {
+  animation-delay: 0.2s;
+}
+
+@keyframes chef-pulse {
+  0%, 100% { opacity: 0.4; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.2); }
+}

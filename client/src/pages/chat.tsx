@@ -10,6 +10,7 @@ import RecipeCard from "@/components/RecipeCard";
 import FilterModal from "@/components/FilterModal";
 import PhotoUpload from "@/components/PhotoUpload";
 import ChatMessage from "@/components/ChatMessage";
+import ChefThinkingAnimation from "@/components/ChefThinkingAnimation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -479,6 +480,13 @@ export default function Chat() {
           {messages.map((message, index) => (
             <ChatMessage key={index} message={message} />
           ))}
+          
+          {/* Chef Thinking Animation when searching */}
+          {searchMutation.isPending && (
+            <div className="flex justify-center py-6">
+              <ChefThinkingAnimation />
+            </div>
+          )}
         </div>
 
 
@@ -530,7 +538,9 @@ export default function Chat() {
               data-testid="button-send-message"
             >
               {searchMutation.isPending ? (
-                <i className="fas fa-spinner fa-spin text-sm"></i>
+                <div className="animate-spin">
+                  🍴
+                </div>
               ) : (
                 <i className="fas fa-paper-plane text-sm"></i>
               )}
