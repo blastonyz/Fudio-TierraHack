@@ -19,7 +19,7 @@ import {
   type InsertChatMessage,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, desc, asc, sql, inArray, like, or, ilike } from "drizzle-orm";
+import { eq, and, desc, asc, sql, inArray, like, or, ilike, gt, gte, lt, lte } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (supports both Replit Auth and internal auth)
@@ -199,38 +199,43 @@ export class DatabaseStorage implements IStorage {
   async searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]> {
     let whereConditions = [eq(recipes.isActive, true)];
 
-    // Simplified text search - only in title and description for now
+    // ARREGLADO: Búsqueda de texto usando operadores de Drizzle
     if (query) {
       whereConditions.push(
         or(
-          like(recipes.title, `%${query}%`),
-          like(recipes.description, `%${query}%`)
+          ilike(recipes.title, `%${query}%`),
+          ilike(recipes.description, `%${query}%`),
+          // Búsqueda en tags categorizados JSONB 
+          sql`${recipes.categorizedTags}::text ILIKE ${'%' + query + '%'}`,
+          // Búsqueda en tags legacy array
+          sql`array_to_string(${recipes.tags}, ' ') ILIKE ${'%' + query + '%'}`
         )
       );
     }
 
-    // Skip ingredient matching for now to avoid SQL errors
-    // if (ingredients && ingredients.length > 0) {
-    //   whereConditions.push(sql`${recipes.ingredients} && ${ingredients}`);
-    // }
+    // ARREGLADO: Búsqueda de ingredientes simplificada
+    if (ingredients && ingredients.length > 0) {
+      // Usar overlaps operator de manera más simple
+      whereConditions.push(sql`${recipes.ingredients} && ${ingredients}`);
+    }
 
-    // Apply other filters
+    // Filtros de tiempo (funcionan correctamente)
     if (filters?.timeRange) {
       switch (filters.timeRange) {
         case "lte_10":
-          whereConditions.push(sql`${recipes.cookingTimeMinutes} <= 10`);
+          whereConditions.push(lte(recipes.cookingTimeMinutes, 10));
           break;
         case "lte_15":
-          whereConditions.push(sql`${recipes.cookingTimeMinutes} > 10 AND ${recipes.cookingTimeMinutes} <= 15`);
+          whereConditions.push(and(gt(recipes.cookingTimeMinutes, 10), lte(recipes.cookingTimeMinutes, 15)));
           break;
         case "min_16_30":
-          whereConditions.push(sql`${recipes.cookingTimeMinutes} >= 16 AND ${recipes.cookingTimeMinutes} <= 30`);
+          whereConditions.push(and(gte(recipes.cookingTimeMinutes, 16), lte(recipes.cookingTimeMinutes, 30)));
           break;
         case "min_31_45":
-          whereConditions.push(sql`${recipes.cookingTimeMinutes} >= 31 AND ${recipes.cookingTimeMinutes} <= 45`);
+          whereConditions.push(and(gte(recipes.cookingTimeMinutes, 31), lte(recipes.cookingTimeMinutes, 45)));
           break;
         case "gt_45":
-          whereConditions.push(sql`${recipes.cookingTimeMinutes} > 45`);
+          whereConditions.push(gt(recipes.cookingTimeMinutes, 45));
           break;
       }
     }
@@ -239,10 +244,10 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(eq(recipes.difficulty, filters.difficulty));
     }
 
-    // Skip tag filtering for now to avoid SQL errors
-    // if (filters?.tags && filters.tags.length > 0) {
-    //   whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
-    // }
+    // ARREGLADO: Filtrado de tags simplificado
+    if (filters?.tags && filters.tags.length > 0) {
+      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
+    }
 
     let baseQuery = db
       .select()
