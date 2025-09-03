@@ -65,23 +65,43 @@ export default function Landing() {
 
         {/* CTA */}
         <div className="space-y-4 pt-4">
-          {/* Título elegante y profesional */}
-          <div className="flex flex-col items-center space-y-3 animate-slide-up" style={{animationDelay: '0.35s'}}>
-            <div className="relative">
-              {/* Glow effect sutil detrás del texto */}
-              <div className="absolute inset-0 bg-gradient-to-r from-orange-200/20 via-red-200/20 to-pink-200/20 blur-xl animate-pulse-glow"></div>
+          {/* Título perfecto y elegante */}
+          <div className="flex flex-col items-center space-y-4 animate-slide-up" style={{animationDelay: '0.35s'}}>
+            {/* Contenedor principal del título */}
+            <div className="relative group">
+              {/* Multiple glow layers para depth */}
+              <div className="absolute -inset-2 bg-gradient-to-r from-orange-300/30 via-red-300/30 to-pink-300/30 blur-2xl rounded-full animate-pulse-glow opacity-70"></div>
+              <div className="absolute -inset-1 bg-gradient-to-r from-orange-400/20 via-red-400/20 to-pink-400/20 blur-xl rounded-full animate-pulse-glow" style={{animationDelay: '1s'}}></div>
               
-              {/* Texto principal con tipografía elegante */}
-              <h2 className="relative text-2xl font-light tracking-wide bg-gradient-to-r from-orange-600 via-red-500 to-pink-500 bg-clip-text text-transparent animate-text-shine">
+              {/* Texto principal perfeccionado */}
+              <h2 className="relative px-6 py-2 text-3xl font-extralight tracking-widest bg-gradient-to-r from-orange-600 via-red-500 via-pink-500 to-orange-600 bg-clip-text text-transparent animate-text-shine bg-size-200">
                 Comenzar a cocinar
               </h2>
+              
+              {/* Subtle shadow para profundidad */}
+              <div className="absolute inset-0 text-3xl font-extralight tracking-widest text-orange-200/10 blur-sm">
+                Comenzar a cocinar
+              </div>
             </div>
             
-            {/* Elementos decorativos minimalistas */}
-            <div className="flex items-center space-x-4">
-              <div className="w-8 h-px bg-gradient-to-r from-transparent to-orange-300/60 animate-fade-in" style={{animationDelay: '0.7s'}}></div>
-              <div className="w-1 h-1 bg-orange-400/80 rounded-full animate-pulse-subtle" style={{animationDelay: '0.8s'}}></div>
-              <div className="w-8 h-px bg-gradient-to-l from-transparent to-pink-300/60 animate-fade-in" style={{animationDelay: '0.9s'}}></div>
+            {/* Elementos decorativos refinados */}
+            <div className="flex items-center justify-center space-x-6">
+              {/* Líneas laterales con sparkles */}
+              <div className="flex items-center space-x-2">
+                <div className="w-12 h-px bg-gradient-to-r from-transparent via-orange-300/70 to-orange-400/40 animate-fade-in" style={{animationDelay: '0.7s'}}></div>
+                <div className="w-0.5 h-0.5 bg-orange-300/80 rounded-full animate-pulse-gentle" style={{animationDelay: '1.2s'}}></div>
+              </div>
+              
+              {/* Centro decorativo mejorado */}
+              <div className="relative">
+                <div className="w-2 h-2 bg-gradient-to-r from-orange-400 to-pink-400 rounded-full animate-pulse-elegant shadow-lg shadow-orange-200/50" style={{animationDelay: '0.8s'}}></div>
+                <div className="absolute inset-0 w-2 h-2 bg-gradient-to-r from-orange-400 to-pink-400 rounded-full animate-ping opacity-30" style={{animationDelay: '0.8s'}}></div>
+              </div>
+              
+              <div className="flex items-center space-x-2">
+                <div className="w-0.5 h-0.5 bg-pink-300/80 rounded-full animate-pulse-gentle" style={{animationDelay: '1.4s'}}></div>
+                <div className="w-12 h-px bg-gradient-to-l from-transparent via-pink-300/70 to-pink-400/40 animate-fade-in" style={{animationDelay: '0.9s'}}></div>
+              </div>
             </div>
           </div>
           
