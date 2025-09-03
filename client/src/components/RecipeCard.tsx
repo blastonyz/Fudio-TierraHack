@@ -50,7 +50,13 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 
   const handleOpenCreatorProfile = () => {
     if (recipe.creatorInstagram) {
-      window.open(`https://instagram.com/${recipe.creatorInstagram.replace('@', '')}`, '_blank');
+      // If creatorInstagram already contains the full URL, use it directly
+      if (recipe.creatorInstagram.startsWith('https://')) {
+        window.open(recipe.creatorInstagram, '_blank');
+      } else {
+        // Otherwise, construct the URL
+        window.open(`https://instagram.com/${recipe.creatorInstagram.replace('@', '')}`, '_blank');
+      }
     } else if (recipe.creatorTiktok) {
       window.open(`https://tiktok.com/@${recipe.creatorTiktok.replace('@', '')}`, '_blank');
     }
@@ -129,11 +135,19 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           
           {/* Creator y tiempo - mismo peso visual para armonía */}
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/90">
-              {recipe.creatorInstagram ? `@${recipe.creatorInstagram.replace('@', '')}` : 
-               recipe.creatorTiktok ? `@${recipe.creatorTiktok.replace('@', '')}` : 
-               `@${recipe.creatorName}`}
-            </span>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenCreatorProfile();
+              }}
+              className="text-xs font-semibold text-white/90 hover:text-white hover:underline transition-all duration-200"
+              data-testid={`link-creator-${recipe.id}`}
+            >
+              @{recipe.creatorName}
+              {recipe.creatorInstagram && (
+                <span className="ml-1 text-white/70">({recipe.creatorInstagram.replace('https://www.instagram.com/', '').replace('@', '')})</span>
+              )}
+            </button>
             <div className="flex items-center space-x-1">
               <i className="fas fa-clock text-orange-300/70 text-xs"></i>
               <span className="text-xs font-semibold text-white/90">{recipe.cookingTimeMinutes}min</span>
