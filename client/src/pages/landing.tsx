@@ -65,14 +65,19 @@ export default function Landing() {
 
         {/* CTA */}
         <div className="space-y-3 pt-4">
+          {/* Título agregado arriba de los botones */}
+          <h2 className="text-xl font-bold text-foreground animate-slide-up" style={{animationDelay: '0.35s'}}>
+            Comenzar a cocinar
+          </h2>
+          
           <Link href="/access">
             <Button 
               className="w-full food-gradient text-white py-3 text-base font-semibold rounded-2xl hover:scale-105 transition-all duration-300 shadow-lg animate-slide-up"
               style={{animationDelay: '0.4s'}}
               data-testid="button-login"
             >
-              <i className="fas fa-rocket mr-2"></i>
-              Comenzar a cocinar
+              <i className="fab fa-google mr-2"></i>
+              Continuar con Google
             </Button>
           </Link>
           
@@ -84,7 +89,7 @@ export default function Landing() {
             data-testid="button-guest-mode"
           >
             <i className="fas fa-eye mr-2"></i>
-            Probar como invitado (5 mensajes)
+            Probar de manera limitada
           </Button>
           
           <p className="text-xs text-muted-foreground animate-slide-up" style={{animationDelay: '0.5s'}}>
