@@ -333,7 +333,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           seenIds.add(recipe.id);
           return true;
         })
-        .slice(0, 12); // Reducir candidatos para IA
+        .slice(0, 8); // OPTIMIZADO: Menos candidatos = respuesta más rápida
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -380,15 +380,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log('Top 15 candidates for AI:', top15Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
       
-      // NUEVO: Dar las 15 mejores candidatas a la IA para que seleccione las mejores
+      // OPTIMIZADO: Candidates simplificados para IA más rápida
       const aiCandidates = top15Candidates.map((r: any) => ({
         id: r.id,
         title: r.title,
-        description: r.description?.substring(0, 100) || '',
-        ingredients: r.ingredients?.slice(0, 5) || [],
+        description: r.description?.substring(0, 60) || '', // Más corto
+        ingredients: r.ingredients?.slice(0, 3) || [], // Menos ingredientes
         time: r.cookingTimeMinutes,
-        difficulty: r.difficulty,
-        tags: r.categorizedTags?.intencion_estilo || []
+        difficulty: r.difficulty
+        // Eliminamos tags para simplificar
       }));
       
       const aiResult = await generateRecipeMatching(
@@ -464,30 +464,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // NUEVO: Enviar automáticamente mensaje preguntando si quieren ver más
       if (remainingRecipes.length > 0) {
-        // Esperar un poco antes de enviar el mensaje de seguimiento
-        setTimeout(async () => {
-          const followUpMessages = [
-            "¿Te gustaría ver más opciones similares? 😊",
-            "¿Quieres que te muestre más recetas parecidas? 🍳",
-            "¿Te interesa ver otras opciones? 👀"
-          ];
-          
-          const randomMessage = followUpMessages[Math.floor(Math.random() * followUpMessages.length)];
-          
-          const followUpChatMessage = {
-            userId: isAuthenticated && userId ? userId : null,
-            sessionId: isAuthenticated ? null : sessionId,
-            userMessage: null, // Es un mensaje del bot
-            aiResponse: randomMessage,
-            messageType: 'followup',
-            imageUrl: null,
-            detectedIngredients: [],
-            recipeResults: [],
-            remainingRecipeIds: remainingRecipes.map(r => r.id),
-          };
-          
+        // OPTIMIZADO: Mensaje inmediato sin delay
+        const followUpMessages = [
+          "¿Te gustaría ver más opciones similares? 😊",
+          "¿Quieres que te muestre más recetas parecidas? 🍳",
+          "¿Te interesa ver otras opciones? 👀",
+          "¿Qué tal si vemos más alternativas? 🍽️"
+        ];
+        
+        const randomMessage = followUpMessages[Math.floor(Math.random() * followUpMessages.length)];
+        
+        const followUpChatMessage = {
+          userId: isAuthenticated && userId ? userId : null,
+          sessionId: isAuthenticated ? null : sessionId,
+          userMessage: null, // Es un mensaje del bot
+          aiResponse: randomMessage,
+          messageType: 'followup',
+          imageUrl: null,
+          detectedIngredients: [],
+          recipeResults: [],
+          remainingRecipeIds: remainingRecipes.map(r => r.id),
+        };
+        
+        // Enviar inmediatamente sin setTimeout
+        try {
           await storage.saveChatMessage(followUpChatMessage);
-        }, 1000); // Esperar 1 segundo
+        } catch (error) {
+          console.error('Error saving follow-up message:', error);
+        }
       }
     } catch (error) {
       console.error("Search error:", error);

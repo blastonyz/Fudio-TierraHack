@@ -93,18 +93,17 @@ INSTRUCCIONES:
 1. CONVERSA de forma natural (no siempre "Perfecto")
 2. USA EXACTAMENTE los IDs de arriba (formato UUID)
 3. Selecciona 4 recetas relevantes
-4. Respuesta única y conversacional (35 chars max)
+4. Respuesta conversacional LARGA con preguntas (150-200 chars)
 
-Ejemplos de respuestas variadas:
-- "Algo rico y liviano 🍽️"
-- "¡Te van a encantar! 😋"
-- "Perfect match 🎯"
-- "Estas están buenas 👌"
+Ejemplos de respuestas buenas:
+- "¡Perfecto! Te tengo opciones deliciosas con pollo que no te van a caer pesado 😋 ¿Prefieres algo más fresco como una ensalada, o algo calentito? ¿Qué tal los sabores asiáticos?"
+- "¡Qué buena elección! Estas recetas están increíbles 😍 ¿Te gusta cocinar rápido o prefieres tomarte tu tiempo? ¿Hay sabores que no te gusten?"
+- "¡Excelente! Aquí tienes recetas que te van a fascinar 🍳 ¿Eres aventurero con los sabores o prefieres algo más tradicional? ¿Cuánto tiempo tienes para cocinar?"
 
 JSON:
 {
   "recipeIds": ["4 UUIDs exactos"],
-  "personalizedResponse": "respuesta única 35 chars",
+  "personalizedResponse": "Respuesta conversacional larga con preguntas",
   "reasoning": "por qué estas recetas"
 }`;
 
@@ -112,6 +111,8 @@ JSON:
       model: "gemini-2.5-flash",
       config: {
         responseMimeType: "application/json",
+        maxOutputTokens: 200, // OPTIMIZADO: Menos tokens = más rápido
+        temperature: 0.8, // Más creatividad en respuestas
       },
       contents: systemPrompt,
     });
