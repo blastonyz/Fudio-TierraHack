@@ -24,53 +24,69 @@ export const sessions = pgTable(
 );
 
 // User storage table (supports both internal auth and Replit Auth)
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  email: varchar("email").unique(),
-  password: varchar("password"), // For internal auth system
-  firstName: varchar("first_name"),
-  lastName: varchar("last_name"),
-  profileImageUrl: varchar("profile_image_url"),
-  createdAt: timestamp("created_at").defaultNow(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-  // User preferences
-  dietaryRestrictions: text("dietary_restrictions").array().default(sql`'{}'::text[]`),
-  allergies: text("allergies").array().default(sql`'{}'::text[]`),
-  cookingStyle: varchar("cooking_style"), // saludable, economico, rapido
-  maxCookingTime: integer("max_cooking_time").default(30),
-  prefersFewUtensils: boolean("prefers_few_utensils").default(false),
-  // Usage tracking
-  dailySearchCount: integer("daily_search_count").default(0),
-  lastSearchDate: timestamp("last_search_date"),
-  isPremium: boolean("is_premium").default(false),
-});
+export const users = pgTable(
+  "users",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    email: varchar("email").unique(),
+    password: varchar("password"), // For internal auth system
+    firstName: varchar("first_name"),
+    lastName: varchar("last_name"),
+    profileImageUrl: varchar("profile_image_url"),
+    createdAt: timestamp("created_at").defaultNow(),
+    updatedAt: timestamp("updated_at").defaultNow(),
+    // User preferences
+    dietaryRestrictions: text("dietary_restrictions").array().default(sql`'{}'::text[]`),
+    allergies: text("allergies").array().default(sql`'{}'::text[]`),
+    cookingStyle: varchar("cooking_style"), // saludable, economico, rapido
+    maxCookingTime: integer("max_cooking_time").default(30),
+    prefersFewUtensils: boolean("prefers_few_utensils").default(false),
+    // Usage tracking
+    dailySearchCount: integer("daily_search_count").default(0),
+    lastSearchDate: timestamp("last_search_date"),
+    isPremium: boolean("is_premium").default(false),
+  },
+  (table) => [
+    index("idx_users_email").on(table.email), // Para getUserByEmail
+    index("idx_users_daily_search").on(table.dailySearchCount, table.lastSearchDate), // Para stats
+  ],
+);
 
-export const recipes = pgTable("recipes", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  title: text("title").notNull(),
-  description: text("description"),
-  creatorName: text("creator_name").notNull(),
-  creatorInstagram: text("creator_instagram"),
-  creatorTiktok: text("creator_tiktok"),
-  imageUrl: text("image_url").notNull(),
-  videoUrl: text("video_url").notNull(),
-  difficulty: varchar("difficulty").notNull(), // muy_facil, facil, media, avanzada
-  cookingTimeMinutes: integer("cooking_time_minutes").notNull(),
-  ingredients: text("ingredients").array().notNull(),
-  // Estructura mejorada de tags categorizados
-  categorizedTags: jsonb("categorized_tags").default(sql`'{}'::jsonb`),
-  // Campos específicos para filtros rápidos
-  budget: varchar("budget"), // economico, medio, premium
-  servings: varchar("servings"), // para_1, para_2, para_3_4, para_5_plus, vianda, para_eventos
-  timeRange: varchar("time_range"), // lte_10, lte_15, min_16_30, min_31_45, gt_45
-  cuisine: varchar("cuisine"), // argentina, mexicana, italiana, etc.
-  mealType: varchar("meal_type"), // desayuno, almuerzo, cena, snack, etc.
-  cookingMethod: varchar("cooking_method"), // horno, sarten, plancha, etc.
-  // Tags legacy (mantener por compatibilidad)
-  tags: text("tags").array().default(sql`'{}'::text[]`),
-  isActive: boolean("is_active").default(true),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export const recipes = pgTable(
+  "recipes",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    title: text("title").notNull(),
+    description: text("description"),
+    creatorName: text("creator_name").notNull(),
+    creatorInstagram: text("creator_instagram"),
+    creatorTiktok: text("creator_tiktok"),
+    imageUrl: text("image_url").notNull(),
+    videoUrl: text("video_url").notNull(),
+    difficulty: varchar("difficulty").notNull(), // muy_facil, facil, media, avanzada
+    cookingTimeMinutes: integer("cooking_time_minutes").notNull(),
+    ingredients: text("ingredients").array().notNull(),
+    // Estructura mejorada de tags categorizados
+    categorizedTags: jsonb("categorized_tags").default(sql`'{}'::jsonb`),
+    // Campos específicos para filtros rápidos
+    budget: varchar("budget"), // economico, medio, premium
+    servings: varchar("servings"), // para_1, para_2, para_3_4, para_5_plus, vianda, para_eventos
+    timeRange: varchar("time_range"), // lte_10, lte_15, min_16_30, min_31_45, gt_45
+    cuisine: varchar("cuisine"), // argentina, mexicana, italiana, etc.
+    mealType: varchar("meal_type"), // desayuno, almuerzo, cena, snack, etc.
+    cookingMethod: varchar("cooking_method"), // horno, sarten, plancha, etc.
+    // Tags legacy (mantener por compatibilidad)
+    tags: text("tags").array().default(sql`'{}'::text[]`),
+    isActive: boolean("is_active").default(true),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (table) => [
+    index("idx_recipes_active").on(table.isActive), // Para filtrar activas
+    index("idx_recipes_search").on(table.title, table.difficulty, table.timeRange), // Para búsquedas
+    index("idx_recipes_ingredients").on(table.ingredients), // Para búsqueda por ingredientes
+    index("idx_recipes_creator").on(table.creatorName), // Para tu boost +15
+  ],
+);
 
 export const collections = pgTable("collections", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -90,12 +106,19 @@ export const collectionRecipes = pgTable("collection_recipes", {
   addedAt: timestamp("added_at").defaultNow(),
 });
 
-export const savedRecipes = pgTable("saved_recipes", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  recipeId: varchar("recipe_id").notNull().references(() => recipes.id),
-  savedAt: timestamp("saved_at").defaultNow(),
-});
+export const savedRecipes = pgTable(
+  "saved_recipes",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: varchar("user_id").notNull().references(() => users.id),
+    recipeId: varchar("recipe_id").notNull().references(() => recipes.id),
+    savedAt: timestamp("saved_at").defaultNow(),
+  },
+  (table) => [
+    index("idx_saved_user_recipe").on(table.userId, table.recipeId), // Para isRecipeSaved
+    index("idx_saved_user_time").on(table.userId, table.savedAt.desc()), // Para getUserSavedRecipes
+  ],
+);
 
 export const searchHistory = pgTable("search_history", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -107,19 +130,27 @@ export const searchHistory = pgTable("search_history", {
   searchedAt: timestamp("searched_at").defaultNow(),
 });
 
-export const chatMessages = pgTable("chat_messages", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").references(() => users.id), // Null for guest users
-  sessionId: varchar("session_id"), // For guest users tracking
-  userMessage: text("user_message").notNull(),
-  aiResponse: text("ai_response").notNull(),
-  messageType: varchar("message_type").notNull().default('text'), // 'text' or 'image'
-  imageUrl: text("image_url"), // For image uploads
-  detectedIngredients: text("detected_ingredients").array(),
-  recipeResults: jsonb("recipe_results"), // Store the recipes that were shown
-  remainingRecipeIds: text("remaining_recipe_ids").array(), // Para "ver más"
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: varchar("user_id").references(() => users.id), // Null for guest users
+    sessionId: varchar("session_id"), // For guest users tracking
+    userMessage: text("user_message").notNull(),
+    aiResponse: text("ai_response").notNull(),
+    messageType: varchar("message_type").notNull().default('text'), // 'text' or 'image'
+    imageUrl: text("image_url"), // For image uploads
+    detectedIngredients: text("detected_ingredients").array(),
+    recipeResults: jsonb("recipe_results"), // Store the recipes that were shown
+    remainingRecipeIds: text("remaining_recipe_ids").array(), // Para "ver más"
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (table) => [
+    index("idx_chat_user_time").on(table.userId, table.createdAt), // Para getUserChatMessages
+    index("idx_chat_session_time").on(table.sessionId, table.createdAt), // Para guest users
+    index("idx_chat_created_desc").on(table.createdAt.desc()), // Para ordenamiento
+  ],
+);
 
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({

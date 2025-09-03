@@ -198,6 +198,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]> {
+    // OPTIMIZADO: Usa idx_recipes_active desde el inicio
     let whereConditions = [eq(recipes.isActive, true)];
 
     // MEJORADO: Búsqueda más flexible e inteligente
@@ -446,51 +447,61 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserChatMessages(userId: string | null, sessionId?: string, limit = 10): Promise<ChatMessage[]> {
-    let whereCondition;
-    
+    // OPTIMIZADO: Consulta más rápida usando índices específicos
     if (userId) {
-      // For authenticated users
-      whereCondition = eq(chatMessages.userId, userId);
+      // Usa idx_chat_user_time para authenticated users
+      return await db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.userId, userId))
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(limit);
     } else if (sessionId) {
-      // For guest users
-      whereCondition = and(
-        sql`${chatMessages.userId} IS NULL`,
-        eq(chatMessages.sessionId, sessionId)
-      );
+      // Usa idx_chat_session_time para guest users
+      return await db
+        .select()
+        .from(chatMessages)
+        .where(
+          and(
+            sql`${chatMessages.userId} IS NULL`,
+            eq(chatMessages.sessionId, sessionId)
+          )
+        )
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(limit);
     } else {
       return [];
     }
-
-    return await db
-      .select()
-      .from(chatMessages)
-      .where(whereCondition)
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(limit);
   }
 
   async getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null> {
-    let whereCondition;
-    
+    // OPTIMIZADO: Usa índices para consulta más rápida
     if (userId) {
-      whereCondition = eq(chatMessages.userId, userId);
+      // Usa idx_chat_user_time
+      const [message] = await db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.userId, userId))
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(1);
+      return message || null;
     } else if (sessionId) {
-      whereCondition = and(
-        sql`${chatMessages.userId} IS NULL`,
-        eq(chatMessages.sessionId, sessionId)
-      );
+      // Usa idx_chat_session_time
+      const [message] = await db
+        .select()
+        .from(chatMessages)
+        .where(
+          and(
+            sql`${chatMessages.userId} IS NULL`,
+            eq(chatMessages.sessionId, sessionId)
+          )
+        )
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(1);
+      return message || null;
     } else {
       return null;
     }
-
-    const [message] = await db
-      .select()
-      .from(chatMessages)
-      .where(whereCondition)
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(1);
-      
-    return message || null;
   }
 }
 
