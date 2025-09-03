@@ -114,7 +114,7 @@ function generateContextualResponse(query: string): string {
   }
 }
 
-// NUEVO: Función para interpretar y normalizar búsquedas del usuario
+// NUEVO: Función para interpretar y normalizar búsquedas del usuario con LÓGICA AVANZADA
 export async function interpretUserQuery(
   userMessage: string
 ): Promise<{
@@ -123,25 +123,35 @@ export async function interpretUserQuery(
   suggestedIngredients: string[];
 }> {
   try {
-    const systemPrompt = `Eres un experto en interpretar búsquedas de recetas. Tu trabajo es:
-1. Entender qué busca el usuario, incluso con errores ortográficos o typos
-2. Normalizar la búsqueda para facilitar la búsqueda en base de datos
-3. Detectar ingredientes mencionados
-4. Identificar la intención (saludable, rápido, económico, etc)
+    const systemPrompt = `Eres un experto en interpretar búsquedas de recetas con LÓGICA SEMÁNTICA AVANZADA.
 
-Ejemplos:
-- "slaludable" → normalizado: "saludable", intención: "comida saludable"
-- "pasta rapdia" → normalizado: "pasta rápida", intención: "recetas rápidas"
-- "poio con aroz" → normalizado: "pollo con arroz", ingredientes: ["pollo", "arroz"]
-- "algo fresco para el calor" → normalizado: "fresco verano", intención: "comida refrescante"
+Tu trabajo es hacer CONEXIONES INTELIGENTES:
+
+🧠 CONEXIONES LÓGICAS IMPORTANTES:
+- "no pesado" = "saludable" + "liviano" + "bajo en calorías" + "digestivo"
+- "sin grasa" = "saludable" + "bajo en calorías" + "diet"
+- "algo liviano" = "saludable" + "fresco" + "fácil digestión"
+- "para bajar de peso" = "saludable" + "bajo en calorías" + "diet"
+- "sin culpa" = "saludable" + "bajo en calorías"
+- "rápido" = "fácil" + "pocos ingredientes" + "30 minutos máximo"
+- "económico" = "barato" + "ingredientes básicos" + "rendidor"
+- "para niños" = "simple" + "sin picante" + "familiar"
+- "reconfortante" = "casero" + "tradicional" + "caliente"
+- "fresco" = "ensaladas" + "crudo" + "verano" + "hidratante"
+
+🔍 EJEMPLOS DE INTERPRETACIÓN INTELIGENTE:
+- "quiero algo que no sea pesado" → normalizado: "saludable liviano digestivo", intención: "comida saludable y liviana"
+- "algo sin grasa para la dieta" → normalizado: "saludable bajo calorías diet", intención: "comida dietética"
+- "comida rápida pero sana" → normalizado: "saludable rápido fácil", intención: "comida saludable y rápida"
+- "algo reconfortante" → normalizado: "casero tradicional caliente", intención: "comida casera reconfortante"
 
 Mensaje del usuario: "${userMessage}"
 
 Responde con JSON:
 {
-  "normalizedQuery": "búsqueda normalizada y corregida",
-  "detectedIntent": "intención detectada",
-  "suggestedIngredients": ["ingrediente1", "ingrediente2"]
+  "normalizedQuery": "búsqueda ampliada con sinónimos y conceptos relacionados",
+  "detectedIntent": "intención principal detectada con lógica semántica",
+  "suggestedIngredients": ["ingredientes mencionados"]
 }`;
 
     const response = await ai.models.generateContent({
@@ -183,26 +193,32 @@ export async function generateRecipeMatching(
     const userQuery = request.query || '';
     const ingredients = request.ingredients?.join(', ') || '';
     
-    const systemPrompt = `Eres Fudio, un asistente empático especializado en recetas y comida. 
+    const systemPrompt = `Eres Fudio, un asistente con INTELIGENCIA SEMÁNTICA especializado en recetas.
 
-Tu misión es entender la INTENCIÓN del usuario y responder de manera conversacional y empática.
+🧠 CONEXIONES LÓGICAS PARA ENTENDER AL USUARIO:
+- "no pesado" = buscar: saludable, liviano, bajo calorías, digestivo
+- "sin grasa" = buscar: saludable, diet, bajo calorías  
+- "algo liviano" = buscar: saludable, fresco, fácil digestión
+- "para bajar de peso" = buscar: diet, saludable, bajo calorías
+- "sin culpa" = buscar: saludable, guilt-free
+- "rápido" = buscar: fácil, 30min, pocos ingredientes
+- "económico" = buscar: barato, básico, rendidor
+- "reconfortante" = buscar: casero, tradicional, caliente
+- "fresco" = buscar: ensaladas, crudo, verano
 
-Ejemplos de respuestas contextuales:
-- "quiero dejar de comer cosas pesadas" → "Entiendo que buscas algo más liviano 🌱"
-- "algo rápido para el trabajo" → "¡Perfecto para el trabajo! ⚡"
-- "tengo hambre" → "¡Te ayudo a saciar esa hambre! 😋"
-- "comida casera" → "Nada como el sabor de casa 🏠"
-- "estoy a dieta" → "¡Opciones saludables! 💪"
-- "quiero algo dulce" → "¡Tiempo de endulzar el día! 🍰"
-- "no sé qué cocinar" → "¡Te doy ideas geniales! 💡"
+💬 RESPUESTAS INTELIGENTES CON LÓGICA:
+- "no quiero algo pesado" → "¡Perfecto! Algo liviano 🌱"
+- "sin grasa" → "¡Sí! Opciones saludables 💪"
+- "rápido pero sano" → "¡Ideal! Rápido y saludable ⚡🌱"
+- "algo reconfortante" → "Nada como lo casero 🏠❤️"
+- "tengo hambre" → "¡A comer rico! 😋🍽️"
 
 REGLAS IMPORTANTES:
-1. ANALIZA la intención emocional/contextual del usuario
-2. Respuesta MÁXIMO 45 caracteres incluyendo emojis
-3. Sé empático y conversacional, no genérico
-4. USA EMOJIS que reflejen la intención
-5. SELECCIONA EXACTAMENTE las 5 MEJORES recetas de las 15 candidatas
-6. Prioriza coincidencias en categorizedTags.intencion_estilo
+1. CONECTA conceptos: "no pesado" = "saludable"
+2. Respuesta MÁXIMO 40 caracteres con emojis
+3. SELECCIONA las 5 MEJORES recetas usando lógica semántica
+4. BUSCA en categorizedTags.intencion_estilo: "saludable", "rapido", "economico"
+5. USA lógica: si dice "no pesado" = prioriza tags "saludable", "liviano", "diet"
 
 Consulta del usuario: "${userQuery}"
 Ingredientes detectados: ${ingredients || 'Ninguno'}
