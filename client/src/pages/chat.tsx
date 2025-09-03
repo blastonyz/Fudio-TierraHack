@@ -356,6 +356,10 @@ export default function Chat() {
                 <p className="text-xs text-orange-600 leading-none font-medium">
                   Invitado - {guestSession.messagesUsed}/{guestSession.maxMessages} mensajes
                 </p>
+              ) : userStats ? (
+                <p className="text-xs text-muted-foreground leading-none">
+                  {userStats.dailySearchCount}/{userStats.maxDailySearches} búsquedas
+                </p>
               ) : (
                 <p className="text-xs text-muted-foreground leading-none">Asistente culinario</p>
               )}
@@ -417,7 +421,7 @@ export default function Chat() {
         className="px-3 py-4 space-y-4 pb-24 overflow-y-auto" 
         ref={chatContainerRef} 
         data-testid="chat-container"
-        style={{ height: 'calc(100vh - 240px)' }}
+        style={{ height: 'calc(100vh - 200px)' }}
       >
         
         {/* Loading Messages */}
@@ -478,33 +482,10 @@ export default function Chat() {
         </div>
 
 
-        {/* Usage Limit Info */}
-        {userStats && (
-          <div className="bg-muted/50 rounded-xl p-4 border border-border">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <i className="fas fa-search text-muted-foreground"></i>
-                <span className="text-sm text-muted-foreground">
-                  {userStats.dailySearchCount}/{userStats.maxDailySearches} búsquedas hoy
-                </span>
-              </div>
-              {!userStats.isPremium && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-primary font-medium"
-                  data-testid="button-open-premium"
-                >
-                  Más búsquedas
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-10 left-0 right-0 px-3 py-2 bg-white/95 backdrop-blur-sm border-t border-border/20">
+      <div className="fixed bottom-10 left-0 right-0 px-3 py-1 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
             <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
