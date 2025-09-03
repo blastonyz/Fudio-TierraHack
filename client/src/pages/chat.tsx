@@ -125,6 +125,7 @@ export default function Chat() {
         });
         
         // Add AI response with recipes
+        console.log('Loading history message recipes:', dbMessage.recipeResults?.length);
         historyMessages.push({
           type: 'ai',
           content: dbMessage.aiResponse,
@@ -200,6 +201,8 @@ export default function Chat() {
       return await response.json();
     },
     onSuccess: (data: SearchResult) => {
+      console.log('Search response data:', data);
+      console.log('Recipes count:', data.recipes?.length);
       setSearchResults(data);
       setCurrentOffset(5);
       setMessages(prev => [...prev, { 
