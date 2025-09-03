@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
 import { optionalSupabaseAuth, requireSupabaseAuth } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
-import { generateRecipeMatching, generateWeeklyMenu, generateShoppingList, interpretUserQuery } from "./openai";
+import { generateRecipeMatching, interpretUserQuery } from "./openai";
 import multer from "multer";
 import { z } from "zod";
 
@@ -133,10 +133,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let detectedIngredients: string[] = [];
       let normalizedQuery = originalQuery;
       
-      // OPTIMIZADO: Búsqueda directa más rápida (sin interpretación previa)
+      console.log('Original query:', originalQuery);
+      
+      // NUEVO: Interpretación inteligente del mensaje para mejor búsqueda
+      let searchTerms: string[] = [];
       if (originalQuery) {
         normalizedQuery = originalQuery.toLowerCase();
-        // La IA hará la interpretación semántica en el ranking final
+        
+        // Extraer conceptos clave para búsqueda más inteligente
+        const interpretedTerms = await interpretUserQuery(originalQuery);
+        searchTerms = interpretedTerms.searchTerms;
+        if (interpretedTerms.ingredients.length > 0) {
+          detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
+        }
+        
+        console.log('Interpreted terms:', interpretedTerms);
       }
       
       // Process uploaded images if any
@@ -158,20 +169,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Búsqueda optimizada en TODAS las recetas
       const allRecipes = await storage.getRecipes({});
       
+      // Búsqueda inteligente usando términos interpretados
+      const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
+      console.log('All search terms:', allSearchTerms);
+      
       // Si no hay query ni ingredientes, usar todas las recetas activas
-      const allMatchingRecipes = (!normalizedQuery && detectedIngredients.length === 0) 
+      const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) 
         ? allRecipes 
         : allRecipes.filter((recipe: any) => {
             if (!recipe) return false;
-            const searchLower = (normalizedQuery || '').toLowerCase();
             
-            // Si hay query, buscar en texto
-            const matchesQuery = !searchLower || (
-              recipe.title?.toLowerCase().includes(searchLower) ||
-              recipe.description?.toLowerCase().includes(searchLower) ||
-              recipe.tags?.some((tag: string) => tag.toLowerCase().includes(searchLower)) ||
-              JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)
-            );
+            // Buscar coincidencias con términos interpretados
+            const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
+              const termLower = term.toLowerCase();
+              return (
+                recipe.title?.toLowerCase().includes(termLower) ||
+                recipe.description?.toLowerCase().includes(termLower) ||
+                recipe.tags?.some((tag: string) => tag.toLowerCase().includes(termLower)) ||
+                JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(termLower)
+              );
+            });
             
             // Si hay ingredientes, buscar matches
             const matchesIngredients = detectedIngredients.length === 0 || 
@@ -179,7 +196,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
               );
             
-            return matchesQuery || matchesIngredients;
+            return matchesTerms || matchesIngredients;
           });
       
       // OPTIMIZADO: Scoring más rápido
