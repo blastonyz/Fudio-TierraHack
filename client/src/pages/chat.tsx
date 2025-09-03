@@ -419,10 +419,10 @@ export default function Chat() {
 
       {/* Chat Container */}
       <main 
-        className="px-3 py-4 space-y-4 pb-24 overflow-y-auto" 
+        className="px-3 py-2 space-y-3 pb-20 overflow-y-auto" 
         ref={chatContainerRef} 
         data-testid="chat-container"
-        style={{ height: 'calc(100vh - 200px)' }}
+        style={{ height: 'calc(100vh - 160px)' }}
       >
         
         {/* Loading Messages */}
@@ -483,7 +483,7 @@ export default function Chat() {
           
           {/* Chef Thinking Animation when searching */}
           {searchMutation.isPending && (
-            <div className="flex justify-center py-6">
+            <div className="flex justify-center py-3">
               <ChefThinkingAnimation />
             </div>
           )}
@@ -493,7 +493,7 @@ export default function Chat() {
       </main>
 
       {/* Modern Chat Input */}
-      <div className="fixed bottom-10 left-0 right-0 px-3 py-1 bg-white/95 backdrop-blur-sm border-t border-border/20">
+      <div className="fixed bottom-6 left-0 right-0 px-3 py-2 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
             <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
