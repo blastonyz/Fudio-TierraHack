@@ -133,12 +133,15 @@ REGLAS IMPORTANTES:
 3. Genera una respuesta de MÁXIMO 40 CARACTERES INCLUYENDO EMOJIS. MUY IMPORTANTE: NO MÁS DE 40 CARACTERES TOTAL
 4. USA EMOJIS relacionados con la comida
 5. Prioriza que el usuario vea las tarjetas de recetas, no texto largo
-6. ANALIZA PROFUNDAMENTE las recetas disponibles considerando:
+6. ANALIZA PROFUNDAMENTE las 15 recetas pre-seleccionadas considerando:
    - Título y descripción
    - Tags normales y categorizados (categorizedTags)
    - Ingredientes que coincidan con la búsqueda
    - Prioriza coincidencias en categorizedTags.intencion_estilo como "saludable", "economico", etc.
-7. SELECCIONA hasta 10 recetas más relevantes, pero SIEMPRE prioriza calidad sobre cantidad
+   - Relevancia con la consulta del usuario
+7. SELECCIONA EXACTAMENTE las 5 MEJORES recetas de las 15 candidatas
+   - Estas ya fueron pre-filtradas de más de 1000 recetas
+   - Tu trabajo es elegir las 5 más relevantes para el usuario
 
 Consulta del usuario: "${userQuery}"
 Ingredientes detectados: ${ingredients || 'Ninguno'}
@@ -157,7 +160,7 @@ Recetas disponibles: ${JSON.stringify(availableRecipes.map(r => ({
 
 Responde con JSON:
 {
-  "recipeIds": [lista de IDs de recetas ordenados por relevancia, hasta 10],
+  "recipeIds": [lista de EXACTAMENTE 5 IDs de las mejores recetas ordenadas por relevancia],
   "personalizedResponse": "MÁXIMO 40 CARACTERES TOTAL. Ejemplos: '¡Genial! 🍝 Pastas' o '¡Perfecto! 🍕 Pizzas' o '¡Sí! 🌮 Tacos'",
   "reasoning": "Por qué estas recetas fueron seleccionadas"
 }`;
@@ -192,7 +195,7 @@ Responde con JSON:
     
     return {
       briefResponse: shortResponse,
-      recipeIds: availableRecipes.slice(0, 10).map(r => r.id),
+      recipeIds: availableRecipes.slice(0, 5).map(r => r.id),
       reasoning: "Selección por defecto de recetas disponibles",
     };
   }

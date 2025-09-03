@@ -139,15 +139,61 @@ export async function registerRoutes(app: Express): Promise<Server> {
         detectedIngredients = await normalizeIngredientSynonyms(rawIngredients);
       }
 
-      // Search recipes based on query and detected ingredients - MEJORADO
+      // NUEVO FLUJO: Buscar en TODA la base de datos sin límite
       const searchFilters = {
         ...filters,
         ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
-        limit: 50, // Buscar más candidatos para mejores resultados
+        // NO limit - buscar todas las recetas relevantes
       };
 
-      // Search recipes based on query and detected ingredients - MEJORADO
-      const candidateRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
+      // Obtener TODAS las recetas que coincidan
+      const allMatchingRecipes = await storage.searchRecipes(query || "", detectedIngredients, searchFilters);
+      
+      // Calcular relevancia y tomar las 15 mejores candidatas
+      const scoredRecipes = allMatchingRecipes.map(recipe => {
+        let score = 0;
+        const searchLower = (query || '').toLowerCase();
+        
+        // Score por coincidencia en título (más importante)
+        if (recipe.title?.toLowerCase().includes(searchLower)) score += 10;
+        
+        // Score por coincidencia en descripción
+        if (recipe.description?.toLowerCase().includes(searchLower)) score += 5;
+        
+        // Score por coincidencia en tags categorizados (muy importante)
+        const categorizedTags = recipe.categorizedTags || {};
+        const tagsString = JSON.stringify(categorizedTags).toLowerCase();
+        if (tagsString.includes(searchLower)) score += 8;
+        
+        // Score por ingredientes detectados
+        if (detectedIngredients.length > 0 && recipe.ingredients) {
+          const matchedIngredients = detectedIngredients.filter(ing => 
+            recipe.ingredients.some(recIng => recIng.toLowerCase().includes(ing.toLowerCase()))
+          );
+          score += matchedIngredients.length * 3;
+        }
+        
+        // Score por filtros aplicados
+        if (filters?.difficulty && recipe.difficulty === filters.difficulty) score += 2;
+        if (filters?.timeRange && recipe.cookingTimeMinutes) {
+          // Verificar si cumple con el rango de tiempo
+          const time = recipe.cookingTimeMinutes;
+          if (
+            (filters.timeRange === 'lte_10' && time <= 10) ||
+            (filters.timeRange === 'lte_15' && time > 10 && time <= 15) ||
+            (filters.timeRange === 'min_16_30' && time >= 16 && time <= 30) ||
+            (filters.timeRange === 'min_31_45' && time >= 31 && time <= 45) ||
+            (filters.timeRange === 'gt_45' && time > 45)
+          ) score += 3;
+        }
+        
+        return { ...recipe, relevanceScore: score };
+      });
+      
+      // Ordenar por score y tomar las 15 mejores
+      const top15Candidates = scoredRecipes
+        .sort((a, b) => b.relevanceScore - a.relevanceScore)
+        .slice(0, 15);
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -162,21 +208,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
         prefersFewUtensils: false,
       };
 
-      // MEJORADO: Dar más opciones a la IA para mejor selección
+      // NUEVO: Dar las 15 mejores candidatas a la IA para que seleccione las 5 mejores
       const aiResult = await generateRecipeMatching(
         {
           query,
           ingredients: detectedIngredients,
           userPreferences,
         },
-        candidateRecipes // Darle todos los candidatos a la IA para mejor selección
+        top15Candidates // Solo las 15 mejores pre-seleccionadas
       );
 
-      // Get ordered recipes based on AI ranking
+      // Get ordered recipes based on AI ranking - máximo 5
       const orderedRecipes = aiResult.recipeIds
-        .map(id => candidateRecipes.find(r => r.id === id))
+        .map(id => top15Candidates.find(r => r.id === id))
         .filter(Boolean)
-        .slice(0, 10); // Retornar hasta 10 recetas seleccionadas por la IA
+        .slice(0, 5); // SOLO las 5 mejores seleccionadas por la IA
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {
