@@ -351,15 +351,7 @@ export default function Chat() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
-              <svg 
-                viewBox="0 0 24 24" 
-                className="w-4 h-4 text-white fill-current"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path d="M12 3c-3 0-5.5 2-5.5 4.5 0 1.2.6 2.3 1.5 3.2v.8c0 .8.7 1.5 1.5 1.5h5c.8 0 1.5-.7 1.5-1.5v-.8c.9-.9 1.5-2 1.5-3.2C17.5 5 15 3 12 3z"/>
-                <path d="M6.5 13c-.3 0-.5.2-.5.5v6c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-6c0-.3-.2-.5-.5-.5h-11z"/>
-                <rect x="7" y="13" width="10" height="2" rx="0.5"/>
-              </svg>
+              <i className="fas fa-utensils text-white text-sm"></i>
             </div>
             <div>
               <h1 className="text-lg font-bold text-foreground">Fudio</h1>
@@ -450,15 +442,7 @@ export default function Chat() {
           <div className="glass-card rounded-3xl p-4 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
-                <svg 
-                  viewBox="0 0 24 24" 
-                  className="w-6 h-6 text-white fill-current"
-                  xmlns="http://www.w3.org/2000/svg"
-                >
-                  <path d="M12 3c-3 0-5.5 2-5.5 4.5 0 1.2.6 2.3 1.5 3.2v.8c0 .8.7 1.5 1.5 1.5h5c.8 0 1.5-.7 1.5-1.5v-.8c.9-.9 1.5-2 1.5-3.2C17.5 5 15 3 12 3z"/>
-                  <path d="M6.5 13c-.3 0-.5.2-.5.5v6c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-6c0-.3-.2-.5-.5-.5h-11z"/>
-                  <rect x="7" y="13" width="10" height="2" rx="0.5"/>
-                </svg>
+                <i className="fas fa-utensils text-white text-lg"></i>
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-foreground mb-2">
