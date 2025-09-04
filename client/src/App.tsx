@@ -47,8 +47,8 @@ function Router() {
         <Route path="/register" component={Register} />
         <Route path="/access" component={AccessPage} />
         
-        {/* Main app routes - disponibles para todos */}
-        <Route path="/" component={Chat} />
+        {/* Main app routes - redirigir según autenticación */}
+        <Route path="/" component={isAuthenticated ? Chat : Landing} />
         <Route path="/chat" component={Chat} />
         
         {/* Protected routes for authenticated users */}
