@@ -578,6 +578,63 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Pexels image search endpoint
+  app.get('/api/images/search', async (req: any, res) => {
+    try {
+      const { query, per_page = 1 } = req.query;
+      
+      if (!query) {
+        return res.status(400).json({ message: "Query parameter is required" });
+      }
+
+      const pexelsApiKey = process.env.PEXELS_API_KEY;
+      if (!pexelsApiKey) {
+        return res.status(500).json({ message: "Pexels API key not configured" });
+      }
+
+      // Search for food-related images using Pexels API
+      const searchQuery = `${query} food recipe cooking dish`;
+      const pexelsResponse = await fetch(
+        `https://api.pexels.com/v1/search?query=${encodeURIComponent(searchQuery)}&per_page=${per_page}&category=food`,
+        {
+          headers: {
+            'Authorization': pexelsApiKey,
+          },
+        }
+      );
+
+      if (!pexelsResponse.ok) {
+        throw new Error(`Pexels API error: ${pexelsResponse.status}`);
+      }
+
+      const data = await pexelsResponse.json();
+      
+      // Return the first image if available
+      if (data.photos && data.photos.length > 0) {
+        const photo = data.photos[0];
+        res.json({
+          imageUrl: photo.src.medium, // Medium size for web display
+          alt: photo.alt || `${query} recipe`,
+          photographer: photo.photographer,
+          photographerUrl: photo.photographer_url,
+          pexelsUrl: photo.url,
+        });
+      } else {
+        res.json({
+          imageUrl: null,
+          alt: `${query} recipe`,
+          message: "No images found",
+        });
+      }
+    } catch (error) {
+      console.error("Pexels image search error:", error);
+      res.status(500).json({ 
+        imageUrl: null,
+        message: "Failed to fetch image" 
+      });
+    }
+  });
+
   // Collections
   app.get('/api/collections', requireSupabaseAuth, async (req: any, res) => {
     try {

@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import SaveToCollectionModal from "./SaveToCollectionModal";
 import LazyImage from "./LazyImage";
+import { usePexelsImage } from "@/hooks/usePexelsImage";
 
 interface Recipe {
   id: string;
@@ -28,6 +29,9 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
   const [showSaveModal, setShowSaveModal] = useState(false);
+  
+  // Automatically get Pexels image if needed
+  const { imageUrl, alt, isUsingPexels, photographer } = usePexelsImage(recipe.title, recipe.imageUrl);
 
   const handleSaveClick = () => {
     if (!isAuthenticated) {
@@ -90,11 +94,18 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       {/* Recipe Image Container - Formato 9:16 exacto */}
       <div className="relative overflow-hidden" style={{ aspectRatio: '9/16' }}>
         <LazyImage
-          src={recipe.imageUrl}
-          alt={recipe.title}
+          src={imageUrl || recipe.imageUrl}
+          alt={alt}
           className="w-full h-full object-cover transition-transform duration-500"
           data-testid={`img-recipe-${recipe.id}`}
         />
+        
+        {/* Pexels Attribution - Only show if using Pexels image */}
+        {isUsingPexels && photographer && (
+          <div className="absolute bottom-1 right-1 px-1 py-0.5 bg-black/50 backdrop-blur-sm rounded text-xs text-white/70">
+            📸 {photographer}
+          </div>
+        )}
         
         {/* Gradient Overlay para legibilidad - Más sutil para mayor visualización */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
