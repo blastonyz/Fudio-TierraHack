@@ -356,9 +356,9 @@ export default function Chat() {
                 className="w-4 h-4 text-white fill-current"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.5.8 2.8 2 3.5v1c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-1c1.2-.7 2-2 2-3.5C16.5 4 14.5 2 12 2z" fill-opacity="0.9"/>
-                <rect x="6" y="11" width="12" height="9" rx="2" ry="2" fill-opacity="0.8"/>
-                <path d="M6 11h12c1.1 0 2 .9 2 2v5c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2v-5c0-1.1.9-2 2-2z" fill-opacity="0.6"/>
+                <path d="M12 3c-3 0-5.5 2-5.5 4.5 0 1.2.6 2.3 1.5 3.2v.8c0 .8.7 1.5 1.5 1.5h5c.8 0 1.5-.7 1.5-1.5v-.8c.9-.9 1.5-2 1.5-3.2C17.5 5 15 3 12 3z"/>
+                <path d="M6.5 13c-.3 0-.5.2-.5.5v6c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-6c0-.3-.2-.5-.5-.5h-11z"/>
+                <rect x="7" y="13" width="10" height="2" rx="0.5"/>
               </svg>
             </div>
             <div>
@@ -455,9 +455,9 @@ export default function Chat() {
                   className="w-6 h-6 text-white fill-current"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.5.8 2.8 2 3.5v1c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-1c1.2-.7 2-2 2-3.5C16.5 4 14.5 2 12 2z" fill-opacity="0.9"/>
-                  <rect x="6" y="11" width="12" height="9" rx="2" ry="2" fill-opacity="0.8"/>
-                  <path d="M6 11h12c1.1 0 2 .9 2 2v5c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2v-5c0-1.1.9-2 2-2z" fill-opacity="0.6"/>
+                  <path d="M12 3c-3 0-5.5 2-5.5 4.5 0 1.2.6 2.3 1.5 3.2v.8c0 .8.7 1.5 1.5 1.5h5c.8 0 1.5-.7 1.5-1.5v-.8c.9-.9 1.5-2 1.5-3.2C17.5 5 15 3 12 3z"/>
+                  <path d="M6.5 13c-.3 0-.5.2-.5.5v6c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2v-6c0-.3-.2-.5-.5-.5h-11z"/>
+                  <rect x="7" y="13" width="10" height="2" rx="0.5"/>
                 </svg>
               </div>
               <div className="flex-1">
