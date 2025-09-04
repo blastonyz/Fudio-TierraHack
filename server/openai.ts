@@ -30,6 +30,8 @@ export async function interpretUserQuery(userQuery: string): Promise<{
   try {
     const prompt = `Interpreta la consulta "${userQuery}" y extrae información para búsqueda de recetas.
 
+SI EL USUARIO PIDE PESCADO, CARNE, POLLO, ETC., ASEGÚRATE DE INCLUIR TODAS LAS VARIACIONES EN ingredients[]
+
 CONVIERTE conceptos vagos en términos específicos y EXPANDE ingredientes a todas sus variaciones:
 
 Conceptos generales:
@@ -39,12 +41,14 @@ Conceptos generales:
 - "mexicano" → ["tacos", "enchiladas", "mexicano", "picante"]
 - "italiano" → ["pasta", "pizza", "italiano", "risotto"]
 
-INGREDIENTES - INCLUYE TODAS LAS VARIACIONES:
+INGREDIENTES - INCLUYE TODAS LAS VARIACIONES (MUY IMPORTANTE):
 - "carne" → ["carne", "carne_molida", "asado", "tapa_de_asado", "res", "vacuna", "milanesa", "arrachera", "alambre", "paleta"]
 - "pollo" → ["pollo", "pechuga", "chicken", "pollo_asado"]
-- "pescado" → ["pescado", "merluza", "brotola", "abadejo", "lenguado"]
+- "pescado" → ["pescado", "pescado_blanco", "merluza", "brotola", "abadejo", "lenguado", "salmon", "atun", "trucha", "camarones", "mariscos", "ceviche"]
 - "queso" → ["queso", "queso_crema", "queso_cremoso", "roquefort", "cheddar", "manchego"]
-- "pasta" → ["pasta", "fideos", "spaghetti", "noodles"]
+- "pasta" → ["pasta", "fideos", "spaghetti", "noodles", "tallarines"]
+
+IMPORTANTE: Si alguien pide "pescado" o "recetas con pescado", incluye TODAS las variaciones en ingredients[]
 
 Responde SOLO con JSON válido:
 {

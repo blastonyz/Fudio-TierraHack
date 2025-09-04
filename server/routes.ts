@@ -284,10 +284,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
               );
             });
             
-            // Si hay ingredientes, buscar matches
+            // Si hay ingredientes, buscar matches - MEJORADO para búsqueda bidireccional
             const matchesIngredients = detectedIngredients.length === 0 || 
               detectedIngredients.some(ing => 
-                recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
+                recipe.ingredients?.some((recIng: string) => {
+                  const ingLower = ing.toLowerCase();
+                  const recIngLower = recIng.toLowerCase();
+                  // Búsqueda bidireccional: "pescado" encuentra "pescado_blanco" y viceversa
+                  return recIngLower.includes(ingLower) || ingLower.includes(recIngLower);
+                })
               );
             
             return matchesTerms || matchesIngredients;
@@ -315,7 +320,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (detectedIngredients.length > 0) {
           score += detectedIngredients.filter(ing => 
-            recipe.ingredients?.some((recIng: string) => recIng.toLowerCase().includes(ing.toLowerCase()))
+            recipe.ingredients?.some((recIng: string) => {
+              const ingLower = ing.toLowerCase();
+              const recIngLower = recIng.toLowerCase();
+              // Búsqueda bidireccional para mejor scoring
+              return recIngLower.includes(ingLower) || ingLower.includes(recIngLower);
+            })
           ).length * 3;
         }
         
