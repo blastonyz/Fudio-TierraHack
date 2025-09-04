@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
 import { optionalSupabaseAuth, requireSupabaseAuth } from "./internalAuth";
 import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemini";
-import { generateRecipeMatching, interpretUserQuery, generateWeeklyMenu, generateShoppingList } from "./openai";
+import { generateRecipeMatching, interpretUserQuery, generateWeeklyMenu, generateShoppingList } from "./gemini";
 import multer from "multer";
 import { z } from "zod";
 
