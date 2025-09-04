@@ -31,36 +31,49 @@ export function useAuth() {
   const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
   const currentGuestSession = getGuestSession();
 
-  // Listen to Supabase auth changes
+  // Listen to Supabase auth changes (con fallback para evitar errores)
   useEffect(() => {
-    // Get initial session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSupabaseUser(session?.user ?? null);
-      setIsLoading(false);
-    });
-
-    // Listen for auth changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, session) => {
+    const initializeAuth = async () => {
+      try {
+        // Get initial session
+        const { data: { session } } = await supabase.auth.getSession();
         setSupabaseUser(session?.user ?? null);
+      } catch (error) {
+        console.log('Supabase not configured, using guest mode');
+        setSupabaseUser(null);
+      } finally {
         setIsLoading(false);
-
-        // Clear guest session when user logs in with Supabase
-        if (event === 'SIGNED_IN' && session?.user) {
-          localStorage.removeItem('fudio_guest_session');
-          queryClient.invalidateQueries();
-        }
-
-        // Clear user data when user logs out
-        if (event === 'SIGNED_OUT') {
-          queryClient.clear();
-        }
       }
-    );
-
-    return () => {
-      subscription.unsubscribe();
     };
+
+    initializeAuth();
+
+    try {
+      // Listen for auth changes
+      const { data: { subscription } } = supabase.auth.onAuthStateChange(
+        async (event, session) => {
+          setSupabaseUser(session?.user ?? null);
+
+          // Clear guest session when user logs in with Supabase
+          if (event === 'SIGNED_IN' && session?.user) {
+            localStorage.removeItem('fudio_guest_session');
+            queryClient.invalidateQueries();
+          }
+
+          // Clear user data when user logs out
+          if (event === 'SIGNED_OUT') {
+            queryClient.clear();
+          }
+        }
+      );
+
+      return () => {
+        subscription.unsubscribe();
+      };
+    } catch (error) {
+      console.log('Supabase auth listener not available');
+      return () => {};
+    }
   }, [queryClient]);
 
   // Fetch user data from our API when authenticated

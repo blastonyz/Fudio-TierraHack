@@ -34,34 +34,27 @@ function LoadingSpinner() {
 function Router() {
   const { isAuthenticated, isLoading, isGuest } = useAuth();
 
+  // Simplificado: mientras carga, mostrar spinner
+  if (isLoading) {
+    return <LoadingSpinner />;
+  }
+
   return (
     <Suspense fallback={<LoadingSpinner />}>
       <Switch>
-        {/* Auth pages - always available first */}
+        {/* Auth pages - always available */}
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
         <Route path="/access" component={AccessPage} />
         
-        {/* Main app routes */}
-        {isLoading ? (
-          <Route path="/" component={Landing} />
-        ) : isAuthenticated ? (
-          <>
-            <Route path="/" component={Chat} />
-            <Route path="/collections" component={Collections} />
-            <Route path="/profile" component={Profile} />
-            <Route path="/shopping-list" component={ShoppingList} />
-          </>
-        ) : isGuest ? (
-          <>
-            <Route path="/" component={Chat} />
-            <Route path="/collections" component={Landing} />
-            <Route path="/profile" component={Landing} />
-            <Route path="/shopping-list" component={Landing} />
-          </>
-        ) : (
-          <Route path="/" component={Landing} />
-        )}
+        {/* Main app routes - disponibles para todos */}
+        <Route path="/" component={Chat} />
+        <Route path="/chat" component={Chat} />
+        
+        {/* Protected routes for authenticated users */}
+        <Route path="/collections" component={isAuthenticated ? Collections : Landing} />
+        <Route path="/profile" component={isAuthenticated ? Profile : Landing} />
+        <Route path="/shopping-list" component={isAuthenticated ? ShoppingList : Landing} />
         
         {/* Catch all - must be last */}
         <Route component={NotFound} />
