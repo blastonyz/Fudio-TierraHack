@@ -30,12 +30,21 @@ export async function interpretUserQuery(userQuery: string): Promise<{
   try {
     const prompt = `Interpreta la consulta "${userQuery}" y extrae información para búsqueda de recetas.
 
-CONVIERTE conceptos vagos en términos específicos:
+CONVIERTE conceptos vagos en términos específicos y EXPANDE ingredientes a todas sus variaciones:
+
+Conceptos generales:
 - "liviano/saludable" → ["ensalada", "pollo", "pescado", "vegetales", "ligero"]
 - "rápido" → ["pasta", "tacos", "sandwich", "rapido", "facil"]
 - "reconfortante" → ["sopa", "pasta", "casero", "tradicional"]
 - "mexicano" → ["tacos", "enchiladas", "mexicano", "picante"]
 - "italiano" → ["pasta", "pizza", "italiano", "risotto"]
+
+INGREDIENTES - INCLUYE TODAS LAS VARIACIONES:
+- "carne" → ["carne", "carne_molida", "asado", "tapa_de_asado", "res", "vacuna", "milanesa", "arrachera", "alambre", "paleta"]
+- "pollo" → ["pollo", "pechuga", "chicken", "pollo_asado"]
+- "pescado" → ["pescado", "merluza", "brotola", "abadejo", "lenguado"]
+- "queso" → ["queso", "queso_crema", "queso_cremoso", "roquefort", "cheddar", "manchego"]
+- "pasta" → ["pasta", "fideos", "spaghetti", "noodles"]
 
 Responde SOLO con JSON válido:
 {
