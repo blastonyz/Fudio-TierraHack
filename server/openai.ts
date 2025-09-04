@@ -28,35 +28,30 @@ export async function interpretUserQuery(userQuery: string): Promise<{
   intent: string;
 }> {
   try {
-    const prompt = `Interpreta la consulta "${userQuery}" y extrae información para búsqueda de recetas.
+    const prompt = `Eres un experto en cocina interpretando mensajes conversacionales. 
+El usuario dice: "${userQuery}"
 
-SI EL USUARIO PIDE PESCADO, CARNE, POLLO, ETC., ASEGÚRATE DE INCLUIR TODAS LAS VARIACIONES EN ingredients[]
+INTERPRETA DE FORMA AMPLIA Y CONVERSACIONAL:
 
-CONVIERTE conceptos vagos en términos específicos y EXPANDE ingredientes a todas sus variaciones:
+Frases comunes y su interpretación:
+- "algo con carne", "quiero carne", "tengo ganas de carne" → buscar TODAS las recetas con carne
+- "algo del mar", "pescado", "mariscos" → buscar TODAS las recetas de mar
+- "algo rico", "qué puedo comer", "tengo hambre" → búsqueda general
+- "algo rápido", "no tengo tiempo" → recetas fáciles
+- "para compartir", "para varios" → recetas abundantes
 
-Conceptos generales:
-- "liviano/saludable" → ["ensalada", "pollo", "pescado", "vegetales", "ligero"]
-- "rápido" → ["pasta", "tacos", "sandwich", "rapido", "facil"]
-- "reconfortante" → ["sopa", "pasta", "casero", "tradicional"]
-- "mexicano" → ["tacos", "enchiladas", "mexicano", "picante"]
-- "italiano" → ["pasta", "pizza", "italiano", "risotto"]
+EXPANDE INGREDIENTES A TODAS SUS VARIACIONES:
+- CARNE: ["carne", "res", "asado", "tapa_de_asado", "tapa_asado", "milanesa", "milanesas", "molida", "vacuno", "bistec", "alambre"]
+- PESCADO/MAR: ["pescado", "merluza", "salmon", "atun", "trucha", "lenguado", "mariscos", "camarones", "langostinos", "mar"]
+- POLLO: ["pollo", "pechuga", "muslo", "alitas", "wings"]
 
-INGREDIENTES - INCLUYE TODAS LAS VARIACIONES (MUY IMPORTANTE):
-- "carne" → ["carne", "carne_molida", "asado", "tapa_de_asado", "res", "vacuna", "milanesa", "arrachera", "alambre", "paleta"]
-- "pollo" → ["pollo", "pechuga", "chicken", "pollo_asado"]
-- "pescado" → ["pescado", "pescado_blanco", "merluza", "brotola", "abadejo", "lenguado", "salmon", "atun", "trucha", "camarones", "mariscos", "ceviche"]
-- "queso" → ["queso", "queso_crema", "queso_cremoso", "roquefort", "cheddar", "manchego"]
-- "pasta" → ["pasta", "fideos", "spaghetti", "noodles", "tallarines"]
-
-IMPORTANTE: Si alguien pide "pescado" o "recetas con pescado", incluye TODAS las variaciones en ingredients[]
+REGLAS IMPORTANTES:
+1. Si mencionan un ingrediente, incluye TODAS sus variaciones
+2. Interpreta frases coloquiales de manera amplia
+3. No seas restrictivo, sé inclusivo con los resultados
 
 Responde SOLO con JSON válido:
-{
-  "searchTerms": ["términos clave para buscar"],
-  "ingredients": ["ingredientes mencionados"],
-  "category": "tipo de comida",
-  "intent": "intención del usuario"
-}`;
+{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"tipo","intent":"buscar_recetas"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
@@ -96,21 +91,16 @@ export async function generateRecipeMatching(
     // PASO 3: Prompt para IA más conversacional
     const recipesWithTitles = availableRecipes.map((r, i) => `${i+1}. ${r.title} (${r.id})`).join('\n');
     
-    const systemPrompt = `De estas ${availableRecipes.length} recetas, selecciona las 4 mejores para: "${userQuery}"
+    const systemPrompt = `Eres un asistente de cocina amigable. El usuario busca: "${userQuery}"
 
-RECETAS DISPONIBLES:
+Recetas disponibles:
 ${recipesWithTitles}
 
-IMPORTANTE: 
-1. Selecciona las 4 recetas más relevantes
-2. Menciona ESPECÍFICAMENTE los nombres de al menos 2-3 recetas
-3. Sé entusiasta y descriptivo sobre las recetas
+Selecciona las mejores recetas que coincidan con lo que el usuario busca.
+Responde de forma natural y entusiasta mencionando los nombres específicos de las recetas.
 
-JSON:
-{
-"recipeIds":["id1","id2","id3","id4"],
-"personalizedResponse":"[Ejemplo: '¡Qué delicia! Te encontré unas Empanadas Argentinas perfectas para compartir, unas Milanesas con Puré súper jugosas que te van a encantar, y unos Tacos de Alambre con todo el sabor mexicano 🤤 También tengo Arepas rellenas que están increíbles!']"
-}`;
+IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
+{"recipeIds":["id1","id2","id3","id4"],"personalizedResponse":"Tu respuesta conversacional aquí"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
