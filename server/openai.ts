@@ -59,7 +59,7 @@ Responde SOLO con JSON válido:
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.0-flash-exp",
       config: {
         responseMimeType: "application/json",
       },
@@ -113,7 +113,7 @@ JSON:
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.0-flash-exp",
       config: {
         responseMimeType: "application/json",
         maxOutputTokens: 100,
@@ -256,7 +256,7 @@ Responde SOLO con JSON válido:
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.0-flash-exp",
       config: {
         responseMimeType: "application/json",
       },
@@ -331,7 +331,7 @@ Agrupa por categorías y calcula cantidades totales. Responde SOLO con JSON vál
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.0-flash-exp",
       config: {
         responseMimeType: "application/json",
       },
@@ -346,7 +346,7 @@ Agrupa por categorías y calcula cantidades totales. Responde SOLO con JSON vál
   } catch (error) {
     console.error('Error generating shopping list:', error);
     // Fallback - simple list
-    const uniqueIngredients = [...new Set(recipes.flatMap(r => r.ingredients || []))];
+    const uniqueIngredients = Array.from(new Set(recipes.flatMap(r => r.ingredients || [])));
     
     return {
       categories: [{

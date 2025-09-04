@@ -284,14 +284,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
               );
             });
             
-            // Si hay ingredientes, buscar matches - MEJORADO para búsqueda bidireccional
+            // BÚSQUEDA ROBUSTA DE INGREDIENTES - Normaliza cantidades, espacios, plurales
             const matchesIngredients = detectedIngredients.length === 0 || 
               detectedIngredients.some(ing => 
                 recipe.ingredients?.some((recIng: string) => {
-                  const ingLower = ing.toLowerCase();
-                  const recIngLower = recIng.toLowerCase();
-                  // Búsqueda bidireccional: "pescado" encuentra "pescado_blanco" y viceversa
-                  return recIngLower.includes(ingLower) || ingLower.includes(recIngLower);
+                  // Normalizar ingrediente de la receta: quitar cantidades y normalizar texto
+                  const normalizedRecipeIng = recIng
+                    .toLowerCase()
+                    .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '') // Quitar cantidades
+                    .replace(/\s+/g, ' ') // Normalizar espacios múltiples
+                    .replace(/\s/g, '_') // Convertir espacios a guiones bajos
+                    .replace(/[^\w_]/g, '') // Quitar caracteres especiales
+                    .replace(/s$/, ''); // Quitar plural simple (milanesas -> milanesa)
+                  
+                  // Normalizar ingrediente detectado
+                  const normalizedDetectedIng = ing.toLowerCase().replace(/\s/g, '_').replace(/s$/, '');
+                  
+                  // Búsqueda bidireccional robusta
+                  return normalizedRecipeIng.includes(normalizedDetectedIng) || 
+                         normalizedDetectedIng.includes(normalizedRecipeIng) ||
+                         recIng.toLowerCase().includes(ing.toLowerCase());
                 })
               );
             
@@ -321,10 +333,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (detectedIngredients.length > 0) {
           score += detectedIngredients.filter(ing => 
             recipe.ingredients?.some((recIng: string) => {
-              const ingLower = ing.toLowerCase();
-              const recIngLower = recIng.toLowerCase();
-              // Búsqueda bidireccional para mejor scoring
-              return recIngLower.includes(ingLower) || ingLower.includes(recIngLower);
+              // Usar la misma normalización robusta para scoring
+              const normalizedRecipeIng = recIng
+                .toLowerCase()
+                .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '')
+                .replace(/\s+/g, ' ')
+                .replace(/\s/g, '_')
+                .replace(/[^\w_]/g, '')
+                .replace(/s$/, '');
+              
+              const normalizedDetectedIng = ing.toLowerCase().replace(/\s/g, '_').replace(/s$/, '');
+              
+              return normalizedRecipeIng.includes(normalizedDetectedIng) || 
+                     normalizedDetectedIng.includes(normalizedRecipeIng) ||
+                     recIng.toLowerCase().includes(ing.toLowerCase());
             })
           ).length * 3;
         }
@@ -371,7 +393,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (userId) {
           await storage.saveChatMessage({
             userId,
-            userMessage: originalQuery,
+            userMessage: originalQuery || '',
             aiResponse: noRecipesResponse.briefResponse,
             recipeResults: [],
             searchContext: {
@@ -800,8 +822,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         request,
         {
           dietaryRestrictions: user.dietaryRestrictions || [],
-          cookingStyle: user.cookingStyle,
-          maxCookingTime: user.maxCookingTime,
+          cookingStyle: user.cookingStyle || undefined,
+          maxCookingTime: user.maxCookingTime || undefined,
         },
         availableRecipes
       );
