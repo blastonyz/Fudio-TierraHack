@@ -352,12 +352,13 @@ export default function Chat() {
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
               <svg 
-                viewBox="0 0 24 24" 
+                viewBox="0 0 32 32" 
                 className="w-4 h-4 text-white fill-current"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <path d="M8.5 2C7 2 6 3 6 4.5c0 .8.4 1.5 1 2v1.5c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V6.5c.6-.5 1-1.2 1-2C18 3 17 2 15.5 2S13 3 13 4.5c0-.8-.7-1.5-1.5-1.5S10 3.7 10 4.5C10 3 9 2 8.5 2z"/>
-                <path d="M6 8v11c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V8H6z"/>
+                <path d="M16 3c-2.5 0-4.5 1.8-4.5 4 0 1.2.5 2.3 1.3 3.1v1.4c0 1.1.9 2 2 2h2.4c1.1 0 2-.9 2-2V10.1c.8-.8 1.3-1.9 1.3-3.1 0-2.2-2-4-4.5-4z"/>
+                <ellipse cx="16" cy="20" rx="9" ry="8" opacity="0.9"/>
+                <path d="M7.5 13.5c0-1 .8-1.8 1.8-1.8h13.4c1 0 1.8.8 1.8 1.8v12c0 2.2-1.8 4-4 4H11.5c-2.2 0-4-1.8-4-4v-12z" opacity="0.85"/>
               </svg>
             </div>
             <div>
@@ -450,12 +451,13 @@ export default function Chat() {
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
                 <svg 
-                  viewBox="0 0 24 24" 
+                  viewBox="0 0 32 32" 
                   className="w-6 h-6 text-white fill-current"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  <path d="M8.5 2C7 2 6 3 6 4.5c0 .8.4 1.5 1 2v1.5c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V6.5c.6-.5 1-1.2 1-2C18 3 17 2 15.5 2S13 3 13 4.5c0-.8-.7-1.5-1.5-1.5S10 3.7 10 4.5C10 3 9 2 8.5 2z"/>
-                  <path d="M6 8v11c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V8H6z"/>
+                  <path d="M16 3c-2.5 0-4.5 1.8-4.5 4 0 1.2.5 2.3 1.3 3.1v1.4c0 1.1.9 2 2 2h2.4c1.1 0 2-.9 2-2V10.1c.8-.8 1.3-1.9 1.3-3.1 0-2.2-2-4-4.5-4z"/>
+                  <ellipse cx="16" cy="20" rx="9" ry="8" opacity="0.9"/>
+                  <path d="M7.5 13.5c0-1 .8-1.8 1.8-1.8h13.4c1 0 1.8.8 1.8 1.8v12c0 2.2-1.8 4-4 4H11.5c-2.2 0-4-1.8-4-4v-12z" opacity="0.85"/>
                 </svg>
               </div>
               <div className="flex-1">
