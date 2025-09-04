@@ -351,7 +351,14 @@ export default function Chat() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
-              <span className="text-white text-sm">👨‍🍳</span>
+              <svg 
+                viewBox="0 0 24 24" 
+                className="w-4 h-4 text-white fill-current"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path d="M8.5 2C7 2 6 3 6 4.5c0 .8.4 1.5 1 2v1.5c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V6.5c.6-.5 1-1.2 1-2C18 3 17 2 15.5 2S13 3 13 4.5c0-.8-.7-1.5-1.5-1.5S10 3.7 10 4.5C10 3 9 2 8.5 2z"/>
+                <path d="M6 8v11c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V8H6z"/>
+              </svg>
             </div>
             <div>
               <h1 className="text-lg font-bold text-foreground">Fudio</h1>
@@ -442,7 +449,14 @@ export default function Chat() {
           <div className="glass-card rounded-3xl p-4 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
-                <span className="text-white text-lg">👨‍🍳</span>
+                <svg 
+                  viewBox="0 0 24 24" 
+                  className="w-6 h-6 text-white fill-current"
+                  xmlns="http://www.w3.org/2000/svg"
+                >
+                  <path d="M8.5 2C7 2 6 3 6 4.5c0 .8.4 1.5 1 2v1.5c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V6.5c.6-.5 1-1.2 1-2C18 3 17 2 15.5 2S13 3 13 4.5c0-.8-.7-1.5-1.5-1.5S10 3.7 10 4.5C10 3 9 2 8.5 2z"/>
+                  <path d="M6 8v11c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V8H6z"/>
+                </svg>
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-foreground mb-2">
