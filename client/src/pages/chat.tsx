@@ -351,7 +351,7 @@ export default function Chat() {
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
-              <i className="fas fa-utensils text-white text-sm"></i>
+              <span className="text-white text-sm">👨‍🍳</span>
             </div>
             <div>
               <h1 className="text-lg font-bold text-foreground">Fudio</h1>
@@ -442,7 +442,7 @@ export default function Chat() {
           <div className="glass-card rounded-3xl p-4 border border-primary/20 animate-slide-up">
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
-                <i className="fas fa-utensils text-white text-lg"></i>
+                <span className="text-white text-lg">👨‍🍳</span>
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-foreground mb-2">
