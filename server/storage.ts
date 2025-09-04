@@ -167,11 +167,15 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (filters?.tags && filters.tags.length > 0) {
-      whereConditions.push(sql`${recipes.tags} && ${filters.tags}`);
+      // Convert JavaScript array to PostgreSQL array format
+      const tagsArray = `{${filters.tags.map(tag => `"${tag}"`).join(',')}}`;
+      whereConditions.push(sql`${recipes.tags} && ${tagsArray}`);
     }
 
     if (filters?.ingredients && filters.ingredients.length > 0) {
-      whereConditions.push(sql`${recipes.ingredients} && ${filters.ingredients}`);
+      // Convert JavaScript array to PostgreSQL array format
+      const ingredientsArray = `{${filters.ingredients.map(ing => `"${ing}"`).join(',')}}`;
+      whereConditions.push(sql`${recipes.ingredients} && ${ingredientsArray}`);
     }
 
     let query = db.select().from(recipes)
