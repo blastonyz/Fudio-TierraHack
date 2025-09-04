@@ -226,10 +226,36 @@ export class DatabaseStorage implements IStorage {
         sql`array_to_string(${recipes.tags}, ' ') ILIKE ${'%' + query + '%'}`
       );
       
-      // Búsqueda en ingredientes también
+      // Búsqueda en ingredientes también - MEJORADA para búsqueda inteligente
       searchConditions.push(
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + query + '%'}`
       );
+      
+      // Búsqueda inteligente específica para términos comunes de carnes
+      const lowerQuery = query.toLowerCase();
+      if (lowerQuery.includes('carne') || lowerQuery.includes('res') || lowerQuery.includes('asado')) {
+        searchConditions.push(
+          sql`(
+            array_to_string(${recipes.ingredients}, ' ') ILIKE '%carne%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%asado%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%res%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%vacuna%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%milanesa%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%arrachera%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%alambre%'
+          )`
+        );
+      }
+      
+      if (lowerQuery.includes('pollo') || lowerQuery.includes('chicken')) {
+        searchConditions.push(
+          sql`(
+            array_to_string(${recipes.ingredients}, ' ') ILIKE '%pollo%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%pechuga%'
+            OR array_to_string(${recipes.ingredients}, ' ') ILIKE '%chicken%'
+          )`
+        );
+      }
       
       whereConditions.push(or(...searchConditions));
     }
