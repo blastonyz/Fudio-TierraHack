@@ -267,47 +267,85 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
       console.log('All search terms:', allSearchTerms);
       
+      // DEBUG: Agregar logs detallados
+      console.log('DEBUG - detectedIngredients:', detectedIngredients);
+      console.log('DEBUG - allSearchTerms:', allSearchTerms);
+      console.log('DEBUG - Total recipes from DB:', allRecipes.length);
+      
       // Si no hay query ni ingredientes, usar todas las recetas activas
       const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) 
         ? allRecipes 
         : allRecipes.filter((recipe: any) => {
             if (!recipe) return false;
             
+            // DEBUG: Log para cada receta
+            if (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco')) {
+              console.log(`DEBUG - Checking recipe: ${recipe.title}`);
+              console.log(`DEBUG - Recipe ingredients:`, recipe.ingredients?.slice(0, 3));
+            }
+            
             // Buscar coincidencias con términos interpretados
             const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
               const termLower = (term || '').toLowerCase();
-              return (
+              const matches = (
                 recipe.title?.toLowerCase().includes(termLower) ||
                 recipe.description?.toLowerCase().includes(termLower) ||
                 recipe.tags?.some((tag: string) => tag.toLowerCase().includes(termLower)) ||
                 JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(termLower)
               );
+              
+              if (matches && (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco'))) {
+                console.log(`DEBUG - Recipe ${recipe.title} matches term: ${termLower}`);
+              }
+              
+              return matches;
             });
             
-            // BÚSQUEDA ROBUSTA DE INGREDIENTES - Normaliza cantidades, espacios, plurales
+            // BÚSQUEDA ROBUSTA DE INGREDIENTES - con logs detallados
             const matchesIngredients = detectedIngredients.length === 0 || 
-              detectedIngredients.some(ing => 
-                recipe.ingredients?.some((recIng: string) => {
-                  // Normalizar ingrediente de la receta: quitar cantidades y normalizar texto
+              detectedIngredients.some(ing => {
+                const hasMatch = recipe.ingredients?.some((recIng: string) => {
+                  // Normalizar ingrediente de la receta
                   const normalizedRecipeIng = recIng
                     .toLowerCase()
                     .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '') // Quitar cantidades
                     .replace(/\s+/g, ' ') // Normalizar espacios múltiples
+                    .trim() // Quitar espacios al inicio/final
                     .replace(/\s/g, '_') // Convertir espacios a guiones bajos
                     .replace(/[^\w_]/g, '') // Quitar caracteres especiales
-                    .replace(/s$/, ''); // Quitar plural simple (milanesas -> milanesa)
+                    .replace(/s$/, ''); // Quitar plural simple
                   
                   // Normalizar ingrediente detectado
                   const normalizedDetectedIng = ing.toLowerCase().replace(/\s/g, '_').replace(/s$/, '');
                   
                   // Búsqueda bidireccional robusta
-                  return normalizedRecipeIng.includes(normalizedDetectedIng) || 
-                         normalizedDetectedIng.includes(normalizedRecipeIng) ||
-                         recIng.toLowerCase().includes(ing.toLowerCase());
-                })
-              );
+                  const match = normalizedRecipeIng.includes(normalizedDetectedIng) || 
+                               normalizedDetectedIng.includes(normalizedRecipeIng) ||
+                               recIng.toLowerCase().includes(ing.toLowerCase());
+                  
+                  // DEBUG para ingredientes de carne
+                  if ((ing.includes('carne') || ing.includes('asado') || ing.includes('milanesa')) && 
+                      (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco'))) {
+                    console.log(`DEBUG INGREDIENT MATCH for ${recipe.title}:`);
+                    console.log(`  Original: "${recIng}" → Normalized: "${normalizedRecipeIng}"`);
+                    console.log(`  Detected: "${ing}" → Normalized: "${normalizedDetectedIng}"`);
+                    console.log(`  Match result: ${match}`);
+                  }
+                  
+                  return match;
+                });
+                
+                return hasMatch;
+              });
             
-            return matchesTerms || matchesIngredients;
+            const finalMatch = matchesTerms || matchesIngredients;
+            
+            // DEBUG para recetas de carne
+            if (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco')) {
+              console.log(`DEBUG - Final result for ${recipe.title}: matchesTerms=${matchesTerms}, matchesIngredients=${matchesIngredients}, final=${finalMatch}`);
+            }
+            
+            return finalMatch;
           });
       
       // OPTIMIZADO: Scoring más rápido
