@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -28,10 +28,72 @@ export default function Profile() {
   const [cookingStyle, setCookingStyle] = useState((user as any)?.cookingStyle || "");
   const [maxCookingTime, setMaxCookingTime] = useState((user as any)?.maxCookingTime || 30);
   const [prefersFewUtensils, setPrefersFewUtensils] = useState((user as any)?.prefersFewUtensils || false);
+  
+  // PWA Installation states
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [canInstall, setCanInstall] = useState(false);
 
   const { data: userStats } = useQuery<UserStats>({
     queryKey: ["/api/user/stats"],
   });
+
+  // PWA Installation logic
+  useEffect(() => {
+    const handleBeforeInstallPrompt = (e: any) => {
+      // Prevent the mini-infobar from appearing on mobile
+      e.preventDefault();
+      // Stash the event so it can be triggered later
+      setDeferredPrompt(e);
+      setCanInstall(true);
+    };
+
+    const handleAppInstalled = () => {
+      setCanInstall(false);
+      setDeferredPrompt(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    // Check if app is already installed
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      setCanInstall(false);
+    }
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) {
+      // Fallback for iOS or browsers that don't support the API
+      toast({
+        title: "Agregar a pantalla de inicio",
+        description: "Para agregar Fudio a tu pantalla de inicio, usa el menú 'Compartir' de tu navegador y selecciona 'Agregar a pantalla de inicio'.",
+        duration: 8000,
+      });
+      return;
+    }
+
+    // Show the install prompt
+    deferredPrompt.prompt();
+    
+    // Wait for the user to respond to the prompt
+    const { outcome } = await deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      toast({
+        title: "¡Perfecto!",
+        description: "Fudio se está instalando en tu celular. ¡Ya tendrás acceso directo!",
+      });
+    }
+    
+    // Clear the deferred prompt
+    setDeferredPrompt(null);
+    setCanInstall(false);
+  };
 
   const updatePreferencesMutation = useMutation({
     mutationFn: async (preferences: any) => {
@@ -324,6 +386,24 @@ export default function Profile() {
         {/* Settings */}
         <div className="space-y-4">
           <h3 className="text-lg font-semibold text-foreground">Configuración</h3>
+          
+          {/* Install App Button */}
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-left bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-950 dark:to-blue-950 border border-green-200/50 dark:border-green-700/50 hover:from-green-100 hover:to-blue-100 dark:hover:from-green-900 dark:hover:to-blue-900"
+            onClick={handleInstallApp}
+            data-testid="button-install-app"
+          >
+            <i className="fas fa-mobile-alt mr-3 text-green-600 dark:text-green-400"></i>
+            <div className="flex flex-col items-start">
+              <span className="font-medium text-green-800 dark:text-green-200">
+                📱 Agregar a tu celular
+              </span>
+              <span className="text-xs text-green-600 dark:text-green-300 mt-1">
+                Instala la app para acceso rápido
+              </span>
+            </div>
+          </Button>
           
           <Button
             variant="ghost"
