@@ -266,6 +266,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Búsqueda inteligente usando términos interpretados
       const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
       console.log('All search terms:', allSearchTerms);
+
+      // NUEVO: Detectar si es búsqueda específica de ingredientes
+      const specificIngredients = ['carne', 'res', 'asado', 'pescado', 'merluza', 'salmon', 'atun', 'pollo', 'pechuga'];
+      const isSpecificIngredientSearch = detectedIngredients.some(ing => 
+        specificIngredients.some(specific => 
+          ing.toLowerCase().includes(specific) || specific.includes(ing.toLowerCase())
+        )
+      );
+      
+      console.log('Is specific ingredient search:', isSpecificIngredientSearch, 'for ingredients:', detectedIngredients);
       
       
       // Si no hay query ni ingredientes, usar todas las recetas activas
@@ -317,7 +327,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 return hasMatch;
               });
             
-            return matchesTerms || matchesIngredients;
+            // NUEVO: Lógica dual - riguroso para ingredientes específicos
+            if (isSpecificIngredientSearch) {
+              // Modo riguroso: DEBE tener el ingrediente específico
+              return matchesIngredients;
+            } else {
+              // Modo flexible: puede coincidir con términos o ingredientes  
+              return matchesTerms || matchesIngredients;
+            }
           });
       
       // OPTIMIZADO: Scoring más rápido
@@ -341,7 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         
         if (detectedIngredients.length > 0) {
-          score += detectedIngredients.filter(ing => 
+          const ingredientMatches = detectedIngredients.filter(ing => 
             recipe.ingredients?.some((recIng: string) => {
               // Usar la misma normalización robusta para scoring
               const normalizedRecipeIng = recIng
@@ -358,7 +375,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
                      normalizedDetectedIng.includes(normalizedRecipeIng) ||
                      recIng.toLowerCase().includes(ing.toLowerCase());
             })
-          ).length * 3;
+          ).length;
+          
+          // NUEVO: Scoring adaptativo según tipo de búsqueda
+          if (isSpecificIngredientSearch) {
+            // Búsqueda específica: MUCHO peso a ingredientes exactos
+            score += ingredientMatches * 15;
+          } else {
+            // Búsqueda general: peso normal
+            score += ingredientMatches * 3;
+          }
         }
         
         if (filters?.difficulty === recipe.difficulty) score += 2;
