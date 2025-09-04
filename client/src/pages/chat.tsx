@@ -352,13 +352,13 @@ export default function Chat() {
           <div className="flex items-center space-x-3">
             <div className="w-8 h-8 food-gradient rounded-xl flex items-center justify-center shadow-md">
               <svg 
-                viewBox="0 0 32 32" 
+                viewBox="0 0 24 24" 
                 className="w-4 h-4 text-white fill-current"
                 xmlns="http://www.w3.org/2000/svg"
               >
-                <path d="M16 3c-2.5 0-4.5 1.8-4.5 4 0 1.2.5 2.3 1.3 3.1v1.4c0 1.1.9 2 2 2h2.4c1.1 0 2-.9 2-2V10.1c.8-.8 1.3-1.9 1.3-3.1 0-2.2-2-4-4.5-4z"/>
-                <ellipse cx="16" cy="20" rx="9" ry="8" opacity="0.9"/>
-                <path d="M7.5 13.5c0-1 .8-1.8 1.8-1.8h13.4c1 0 1.8.8 1.8 1.8v12c0 2.2-1.8 4-4 4H11.5c-2.2 0-4-1.8-4-4v-12z" opacity="0.85"/>
+                <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.5.8 2.8 2 3.5v1c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-1c1.2-.7 2-2 2-3.5C16.5 4 14.5 2 12 2z" fill-opacity="0.9"/>
+                <rect x="6" y="11" width="12" height="9" rx="2" ry="2" fill-opacity="0.8"/>
+                <path d="M6 11h12c1.1 0 2 .9 2 2v5c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2v-5c0-1.1.9-2 2-2z" fill-opacity="0.6"/>
               </svg>
             </div>
             <div>
@@ -451,13 +451,13 @@ export default function Chat() {
             <div className="flex items-start space-x-4">
               <div className="w-12 h-12 food-gradient rounded-2xl flex items-center justify-center flex-shrink-0 shadow-lg animate-bounce-soft">
                 <svg 
-                  viewBox="0 0 32 32" 
+                  viewBox="0 0 24 24" 
                   className="w-6 h-6 text-white fill-current"
                   xmlns="http://www.w3.org/2000/svg"
                 >
-                  <path d="M16 3c-2.5 0-4.5 1.8-4.5 4 0 1.2.5 2.3 1.3 3.1v1.4c0 1.1.9 2 2 2h2.4c1.1 0 2-.9 2-2V10.1c.8-.8 1.3-1.9 1.3-3.1 0-2.2-2-4-4.5-4z"/>
-                  <ellipse cx="16" cy="20" rx="9" ry="8" opacity="0.9"/>
-                  <path d="M7.5 13.5c0-1 .8-1.8 1.8-1.8h13.4c1 0 1.8.8 1.8 1.8v12c0 2.2-1.8 4-4 4H11.5c-2.2 0-4-1.8-4-4v-12z" opacity="0.85"/>
+                  <path d="M12 2C9.5 2 7.5 4 7.5 6.5c0 1.5.8 2.8 2 3.5v1c0 .6.4 1 1 1h3c.6 0 1-.4 1-1v-1c1.2-.7 2-2 2-3.5C16.5 4 14.5 2 12 2z" fill-opacity="0.9"/>
+                  <rect x="6" y="11" width="12" height="9" rx="2" ry="2" fill-opacity="0.8"/>
+                  <path d="M6 11h12c1.1 0 2 .9 2 2v5c0 1.1-.9 2-2 2H6c-1.1 0-2-.9-2-2v-5c0-1.1.9-2 2-2z" fill-opacity="0.6"/>
                 </svg>
               </div>
               <div className="flex-1">
