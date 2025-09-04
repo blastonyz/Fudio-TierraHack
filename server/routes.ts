@@ -578,7 +578,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Pexels image search endpoint
+  // Simple in-memory cache for Pexels images
+  const imageCache = new Map();
+  const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
+  let lastRequestTime = 0;
+  const MIN_REQUEST_INTERVAL = 200; // 200ms between requests
+
+  // Pexels image search endpoint with caching and rate limiting
   app.get('/api/images/search', async (req: any, res) => {
     try {
       const { query, per_page = 1 } = req.query;
@@ -587,15 +593,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Query parameter is required" });
       }
 
+      // Check cache first
+      const cacheKey = query.toLowerCase();
+      const cached = imageCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        return res.json(cached.data);
+      }
+
       const pexelsApiKey = process.env.PEXELS_API_KEY;
       if (!pexelsApiKey) {
         return res.status(500).json({ message: "Pexels API key not configured" });
       }
 
+      // Rate limiting: wait if needed
+      const now = Date.now();
+      const timeSinceLastRequest = now - lastRequestTime;
+      if (timeSinceLastRequest < MIN_REQUEST_INTERVAL) {
+        await new Promise(resolve => setTimeout(resolve, MIN_REQUEST_INTERVAL - timeSinceLastRequest));
+      }
+      lastRequestTime = Date.now();
+
       // Search for food-related images using Pexels API
       const searchQuery = `${query} food recipe cooking dish`;
       const pexelsResponse = await fetch(
-        `https://api.pexels.com/v1/search?query=${encodeURIComponent(searchQuery)}&per_page=${per_page}&category=food`,
+        `https://api.pexels.com/v1/search?query=${encodeURIComponent(searchQuery)}&per_page=${per_page}`,
         {
           headers: {
             'Authorization': pexelsApiKey,
@@ -610,24 +631,44 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const data = await pexelsResponse.json();
       
       // Return the first image if available
+      let responseData;
       if (data.photos && data.photos.length > 0) {
         const photo = data.photos[0];
-        res.json({
+        responseData = {
           imageUrl: photo.src.medium, // Medium size for web display
           alt: photo.alt || `${query} recipe`,
           photographer: photo.photographer,
           photographerUrl: photo.photographer_url,
           pexelsUrl: photo.url,
-        });
+        };
       } else {
-        res.json({
+        responseData = {
           imageUrl: null,
           alt: `${query} recipe`,
           message: "No images found",
+        };
+      }
+
+      // Cache the result
+      imageCache.set(cacheKey, {
+        data: responseData,
+        timestamp: Date.now()
+      });
+
+      res.json(responseData);
+    } catch (error: any) {
+      console.error("Pexels image search error:", error);
+      
+      // If rate limited, return a default response
+      if (error.message?.includes('429')) {
+        // Return a generic food image URL or null
+        return res.json({
+          imageUrl: null,
+          alt: `${req.query.query} recipe`,
+          message: "Using default image due to rate limit",
         });
       }
-    } catch (error) {
-      console.error("Pexels image search error:", error);
+      
       res.status(500).json({ 
         imageUrl: null,
         message: "Failed to fetch image" 

@@ -234,11 +234,13 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(or(...searchConditions));
     }
 
-    // ARREGLADO: Búsqueda de ingredientes con formato PostgreSQL correcto
+    // MEJORADO: Búsqueda de ingredientes - busca recetas que contengan CUALQUIERA de los ingredientes
     if (ingredients && ingredients.length > 0) {
-      // Formatear array para PostgreSQL correctamente
-      const pgArray = `{${ingredients.map(ing => `"${ing.replace(/"/g, '\\"')}"`).join(',')}}`;
-      whereConditions.push(sql`${recipes.ingredients} && ${pgArray}::text[]`);
+      const ingredientConditions = ingredients.map(ing => 
+        sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
+      );
+      // Usar OR para encontrar recetas con CUALQUIERA de los ingredientes
+      whereConditions.push(or(...ingredientConditions));
     }
 
     // Filtros de tiempo (funcionan correctamente)

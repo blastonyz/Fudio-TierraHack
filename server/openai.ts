@@ -89,15 +89,23 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    // PASO 3: Prompt ultra-simple para IA
-    const systemPrompt = `De estas ${availableRecipes.length} recetas, selecciona exactamente 4 para: "${userQuery}"
+    // PASO 3: Prompt para IA más conversacional
+    const recipesWithTitles = availableRecipes.map((r, i) => `${i+1}. ${r.title} (${r.id})`).join('\n');
+    
+    const systemPrompt = `De estas ${availableRecipes.length} recetas, selecciona las 4 mejores para: "${userQuery}"
 
-${availableRecipes.map((r, i) => `${i+1}. ${r.id}`).join('\n')}
+RECETAS DISPONIBLES:
+${recipesWithTitles}
+
+IMPORTANTE: 
+1. Selecciona las 4 recetas más relevantes
+2. Menciona ESPECÍFICAMENTE los nombres de al menos 2-3 recetas
+3. Sé entusiasta y descriptivo sobre las recetas
 
 JSON:
 {
-"recipeIds":["${availableRecipes[0]?.id || ''}","${availableRecipes[1]?.id || ''}","${availableRecipes[2]?.id || ''}","${availableRecipes[3]?.id || ''}"],
-"personalizedResponse":"¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?"
+"recipeIds":["id1","id2","id3","id4"],
+"personalizedResponse":"[Ejemplo: '¡Qué delicia! Te encontré unas Empanadas Argentinas perfectas para compartir, unas Milanesas con Puré súper jugosas que te van a encantar, y unos Tacos de Alambre con todo el sabor mexicano 🤤 También tengo Arepas rellenas que están increíbles!']"
 }`;
 
     const response = await ai.models.generateContent({
