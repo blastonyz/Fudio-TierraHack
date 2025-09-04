@@ -173,9 +173,11 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (filters?.ingredients && filters.ingredients.length > 0) {
-      // Convert JavaScript array to PostgreSQL array format
-      const ingredientsArray = `{${filters.ingredients.map(ing => `"${ing}"`).join(',')}}`;
-      whereConditions.push(sql`${recipes.ingredients} && ${ingredientsArray}`);
+      // Buscar recetas que contengan CUALQUIERA de los ingredientes
+      const ingredientConditions = filters.ingredients.map(ing => 
+        sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
+      );
+      whereConditions.push(or(...ingredientConditions));
     }
 
     let query = db.select().from(recipes)

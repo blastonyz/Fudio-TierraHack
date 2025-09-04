@@ -267,10 +267,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
       console.log('All search terms:', allSearchTerms);
       
-      // DEBUG: Agregar logs detallados
-      console.log('DEBUG - detectedIngredients:', detectedIngredients);
-      console.log('DEBUG - allSearchTerms:', allSearchTerms);
-      console.log('DEBUG - Total recipes from DB:', allRecipes.length);
       
       // Si no hay query ni ingredientes, usar todas las recetas activas
       const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) 
@@ -278,11 +274,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : allRecipes.filter((recipe: any) => {
             if (!recipe) return false;
             
-            // DEBUG: Log para cada receta
-            if (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco')) {
-              console.log(`DEBUG - Checking recipe: ${recipe.title}`);
-              console.log(`DEBUG - Recipe ingredients:`, recipe.ingredients?.slice(0, 3));
-            }
             
             // Buscar coincidencias con términos interpretados
             const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
@@ -294,14 +285,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(termLower)
               );
               
-              if (matches && (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco'))) {
-                console.log(`DEBUG - Recipe ${recipe.title} matches term: ${termLower}`);
-              }
-              
               return matches;
             });
             
-            // BÚSQUEDA ROBUSTA DE INGREDIENTES - con logs detallados
+            // BÚSQUEDA ROBUSTA DE INGREDIENTES - Normaliza cantidades, espacios, plurales
             const matchesIngredients = detectedIngredients.length === 0 || 
               detectedIngredients.some(ing => {
                 const hasMatch = recipe.ingredients?.some((recIng: string) => {
@@ -323,14 +310,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
                                normalizedDetectedIng.includes(normalizedRecipeIng) ||
                                recIng.toLowerCase().includes(ing.toLowerCase());
                   
-                  // DEBUG para ingredientes de carne
-                  if ((ing.includes('carne') || ing.includes('asado') || ing.includes('milanesa')) && 
-                      (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco'))) {
-                    console.log(`DEBUG INGREDIENT MATCH for ${recipe.title}:`);
-                    console.log(`  Original: "${recIng}" → Normalized: "${normalizedRecipeIng}"`);
-                    console.log(`  Detected: "${ing}" → Normalized: "${normalizedDetectedIng}"`);
-                    console.log(`  Match result: ${match}`);
-                  }
                   
                   return match;
                 });
@@ -338,14 +317,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 return hasMatch;
               });
             
-            const finalMatch = matchesTerms || matchesIngredients;
-            
-            // DEBUG para recetas de carne
-            if (recipe.title?.toLowerCase().includes('arepa') || recipe.title?.toLowerCase().includes('taco')) {
-              console.log(`DEBUG - Final result for ${recipe.title}: matchesTerms=${matchesTerms}, matchesIngredients=${matchesIngredients}, final=${finalMatch}`);
-            }
-            
-            return finalMatch;
+            return matchesTerms || matchesIngredients;
           });
       
       // OPTIMIZADO: Scoring más rápido
@@ -434,11 +406,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             userMessage: originalQuery || '',
             aiResponse: noRecipesResponse.briefResponse,
             recipeResults: [],
-            searchContext: {
-              detectedIngredients,
-              userPreferences,
-              timestamp: new Date(),
-            },
           });
         } else if (!userId) {
           // Guest session - just save in memory or skip
