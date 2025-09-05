@@ -49,6 +49,12 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           postId = match ? match[1] : videoUrl;
         }
 
+        // No intentar obtener thumbnail si es un placeholder
+        if (postId.includes('PLACEHOLDER') || postId.includes('placeholder')) {
+          setLoading(false);
+          return;
+        }
+
         try {
           const response = await fetch(`/api/instagram/thumbnail/${postId}`);
           if (response.ok) {
@@ -90,6 +96,16 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   const handleOpenVideo = () => {
     // Construir la URL completa de Instagram automáticamente
     const getVideoUrl = (videoId: string) => {
+      // No abrir si es placeholder
+      if (videoId.includes('PLACEHOLDER') || videoId.includes('placeholder')) {
+        toast({
+          title: "Video no disponible",
+          description: "El video de esta receta aún no está configurado",
+          variant: "destructive",
+        });
+        return null;
+      }
+
       // Si ya es una URL completa, usarla tal como está
       if (videoId.startsWith('https://')) {
         return videoId;
@@ -98,7 +114,10 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       return `https://www.instagram.com/reel/${videoId}`;
     };
     
-    window.open(getVideoUrl(recipe.videoUrl), '_blank');
+    const url = getVideoUrl(recipe.videoUrl);
+    if (url) {
+      window.open(url, '_blank');
+    }
   };
 
   const handleOpenCreatorProfile = () => {
