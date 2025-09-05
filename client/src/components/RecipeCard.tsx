@@ -30,8 +30,29 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   const { isAuthenticated } = useAuth();
   const [showSaveModal, setShowSaveModal] = useState(false);
   
-  // Automatically get Pexels image if needed
-  const { imageUrl, alt, isUsingPexels, photographer } = usePexelsImage(recipe.title, recipe.imageUrl);
+  // Get Instagram thumbnail or fallback to Pexels
+  const getInstagramThumbnail = (videoId: string) => {
+    // Si no hay videoId o es placeholder, return null para usar Pexels
+    if (!videoId || videoId.includes('PLACEHOLDER') || videoId.includes('placeholder')) {
+      return null;
+    }
+    
+    // Si ya es una URL completa, extraer el ID
+    if (videoId.startsWith('https://')) {
+      const match = videoId.match(/\/(?:reel|p)\/([A-Za-z0-9_-]+)/);
+      if (match) {
+        videoId = match[1];
+      } else {
+        return null;
+      }
+    }
+    
+    // Construir URL del thumbnail de Instagram
+    return `https://www.instagram.com/p/${videoId}/media/?size=m`;
+  };
+
+  const instagramImageUrl = getInstagramThumbnail(recipe.videoUrl);
+  const { imageUrl, alt, isUsingPexels, photographer } = usePexelsImage(recipe.title, instagramImageUrl || recipe.imageUrl);
 
   const handleSaveClick = () => {
     if (!isAuthenticated) {
