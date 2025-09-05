@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import SaveToCollectionModal from "./SaveToCollectionModal";
@@ -30,8 +30,46 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   const { isAuthenticated } = useAuth();
   const [showSaveModal, setShowSaveModal] = useState(false);
   
-  // Usar imageUrl directo de la base de datos si está disponible, sino Pexels
-  const { imageUrl, alt, isUsingPexels, photographer } = usePexelsImage(recipe.title, recipe.imageUrl);
+  // Hook para obtener thumbnail de Instagram o usar Pexels como fallback
+  const useInstagramThumbnail = (videoUrl: string, recipeTitle: string, fallbackImageUrl?: string) => {
+    const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+      const getThumbnail = async () => {
+        if (!videoUrl) {
+          setLoading(false);
+          return;
+        }
+
+        // Extraer postId del videoUrl (puede ser solo ID o URL completa)
+        let postId = videoUrl;
+        if (videoUrl.startsWith('https://')) {
+          const match = videoUrl.match(/\/(?:reel|p)\/([A-Za-z0-9_-]+)/);
+          postId = match ? match[1] : videoUrl;
+        }
+
+        try {
+          const response = await fetch(`/api/instagram/thumbnail/${postId}`);
+          if (response.ok) {
+            const data = await response.json();
+            setThumbnailUrl(data.thumbnailUrl);
+          }
+        } catch (error) {
+          console.log('Instagram thumbnail fetch failed:', error);
+        }
+        
+        setLoading(false);
+      };
+
+      getThumbnail();
+    }, [videoUrl]);
+
+    return { thumbnailUrl, loading };
+  };
+
+  const { thumbnailUrl: instagramThumbnail, loading: thumbnailLoading } = useInstagramThumbnail(recipe.videoUrl, recipe.title);
+  const { imageUrl, alt, isUsingPexels, photographer } = usePexelsImage(recipe.title, instagramThumbnail || recipe.imageUrl);
 
   const handleSaveClick = () => {
     if (!isAuthenticated) {
