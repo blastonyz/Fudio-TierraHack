@@ -50,7 +50,17 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   };
 
   const handleOpenVideo = () => {
-    window.open(recipe.videoUrl, '_blank');
+    // Construir la URL completa de Instagram automáticamente
+    const getVideoUrl = (videoId: string) => {
+      // Si ya es una URL completa, usarla tal como está
+      if (videoId.startsWith('https://')) {
+        return videoId;
+      }
+      // Si es solo el ID, construir la URL
+      return `https://www.instagram.com/reel/${videoId}`;
+    };
+    
+    window.open(getVideoUrl(recipe.videoUrl), '_blank');
   };
 
   const handleOpenCreatorProfile = () => {
