@@ -47,8 +47,14 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       }
     }
     
-    // Construir URL del thumbnail de Instagram
-    return `https://www.instagram.com/p/${videoId}/media/?size=m`;
+    // Probar usando el thumbnail embed de Instagram
+    // Instagram expone thumbnails a través de su embed system
+    try {
+      return `https://www.instagram.com/p/${videoId}/media/?size=m`;
+    } catch (error) {
+      console.log('Instagram thumbnail failed, using Pexels fallback');
+      return null;
+    }
   };
 
   const instagramImageUrl = getInstagramThumbnail(recipe.videoUrl);
