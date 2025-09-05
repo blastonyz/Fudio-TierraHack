@@ -298,10 +298,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return matches;
             });
             
-            // BÚSQUEDA ROBUSTA DE INGREDIENTES - Normaliza cantidades, espacios, plurales
+            // BÚSQUEDA ROBUSTA DE INGREDIENTES + TAGS
             const matchesIngredients = detectedIngredients.length === 0 || 
               detectedIngredients.some(ing => {
-                const hasMatch = recipe.ingredients?.some((recIng: string) => {
+                // Buscar en ingredientes
+                const hasIngredientMatch = recipe.ingredients?.some((recIng: string) => {
                   // Normalizar ingrediente de la receta
                   const normalizedRecipeIng = recIng
                     .toLowerCase()
@@ -320,11 +321,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
                                normalizedDetectedIng.includes(normalizedRecipeIng) ||
                                recIng.toLowerCase().includes(ing.toLowerCase());
                   
-                  
                   return match;
                 });
+
+                // NUEVO: Buscar también en tags y categorizedTags
+                const hasTagMatch = recipe.tags?.some((tag: string) => 
+                  tag.toLowerCase().includes(ing.toLowerCase()) ||
+                  ing.toLowerCase().includes(tag.toLowerCase())
+                );
+
+                const hasCategorizedTagMatch = recipe.categorizedTags && 
+                  JSON.stringify(recipe.categorizedTags).toLowerCase().includes(ing.toLowerCase());
                 
-                return hasMatch;
+                return hasIngredientMatch || hasTagMatch || hasCategorizedTagMatch;
               });
             
             // NUEVO: Lógica dual - riguroso para ingredientes específicos
