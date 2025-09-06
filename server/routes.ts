@@ -757,16 +757,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: 'Post ID is required' });
       }
 
-      // Intentar diferentes métodos para obtener thumbnail de Instagram
-      const thumbnailUrl = await getInstagramThumbnail(postId);
+      // Usar el nuevo sistema de extracción de thumbnails
+      const { getFreshReelThumb } = await import('./instagram-thumbnail.js') as any;
+      const thumbnailUrl = await getFreshReelThumb(postId);
       
-      if (!thumbnailUrl) {
-        return res.status(404).json({ error: 'Thumbnail not found' });
-      }
-
       res.json({ thumbnailUrl });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error getting Instagram thumbnail:', error);
+      
+      // Si es un placeholder o error esperado, devolver 404
+      if (error?.message?.includes('placeholder') || error?.message?.includes('invalid')) {
+        return res.status(404).json({ error: 'Video ID is placeholder or invalid' });
+      }
+      
       res.status(500).json({ error: 'Failed to get Instagram thumbnail' });
     }
   });
@@ -1015,42 +1018,3 @@ export async function registerRoutes(app: Express): Promise<Server> {
   return httpServer;
 }
 
-async function getInstagramThumbnail(postId: string): Promise<string | null> {
-  try {
-    // Método 1: Probar URLs directas de medios de Instagram
-    const possibleUrls = [
-      `https://www.instagram.com/p/${postId}/media/?size=m`,
-      `https://www.instagram.com/p/${postId}/media/?size=l`,
-      `https://scontent.cdninstagram.com/v/t51.2885-15/${postId}_n.jpg`,
-    ];
-
-    for (const url of possibleUrls) {
-      try {
-        // Hacer una petición HEAD para verificar si la imagen existe
-        const response = await fetch(url, {
-          method: 'HEAD',
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36',
-            'Accept': 'image/webp,image/apng,image/*,*/*;q=0.8',
-            'Accept-Language': 'en-US,en;q=0.9',
-            'Cache-Control': 'no-cache',
-          },
-        });
-        
-        if (response.ok && response.headers.get('content-type')?.startsWith('image/')) {
-          console.log(`Instagram thumbnail found: ${url}`);
-          return url;
-        }
-      } catch (error: any) {
-        console.log(`Failed to fetch ${url}:`, error.message);
-        continue;
-      }
-    }
-
-    console.log('No Instagram thumbnail found for postId:', postId);
-    return null;
-  } catch (error) {
-    console.error('Error in getInstagramThumbnail:', error);
-    return null;
-  }
-}
