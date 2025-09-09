@@ -748,29 +748,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // INSTAGRAM THUMBNAIL ENDPOINT
+  // INSTAGRAM THUMBNAIL ENDPOINT - Using @xncn/instadownloader
   app.get('/api/instagram/thumbnail/:postId', async (req, res) => {
+    console.log('📡 [API] Instagram thumbnail endpoint called');
+    console.log('📋 [API] Request params:', req.params);
+    console.log('🕒 [API] Timestamp:', new Date().toISOString());
+    
     try {
       const { postId } = req.params;
       
+      console.log('🔍 [API] Processing post ID:', postId);
+      
       if (!postId) {
+        console.error('❌ [API] No post ID provided in request');
         return res.status(400).json({ error: 'Post ID is required' });
       }
 
-      // Usar el nuevo sistema de extracción de thumbnails
-      const { getFreshReelThumb } = await import('./instagram-thumbnail.js') as any;
-      const thumbnailUrl = await getFreshReelThumb(postId);
-      
-      res.json({ thumbnailUrl });
-    } catch (error: any) {
-      console.error('Error getting Instagram thumbnail:', error);
-      
-      // Si es un placeholder o error esperado, devolver 404
-      if (error?.message?.includes('placeholder') || error?.message?.includes('invalid')) {
+      // Validate post ID format
+      if (typeof postId !== 'string' || postId.trim().length === 0) {
+        console.error('❌ [API] Invalid post ID format:', postId);
+        return res.status(400).json({ error: 'Invalid post ID format' });
+      }
+
+      // Check for placeholder values
+      if (postId.includes('PLACEHOLDER') || postId.includes('placeholder')) {
+        console.warn('⚠️ [API] Placeholder post ID detected:', postId);
         return res.status(404).json({ error: 'Video ID is placeholder or invalid' });
       }
+
+      console.log('✅ [API] Post ID validation passed, importing Instagram service...');
       
-      res.status(500).json({ error: 'Failed to get Instagram thumbnail' });
+      // Use the new Instagram downloader service
+      const { getInstagramThumbnailFromPostId } = await import('./instagram-service.js') as any;
+      
+      console.log('⚡ [API] Calling Instagram service for thumbnail extraction...');
+      const startTime = Date.now();
+      
+      const thumbnailUrl = await getInstagramThumbnailFromPostId(postId);
+      
+      const endTime = Date.now();
+      console.log(`🎉 [API] Thumbnail extraction completed in ${endTime - startTime}ms`);
+      console.log('📤 [API] Sending response with thumbnail URL:', thumbnailUrl);
+      
+      res.json({ 
+        thumbnailUrl,
+        processingTime: endTime - startTime,
+        timestamp: new Date().toISOString()
+      });
+      
+    } catch (error: any) {
+      console.error('💥 [API] Error in Instagram thumbnail endpoint:');
+      console.error('   - Error type:', error.constructor.name);
+      console.error('   - Error message:', error.message);
+      console.error('   - Post ID:', req.params.postId);
+      console.error('   - Full error:', error);
+      
+      // Handle specific error types
+      if (error?.message?.includes('placeholder') || error?.message?.includes('invalid')) {
+        console.warn('⚠️ [API] Returning 404 for placeholder/invalid post ID');
+        return res.status(404).json({ 
+          error: 'Video ID is placeholder or invalid',
+          postId: req.params.postId,
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      if (error?.message?.includes('Instagram thumbnail extraction failed')) {
+        console.error('🔧 [API] Instagram service specific error');
+        return res.status(500).json({ 
+          error: 'Failed to extract Instagram thumbnail',
+          details: error.message,
+          postId: req.params.postId,
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      console.error('🚨 [API] Returning generic 500 error');
+      res.status(500).json({ 
+        error: 'Failed to get Instagram thumbnail',
+        postId: req.params.postId,
+        timestamp: new Date().toISOString()
+      });
     }
   });
 
