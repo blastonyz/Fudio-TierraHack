@@ -1,0 +1,156 @@
+// package.json => "type": "module"
+// npm i cheerio node-cache
+
+import fetch from "node-fetch";           // si usas Node <18, instala esto
+import * as cheerio from "cheerio";
+import NodeCache from "node-cache";
+
+const cache = new NodeCache({ stdTTL: 0 }); // manejamos TTL manualmente
+
+function normalizeReelUrl(url) {
+  let u = url.trim();
+  if (!u.endsWith("/")) u += "/";
+  return u;
+}
+
+function looksLikeAvatar(cdnUrl) {
+  // Heurísticas típicas de avatar de Instagram (CDN):
+  // - tamaños s150x150
+  // - profile_pic en efg
+  // - path con t51.2885-19 (avatars)
+  return /s150x150|profile_pic|\/t51\.2885-19\//i.test(cdnUrl);
+}
+
+function parseExpiryFromCdnUrl(cdnUrl) {
+  try {
+    const u = new URL(cdnUrl);
+    const oe = u.searchParams.get("oe"); // suele venir en HEX (epoch)
+    if (!oe) return null;
+    const ts = parseInt(oe, 16);
+    if (Number.isFinite(ts)) return ts * 1000; // ms
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchText(url, headers = {}) {
+  const res = await fetch(url, {
+    headers: {
+      "User-Agent": "Mozilla/5.0",
+      "Accept-Language": "en-US,en;q=0.9",
+      ...headers,
+    },
+  });
+  if (!res.ok) throw new Error(`${res.status} ${res.statusText} for ${url}`);
+  return res.text();
+}
+
+// Hace una petición liviana para comprobar si el link sigue vivo.
+// Algunos edges responden mal a HEAD; usamos GET con Range 0-0 como fallback.
+async function isAlive(url) {
+  try {
+    let res = await fetch(url, { method: "HEAD" });
+    if (res.ok) return true;
+    if (res.status === 405 || res.status === 403 || res.status === 400) {
+      res = await fetch(url, { method: "GET", headers: { Range: "bytes=0-0" } });
+      return res.ok;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+// Scrape del embed para sacar og:image (sin login), evitando avatares
+async function fetchThumbFromEmbed(reelUrl) {
+  const embedUrl = normalizeReelUrl(reelUrl) + "embed/";
+  const html = await fetchText(embedUrl);
+  const $ = cheerio.load(html);
+  const candidates = [];
+  $('meta[property="og:image"]').each((_, el) => {
+    const c = $(el).attr("content");
+    if (c) candidates.push(c);
+  });
+  $("img[src]").each((_, el) => {
+    const c = $(el).attr("src");
+    if (c) candidates.push(c);
+  });
+  const good = candidates.find((u) => !looksLikeAvatar(u));
+  if (!good) throw new Error("Embed devolvió avatar o nada");
+  return good;
+}
+
+// Scrape de la página normal del Reel
+async function fetchThumbFromWatchPage(reelUrl) {
+  const html = await fetchText(normalizeReelUrl(reelUrl));
+  const $ = cheerio.load(html);
+
+  const og = $('meta[property="og:image"]').attr("content");
+  if (og && !looksLikeAvatar(og)) return og;
+
+  const ldBlocks = $('script[type="application/ld+json"]').map((_, el) => $(el).text()).get();
+  for (const blob of ldBlocks) {
+    try {
+      const data = JSON.parse(blob);
+      const arr = Array.isArray(data) ? data : [data];
+      for (const item of arr) {
+        const t = item?.thumbnailUrl || item?.image || item?.video?.thumbnailUrl || item?.mainEntity?.thumbnailUrl;
+        const first = Array.isArray(t) ? t?.[0] : t;
+        if (first && !looksLikeAvatar(first)) return first;
+      }
+    } catch {}
+  }
+  throw new Error("Watch page no trajo cover útil");
+}
+
+// Fallback JSON no oficial (?__a=1)
+async function fetchThumbFromA1(reelUrl) {
+  const url = normalizeReelUrl(reelUrl) + "?__a=1&__d=dis";
+  const txt = await fetchText(url);
+  const data = JSON.parse(txt);
+  const cand =
+    data?.graphql?.shortcode_media?.display_url ||
+    data?.graphql?.shortcode_media?.thumbnail_src ||
+    data?.items?.[0]?.image_versions2?.candidates?.[0]?.url ||
+    null;
+  if (cand && !looksLikeAvatar(cand)) return cand;
+  throw new Error("a=1 no trajo cover");
+}
+
+// API principal: siempre te devuelve un thumbnail **vigente**
+export async function getFreshReelThumb(reelUrl) {
+  const key = new URL(normalizeReelUrl(reelUrl)).pathname; // /reel/SHORTCODE/
+  const cached = cache.get(key);
+  if (cached) {
+    // 1) si tenemos expiry y no venció, devolvémoslo
+    if (cached.expiresAt && Date.now() < cached.expiresAt) return cached.url;
+    // 2) o si sigue vivo en el CDN, devolvémoslo
+    if (await isAlive(cached.url)) return cached.url;
+  }
+
+  // Intentos: embed -> watch page -> a=1
+  const sources = [fetchThumbFromEmbed, fetchThumbFromWatchPage, fetchThumbFromA1];
+  let fresh;
+  let lastErr;
+  for (const fn of sources) {
+    try {
+      fresh = await fn(reelUrl);
+      if (fresh) break;
+    } catch (e) {
+      lastErr = e;
+    }
+  }
+  if (!fresh) throw lastErr ?? new Error("No se pudo obtener thumbnail del Reel");
+
+  // Calcular TTL a partir de `oe` si viene; si no, setear un fallback (ej. 3 días)
+  const expiresAt = parseExpiryFromCdnUrl(fresh) ?? (Date.now() + 3 * 24 * 60 * 60 * 1000);
+  cache.set(key, { url: fresh, expiresAt });
+  return fresh;
+}
+
+// Ejemplo de uso
+// (async () => {
+//   const thumb = await getFreshReelThumb("https://www.instagram.com/reel/DNeFAx1uUvv");
+//   console.log(thumb);
+// })();
