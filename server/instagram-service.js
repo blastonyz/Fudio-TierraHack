@@ -122,26 +122,64 @@ export function buildInstagramUrl(postId) {
 }
 
 /**
- * Main function that combines URL building and thumbnail extraction
+ * Fallback function using the original scraping method
+ */
+async function getInstagramThumbnailFallback(postId) {
+  console.log('🔄 [Instagram Service] Using fallback scraping method for:', postId);
+  
+  try {
+    // Import the original thumbnail extraction function
+    const { getFreshReelThumb } = await import('./instagram-thumbnail.js');
+    
+    console.log('🔧 [Instagram Service] Calling original scraping method...');
+    const thumbnailUrl = await getFreshReelThumb(postId);
+    
+    console.log('✅ [Instagram Service] Fallback method succeeded:', thumbnailUrl);
+    return thumbnailUrl;
+    
+  } catch (error) {
+    console.error('💥 [Instagram Service] Fallback method also failed:', error.message);
+    throw new Error(`Both new library and fallback scraping failed: ${error.message}`);
+  }
+}
+
+/**
+ * Main function that combines URL building and thumbnail extraction with fallback
  */
 export async function getInstagramThumbnailFromPostId(postId) {
   console.log('🚀 [Instagram Service] Starting full process for post ID:', postId);
   
   try {
-    // Build the Instagram URL
-    const instagramUrl = buildInstagramUrl(postId);
+    // First try the new library method
+    console.log('🆕 [Instagram Service] Attempting new library method first...');
     
-    // Get the thumbnail
+    const instagramUrl = buildInstagramUrl(postId);
     const thumbnailUrl = await getInstagramThumbnail(instagramUrl);
     
-    console.log('🎉 [Instagram Service] Successfully completed thumbnail extraction');
+    console.log('🎉 [Instagram Service] New library method succeeded!');
     console.log('📤 [Instagram Service] Returning thumbnail URL:', thumbnailUrl);
     
     return thumbnailUrl;
     
   } catch (error) {
-    console.error('💥 [Instagram Service] Full process failed for post ID:', postId);
-    console.error('   - Error:', error.message);
-    throw error;
+    console.warn('⚠️ [Instagram Service] New library method failed, trying fallback...');
+    console.warn('   - Library error:', error.message);
+    
+    try {
+      // Try the fallback method with original scraping
+      const fallbackThumbnail = await getInstagramThumbnailFallback(postId);
+      
+      console.log('🎯 [Instagram Service] Fallback method successful!');
+      console.log('📤 [Instagram Service] Returning fallback thumbnail URL:', fallbackThumbnail);
+      
+      return fallbackThumbnail;
+      
+    } catch (fallbackError) {
+      console.error('💥 [Instagram Service] Both methods failed for post ID:', postId);
+      console.error('   - Library error:', error.message);
+      console.error('   - Fallback error:', fallbackError.message);
+      
+      throw new Error(`All Instagram thumbnail extraction methods failed. Library: ${error.message}, Fallback: ${fallbackError.message}`);
+    }
   }
 }
