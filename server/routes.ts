@@ -779,7 +779,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('✅ [API] Post ID validation passed, importing Instagram service...');
       
       // Use the new Instagram downloader service
-      const { getInstagramThumbnailFromPostId } = await import('./instagram-service.js') as any;
+      const { getInstagramThumbnailFromPostId } = await import('./instagram-service.js');
       
       console.log('⚡ [API] Calling Instagram service for thumbnail extraction...');
       const startTime = Date.now();

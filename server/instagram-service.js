@@ -1,3 +1,4 @@
+// @ts-ignore - InstagramDownloader types
 import InstagramDownloader from "@xncn/instadownloader";
 
 /**
@@ -22,10 +23,31 @@ export async function getInstagramThumbnail(instagramUrl) {
     
     // Call the Instagram downloader
     const startTime = Date.now();
-    const data = await InstagramDownloader.default({
-      retryCount: 2,
-      url: instagramUrl,
-    });
+    
+    // Try different ways to call the downloader
+    let data;
+    try {
+      console.log('🔄 [Instagram Service] Trying InstagramDownloader.default...');
+      data = await InstagramDownloader.default({
+        retryCount: 2,
+        url: instagramUrl,
+      });
+    } catch (error) {
+      console.log('⚠️ [Instagram Service] Default method failed, trying direct call...');
+      try {
+        data = await InstagramDownloader({
+          retryCount: 2,
+          url: instagramUrl,
+        });
+      } catch (error2) {
+        console.log('⚠️ [Instagram Service] Direct call failed, trying with different parameters...');
+        // Try with minimal parameters
+        data = await InstagramDownloader.default({
+          url: instagramUrl,
+        });
+      }
+    }
+    
     const endTime = Date.now();
     
     console.log(`✅ [Instagram Service] API call completed in ${endTime - startTime}ms`);
