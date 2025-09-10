@@ -124,10 +124,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      const { query: originalQuery, filters } = searchRequestSchema.parse({
+      const { query: originalQuery, filters: rawFilters } = searchRequestSchema.parse({
         query: req.body.query,
         filters: parsedFilters
       });
+      
+      // Asegurar que filters siempre sea un objeto
+      const filters = rawFilters || {};
+      
+      // AUTO-APLICAR preferencias del usuario autenticado
+      if (user && user.dietaryRestrictions && user.dietaryRestrictions.length > 0) {
+        // Combinar filtros manuales con preferencias automáticas
+        filters.dietaryRestrictions = [...(filters.dietaryRestrictions || []), ...user.dietaryRestrictions];
+      }
+      
+      if (user && user.maxCookingTime && !filters.timeRange) {
+        // Solo aplicar tiempo máximo si el usuario no especificó filtro manual
+        if (user.maxCookingTime <= 10) filters.timeRange = "lte_10";
+        else if (user.maxCookingTime <= 15) filters.timeRange = "lte_15";  
+        else if (user.maxCookingTime <= 30) filters.timeRange = "min_16_30";
+        else if (user.maxCookingTime <= 45) filters.timeRange = "min_31_45";
+      }
+      
       const imageFiles = req.files as Express.Multer.File[];
 
       let detectedIngredients: string[] = [];
