@@ -1,0 +1,515 @@
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:27 PM [express] GET /api/instagram/thumbnail/DAMfbozxudn 500 in 3082ms :: {"error":"Failed to e…
+⚡ [API] Calling Instagram service for thumbnail extraction...
+🚀 [Instagram Service] Starting full process for post ID: C_OoXcRSYDV
+🆕 [Instagram Service] Attempting new library method first...
+🔗 [Instagram Service] Building Instagram URL from post ID: C_OoXcRSYDV
+🧹 [Instagram Service] Cleaned post ID: C_OoXcRSYDV
+✅ [Instagram Service] Built Instagram URL: https://www.instagram.com/p/C_OoXcRSYDV/
+🔍 [Instagram Service] Starting thumbnail extraction...
+📍 [Instagram Service] URL received: https://www.instagram.com/p/C_OoXcRSYDV/
+⚡ [Instagram Service] Calling InstagramDownloader with:
+   - URL: https://www.instagram.com/p/C_OoXcRSYDV/
+   - Retry count: 2
+🔄 [Instagram Service] Trying InstagramDownloader.default...
+Source failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+All sources failed for C9dXbqGywsU: Error: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: C9dXbqGywsU
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+   - Post ID: C9dXbqGywsU
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:27 PM [express] GET /api/instagram/thumbnail/C9dXbqGywsU 500 in 2955ms :: {"error":"Failed to e…
+6:57:27 PM [express] GET /api/instagram/thumbnail/https:/www.youtube.com/watch 200 in 10ms
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/DAMfbozxudn/
+⚠️ [Instagram Service] Default method failed, trying direct call...
+⚠️ [Instagram Service] Direct call failed, trying with different parameters...
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+Source failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+All sources failed for DAMfbozxudn: Error: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: DAMfbozxudn
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+   - Post ID: DAMfbozxudn
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:27 PM [express] GET /api/instagram/thumbnail/DAMfbozxudn 500 in 2298ms :: {"error":"Failed to e…
+⚠️ [Instagram Service] Default method failed, trying direct call...
+⚠️ [Instagram Service] Direct call failed, trying with different parameters...
+💥 [Instagram Service] Error occurred:
+   - Error type: TypeError
+   - Error message: Cannot read properties of undefined (reading 'name')
+   - Error stack: TypeError: Cannot read properties of undefined (reading 'name')
+    at Object.<anonymous> (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:25:23)
+    at Generator.next (<anonymous>)
+    at fulfilled (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:5:58)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 [Instagram Service] Debug context:
+   - Original URL: https://www.instagram.com/p/C_JgkFjRGmJ/
+   - Timestamp: 2025-09-09T18:57:28.448Z
+⚠️ [Instagram Service] New library method failed, trying fallback...
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+🔄 [Instagram Service] Using fallback scraping method for: C_JgkFjRGmJ
+🔧 [Instagram Service] Calling original scraping method...
+Getting thumbnail for C_JgkFjRGmJ -> https://www.instagram.com/reel/C_JgkFjRGmJ/
+Trying embed: https://www.instagram.com/reel/C_JgkFjRGmJ/embed/
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/C_JgkFjRGmJ/
+💥 [Instagram Service] Error occurred:
+   - Error type: TypeError
+   - Error message: Cannot read properties of undefined (reading 'name')
+   - Error stack: TypeError: Cannot read properties of undefined (reading 'name')
+    at Object.<anonymous> (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:25:23)
+    at Generator.next (<anonymous>)
+    at fulfilled (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:5:58)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 [Instagram Service] Debug context:
+   - Original URL: https://www.instagram.com/p/C_OoXcRSYDV/
+   - Timestamp: 2025-09-09T18:57:28.762Z
+⚠️ [Instagram Service] New library method failed, trying fallback...
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+🔄 [Instagram Service] Using fallback scraping method for: C_OoXcRSYDV
+🔧 [Instagram Service] Calling original scraping method...
+Getting thumbnail for C_OoXcRSYDV -> https://www.instagram.com/reel/C_OoXcRSYDV/
+Trying embed: https://www.instagram.com/reel/C_OoXcRSYDV/embed/
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+Source failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+All sources failed for C_JgkFjRGmJ: Error: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: C_JgkFjRGmJ
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+   - Post ID: C_JgkFjRGmJ
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:28 PM [express] GET /api/instagram/thumbnail/C_JgkFjRGmJ 500 in 1884ms :: {"error":"Failed to e…
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/C_OoXcRSYDV/
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+Source failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+All sources failed for C_OoXcRSYDV: Error: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: C_OoXcRSYDV
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+   - Post ID: C_OoXcRSYDV
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:29 PM [express] GET /api/instagram/thumbnail/C_OoXcRSYDV 500 in 2077ms :: {"error":"Failed to e…
+6:57:37 PM [express] GET /api/auth/user 200 in 317ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:37 PM [express] GET /api/user/stats 200 in 320ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:37 PM [express] GET /api/user/stats 200 in 318ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:37 PM [express] GET /api/auth/user 200 in 323ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:37 PM [express] GET /api/chat/messages 200 in 357ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:37 PM [express] GET /api/chat/messages 200 in 381ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:37 PM [express] GET /api/auth/user 200 in 123ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:37 PM [express] GET /api/user/stats 200 in 116ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:37 PM [express] GET /api/auth/user 200 in 120ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:37 PM [express] GET /api/chat/messages 200 in 181ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:37 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:37 PM [express] GET /api/auth/user 200 in 116ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:37 PM [express] GET /api/chat/messages 200 in 177ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:37 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:37 PM [express] GET /api/chat/messages 200 in 173ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:37 PM [express] GET /api/auth/user 200 in 120ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:37 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:38 PM [express] GET /api/chat/messages 200 in 123ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:38 PM [express] GET /api/auth/user 200 in 116ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:38 PM [express] GET /api/user/stats 200 in 120ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:38 PM [express] GET /api/auth/user 200 in 119ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:38 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:38 PM [express] GET /api/chat/messages 200 in 177ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:38 PM [express] GET /api/auth/user 200 in 116ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:38 PM [express] GET /api/chat/messages 200 in 179ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:38 PM [express] GET /api/user/stats 200 in 116ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:38 PM [express] GET /api/chat/messages 200 in 123ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:38 PM [express] GET /api/auth/user 200 in 121ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:38 PM [express] GET /api/user/stats 200 in 115ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:38 PM [express] GET /api/chat/messages 200 in 121ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:38 PM [express] GET /api/auth/user 200 in 120ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:38 PM [express] GET /api/user/stats 200 in 120ms :: {"dailySearchCount":0,"maxDailySearches":10…
+6:57:38 PM [express] GET /api/chat/messages 200 in 123ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+Original query: pollo
+Interpreted terms: {
+  searchTerms: [ 'algo rico', 'qué puedo comer', 'tengo hambre' ],
+  ingredients: [ 'pollo', 'pechuga', 'muslo', 'alitas', 'wings' ],
+  category: 'principal',
+  intent: 'buscar_recetas'
+}
+All search terms: [ 'algo rico', 'qué puedo comer', 'tengo hambre', 'pollo' ]
+Is specific ingredient search: true for ingredients: [ 'pollo', 'pechuga', 'muslo', 'alitas', 'wings' ]
+Top 15 candidates for AI: [
+  {
+    id: '4236c305-1154-5d1d-9c18-4fe4640d3f6d',
+    title: 'Tarta de Fugazzeta y Pollo'
+  },
+  {
+    id: 'f067b47d-a55e-5940-9579-5f674116afb0',
+    title: 'Sanguchitos de Pollo para el Día de la Primavera'
+  },
+  {
+    id: '78d97dd6-233a-5d5b-9ed2-209e0dd1bd49',
+    title: 'Cita Romántica: Pollo y Pan Casero'
+  }
+]
+Error in AI recipe matching: SyntaxError: Unterminated string in JSON at position 124
+    at JSON.parse (<anonymous>)
+    at generateRecipeMatching (/home/runner/workspace/server/gemini.ts:115:25)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:464:24)
+6:57:40 PM [express] GET /api/auth/user 200 in 121ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:40 PM [express] GET /api/user/stats 200 in 125ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:40 PM [express] GET /api/auth/user 200 in 124ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:40 PM [express] GET /api/user/stats 200 in 122ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:41 PM [express] GET /api/chat/messages 200 in 176ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:41 PM [express] GET /api/chat/messages 200 in 118ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:41 PM [express] GET /api/auth/user 200 in 115ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:41 PM [express] POST /api/search 200 in 2496ms :: {"briefResponse":"¡Perfecto! Te tengo opcione…
+6:57:41 PM [express] GET /api/user/stats 200 in 120ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:41 PM [express] GET /api/chat/messages 200 in 176ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:41 PM [express] GET /api/auth/user 200 in 121ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:41 PM [express] GET /api/user/stats 200 in 118ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:41 PM [express] GET /api/auth/user 200 in 116ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:41 PM [express] GET /api/chat/messages 200 in 177ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:41 PM [express] GET /api/user/stats 200 in 118ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:41 PM [express] GET /api/chat/messages 200 in 124ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:41 PM [express] GET /api/auth/user 200 in 119ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:41 PM [express] GET /api/user/stats 200 in 116ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:41 PM [express] GET /api/chat/messages 200 in 178ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:42 PM [express] GET /api/auth/user 200 in 117ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:42 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:42 PM [express] GET /api/auth/user 200 in 120ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:42 PM [express] GET /api/user/stats 200 in 115ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:42 PM [express] GET /api/chat/messages 200 in 176ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:42 PM [express] GET /api/chat/messages 200 in 124ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:42 PM [express] GET /api/auth/user 200 in 119ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:42 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:42 PM [express] GET /api/auth/user 200 in 120ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:42 PM [express] GET /api/user/stats 200 in 119ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:42 PM [express] GET /api/chat/messages 200 in 177ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+📡 [API] Instagram thumbnail endpoint called
+📋 [API] Request params: { postId: 'C9dXbqGywsU' }
+🕒 [API] Timestamp: 2025-09-09T18:57:42.763Z
+🔍 [API] Processing post ID: C9dXbqGywsU
+✅ [API] Post ID validation passed, importing Instagram service...
+⚡ [API] Calling Instagram service for thumbnail extraction...
+🚀 [Instagram Service] Starting full process for post ID: C9dXbqGywsU
+🆕 [Instagram Service] Attempting new library method first...
+🔗 [Instagram Service] Building Instagram URL from post ID: C9dXbqGywsU
+🧹 [Instagram Service] Cleaned post ID: C9dXbqGywsU
+✅ [Instagram Service] Built Instagram URL: https://www.instagram.com/p/C9dXbqGywsU/
+🔍 [Instagram Service] Starting thumbnail extraction...
+📍 [Instagram Service] URL received: https://www.instagram.com/p/C9dXbqGywsU/
+⚡ [Instagram Service] Calling InstagramDownloader with:
+   - URL: https://www.instagram.com/p/C9dXbqGywsU/
+   - Retry count: 2
+🔄 [Instagram Service] Trying InstagramDownloader.default...
+📡 [API] Instagram thumbnail endpoint called
+📋 [API] Request params: { postId: 'DAMfbozxudn' }
+🕒 [API] Timestamp: 2025-09-09T18:57:42.773Z
+🔍 [API] Processing post ID: DAMfbozxudn
+✅ [API] Post ID validation passed, importing Instagram service...
+⚡ [API] Calling Instagram service for thumbnail extraction...
+🚀 [Instagram Service] Starting full process for post ID: DAMfbozxudn
+🆕 [Instagram Service] Attempting new library method first...
+🔗 [Instagram Service] Building Instagram URL from post ID: DAMfbozxudn
+🧹 [Instagram Service] Cleaned post ID: DAMfbozxudn
+✅ [Instagram Service] Built Instagram URL: https://www.instagram.com/p/DAMfbozxudn/
+🔍 [Instagram Service] Starting thumbnail extraction...
+📍 [Instagram Service] URL received: https://www.instagram.com/p/DAMfbozxudn/
+⚡ [Instagram Service] Calling InstagramDownloader with:
+   - URL: https://www.instagram.com/p/DAMfbozxudn/
+   - Retry count: 2
+🔄 [Instagram Service] Trying InstagramDownloader.default...
+6:57:42 PM [express] GET /api/chat/messages 200 in 127ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+6:57:42 PM [express] GET /api/auth/user 200 in 121ms :: {"id":"87ddc0d8-1fa9-488f-8366-8a638d5dca79"…
+6:57:42 PM [express] GET /api/user/stats 200 in 116ms :: {"dailySearchCount":1,"maxDailySearches":10…
+6:57:42 PM [express] GET /api/chat/messages 200 in 181ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+📡 [API] Instagram thumbnail endpoint called
+📋 [API] Request params: { postId: 'C_JgkFjRGmJ' }
+🕒 [API] Timestamp: 2025-09-09T18:57:42.987Z
+🔍 [API] Processing post ID: C_JgkFjRGmJ
+✅ [API] Post ID validation passed, importing Instagram service...
+⚡ [API] Calling Instagram service for thumbnail extraction...
+🚀 [Instagram Service] Starting full process for post ID: C_JgkFjRGmJ
+🆕 [Instagram Service] Attempting new library method first...
+🔗 [Instagram Service] Building Instagram URL from post ID: C_JgkFjRGmJ
+🧹 [Instagram Service] Cleaned post ID: C_JgkFjRGmJ
+✅ [Instagram Service] Built Instagram URL: https://www.instagram.com/p/C_JgkFjRGmJ/
+🔍 [Instagram Service] Starting thumbnail extraction...
+📍 [Instagram Service] URL received: https://www.instagram.com/p/C_JgkFjRGmJ/
+⚡ [Instagram Service] Calling InstagramDownloader with:
+   - URL: https://www.instagram.com/p/C_JgkFjRGmJ/
+   - Retry count: 2
+🔄 [Instagram Service] Trying InstagramDownloader.default...
+📡 [API] Instagram thumbnail endpoint called
+📋 [API] Request params: { postId: 'C_OoXcRSYDV' }
+🕒 [API] Timestamp: 2025-09-09T18:57:42.990Z
+🔍 [API] Processing post ID: C_OoXcRSYDV
+✅ [API] Post ID validation passed, importing Instagram service...
+⚡ [API] Calling Instagram service for thumbnail extraction...
+🚀 [Instagram Service] Starting full process for post ID: C_OoXcRSYDV
+🆕 [Instagram Service] Attempting new library method first...
+🔗 [Instagram Service] Building Instagram URL from post ID: C_OoXcRSYDV
+🧹 [Instagram Service] Cleaned post ID: C_OoXcRSYDV
+✅ [Instagram Service] Built Instagram URL: https://www.instagram.com/p/C_OoXcRSYDV/
+🔍 [Instagram Service] Starting thumbnail extraction...
+📍 [Instagram Service] URL received: https://www.instagram.com/p/C_OoXcRSYDV/
+⚡ [Instagram Service] Calling InstagramDownloader with:
+   - URL: https://www.instagram.com/p/C_OoXcRSYDV/
+   - Retry count: 2
+🔄 [Instagram Service] Trying InstagramDownloader.default...
+6:57:43 PM [express] GET /api/chat/messages 200 in 121ms :: [{"id":"c40322e3-a967-4dd2-9438-0a04e09f…
+⚠️ [Instagram Service] Default method failed, trying direct call...
+⚠️ [Instagram Service] Direct call failed, trying with different parameters...
+⚠️ [Instagram Service] Default method failed, trying direct call...
+⚠️ [Instagram Service] Direct call failed, trying with different parameters...
+⚠️ [Instagram Service] Default method failed, trying direct call...
+⚠️ [Instagram Service] Direct call failed, trying with different parameters...
+⚠️ [Instagram Service] Default method failed, trying direct call...
+⚠️ [Instagram Service] Direct call failed, trying with different parameters...
+💥 [Instagram Service] Error occurred:
+   - Error type: TypeError
+   - Error message: Cannot read properties of undefined (reading 'name')
+   - Error stack: TypeError: Cannot read properties of undefined (reading 'name')
+    at Object.<anonymous> (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:25:23)
+    at Generator.next (<anonymous>)
+    at fulfilled (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:5:58)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 [Instagram Service] Debug context:
+   - Original URL: https://www.instagram.com/p/DAMfbozxudn/
+   - Timestamp: 2025-09-09T18:57:44.089Z
+⚠️ [Instagram Service] New library method failed, trying fallback...
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+🔄 [Instagram Service] Using fallback scraping method for: DAMfbozxudn
+🔧 [Instagram Service] Calling original scraping method...
+Getting thumbnail for DAMfbozxudn -> https://www.instagram.com/reel/DAMfbozxudn/
+Trying embed: https://www.instagram.com/reel/DAMfbozxudn/embed/
+💥 [Instagram Service] Error occurred:
+   - Error type: TypeError
+   - Error message: Cannot read properties of undefined (reading 'name')
+   - Error stack: TypeError: Cannot read properties of undefined (reading 'name')
+    at Object.<anonymous> (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:25:23)
+    at Generator.next (<anonymous>)
+    at fulfilled (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:5:58)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 [Instagram Service] Debug context:
+   - Original URL: https://www.instagram.com/p/C_OoXcRSYDV/
+   - Timestamp: 2025-09-09T18:57:44.347Z
+⚠️ [Instagram Service] New library method failed, trying fallback...
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+🔄 [Instagram Service] Using fallback scraping method for: C_OoXcRSYDV
+🔧 [Instagram Service] Calling original scraping method...
+Getting thumbnail for C_OoXcRSYDV -> https://www.instagram.com/reel/C_OoXcRSYDV/
+Trying embed: https://www.instagram.com/reel/C_OoXcRSYDV/embed/
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/DAMfbozxudn/
+💥 [Instagram Service] Error occurred:
+   - Error type: TypeError
+   - Error message: Cannot read properties of undefined (reading 'name')
+   - Error stack: TypeError: Cannot read properties of undefined (reading 'name')
+    at Object.<anonymous> (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:25:23)
+    at Generator.next (<anonymous>)
+    at fulfilled (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:5:58)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 [Instagram Service] Debug context:
+   - Original URL: https://www.instagram.com/p/C9dXbqGywsU/
+   - Timestamp: 2025-09-09T18:57:44.478Z
+⚠️ [Instagram Service] New library method failed, trying fallback...
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+🔄 [Instagram Service] Using fallback scraping method for: C9dXbqGywsU
+🔧 [Instagram Service] Calling original scraping method...
+Getting thumbnail for C9dXbqGywsU -> https://www.instagram.com/reel/C9dXbqGywsU/
+Trying embed: https://www.instagram.com/reel/C9dXbqGywsU/embed/
+💥 [Instagram Service] Error occurred:
+   - Error type: TypeError
+   - Error message: Cannot read properties of undefined (reading 'name')
+   - Error stack: TypeError: Cannot read properties of undefined (reading 'name')
+    at Object.<anonymous> (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:25:23)
+    at Generator.next (<anonymous>)
+    at fulfilled (/home/runner/workspace/node_modules/@xncn/instadownloader/dist/index.js:5:58)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+🔍 [Instagram Service] Debug context:
+   - Original URL: https://www.instagram.com/p/C_JgkFjRGmJ/
+   - Timestamp: 2025-09-09T18:57:44.491Z
+⚠️ [Instagram Service] New library method failed, trying fallback...
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+🔄 [Instagram Service] Using fallback scraping method for: C_JgkFjRGmJ
+🔧 [Instagram Service] Calling original scraping method...
+Getting thumbnail for C_JgkFjRGmJ -> https://www.instagram.com/reel/C_JgkFjRGmJ/
+Trying embed: https://www.instagram.com/reel/C_JgkFjRGmJ/embed/
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/C_OoXcRSYDV/
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/C_JgkFjRGmJ/
+Source failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+All sources failed for DAMfbozxudn: Error: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: DAMfbozxudn
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+   - Post ID: DAMfbozxudn
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/DAMfbozxudn/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:44 PM [express] GET /api/instagram/thumbnail/DAMfbozxudn 500 in 2015ms :: {"error":"Failed to e…
+Embed candidates: 0
+Source failed: Embed devolvió avatar o nada
+Trying watch page: https://www.instagram.com/reel/C9dXbqGywsU/
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+Source failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+All sources failed for C_OoXcRSYDV: Error: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: C_OoXcRSYDV
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+   - Post ID: C_OoXcRSYDV
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_OoXcRSYDV/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:44 PM [express] GET /api/instagram/thumbnail/C_OoXcRSYDV 500 in 1967ms :: {"error":"Failed to e…
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+Source failed: Watch page no trajo cover útil
+Trying a=1: https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+Source failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+All sources failed for C9dXbqGywsU: Error: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: C9dXbqGywsU
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+   - Post ID: C9dXbqGywsU
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C9dXbqGywsU/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:45 PM [express] GET /api/instagram/thumbnail/C9dXbqGywsU 500 in 2410ms :: {"error":"Failed to e…
+Source failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+All sources failed for C_JgkFjRGmJ: Error: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+    at fetchText (file:///home/runner/workspace/server/instagram-thumbnail.js:43:22)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async fetchThumbFromA1 (file:///home/runner/workspace/server/instagram-thumbnail.js:133:15)
+    at async getFreshReelThumb (file:///home/runner/workspace/server/instagram-thumbnail.js:193:15)
+    at async getInstagramThumbnailFallback (/home/runner/workspace/server/instagram-service.js:135:26)
+    at async getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:170:33)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+💥 [Instagram Service] Fallback method also failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+💥 [Instagram Service] Both methods failed for post ID: C_JgkFjRGmJ
+   - Library error: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name')
+   - Fallback error: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+💥 [API] Error in Instagram thumbnail endpoint:
+   - Error type: Error
+   - Error message: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+   - Post ID: C_JgkFjRGmJ
+   - Full error: Error: All Instagram thumbnail extraction methods failed. Library: Instagram thumbnail extraction failed: Cannot read properties of undefined (reading 'name'), Fallback: Both new library and fallback scraping failed: 404 Not Found for https://www.instagram.com/reel/C_JgkFjRGmJ/?__a=1&__d=dis
+    at getInstagramThumbnailFromPostId (/home/runner/workspace/server/instagram-service.js:182:13)
+    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+    at async <anonymous> (/home/runner/workspace/server/routes.ts:787:28)
+🔧 [API] Instagram service specific error
+6:57:45 PM [express] GET /api/instagram/thumbnail/C_JgkFjRGmJ 500 in 2386ms :: {"error":"Failed to e…
