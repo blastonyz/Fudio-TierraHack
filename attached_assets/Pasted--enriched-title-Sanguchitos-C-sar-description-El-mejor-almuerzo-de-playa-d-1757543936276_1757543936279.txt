@@ -1,0 +1,126 @@
+{
+  "enriched": {
+    "title": "Sanguchitos César",
+    "description": "El mejor almuerzo de playa de las vacaciones: SANGUCHITOS CÉSAR 🥪🌴. Hechos con pan Bimbo Clásico grande, suaves y esponjosos, acompañados de limonada fresca y un postre de uvas con yogurt y granola. Una opción práctica, rica y diferente para disfrutar en la playa.",
+    "creatorName": "kulinaria.recetas",
+    "creatorInstagram": "https://www.instagram.com/kulinaria.recetas/",
+    "creatorTiktok": "none",
+    "reelID": "DFTkQ-4O-D6",
+    "difficulty": "facil",
+    "cookingTimeMinutes": 20,
+    "ingredients": [
+      "1 pan Bimbo Clásico grande",
+      "3 pechugas de pollo XL",
+      "100ml de leche",
+      "200ml de aceite",
+      "5 anchoas",
+      "1 diente de ajo",
+      "Mostaza",
+      "Queso parmesano",
+      "Lechuga",
+      "2 limas o 1 limón",
+      "1 cucharada generosa de miel o azúcar",
+      "Agua",
+      "Uvas",
+      "Yogurt",
+      "Miel",
+      "Granola"
+    ],
+    "budget": "medio",
+    "servings": "para_6",
+    "timeRange": "lte_30",
+    "cuisine": "internacional",
+    "mealType": "almuerzo",
+    "cookingMethod": "ensamblado",
+    "tags": [
+      "sándwich",
+      "cesar",
+      "playa",
+      "receta_fácil"
+    ],
+    "categorizedTags": {
+      "intencion_estilo": [
+        "práctico",
+        "rico",
+        "fresco"
+      ],
+      "momento": [
+        "almuerzo",
+        "comida",
+        "playa"
+      ],
+      "cocina": [
+        "internacional",
+        "casera"
+      ],
+      "metodo": [
+        "mezclar",
+        "untar",
+        "ensamblar"
+      ],
+      "tiempo": [
+        "rápido",
+        "sencillo"
+      ],
+      "dificultad": [
+        "fácil"
+      ],
+      "presupuesto": [
+        "medio"
+      ],
+      "porciones": [
+        "para_6",
+        "para_5_plus"
+      ],
+      "dietas": [
+        "ninguna",
+        "general",
+        "omnívora"
+      ],
+      "restricciones": [
+        "sin_gluten_opcional",
+        "sin_lactosa_opcional"
+      ],
+      "proteina": [
+        "pollo",
+        "lacteos"
+      ],
+      "base": [
+        "pan",
+        "pollo",
+        "vegetales"
+      ],
+      "verduras_frutas": [
+        "lechuga",
+        "limón",
+        "uvas"
+      ],
+      "lacteos": [
+        "yogurt",
+        "queso"
+      ],
+      "grasas_salsas": [
+        "aceite",
+        "mayonesa_casera",
+        "miel"
+      ],
+      "sabor": [
+        "salado",
+        "fresco",
+        "agridulce"
+      ],
+      "textura": [
+        "suave",
+        "crujiente",
+        "cremoso"
+      ],
+      "ocasion": [
+        "playa",
+        "picnic",
+        "vacaciones"
+      ]
+    }
+  },
+  "timestamp": "2025-09-10T22:15:00.000Z",
+  "status": "success"
+}
