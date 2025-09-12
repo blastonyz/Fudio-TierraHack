@@ -4,13 +4,18 @@ import NodeCache from "node-cache";
 
 const cache = new NodeCache({ stdTTL: 0 }); // manejamos TTL manualmente
 
-function normalizeReelUrl(url) {
+interface CachedItem {
+  url: string;
+  expiresAt?: number;
+}
+
+function normalizeReelUrl(url: string): string {
   let u = url.trim();
   if (!u.endsWith("/")) u += "/";
   return u;
 }
 
-function looksLikeAvatar(cdnUrl) {
+function looksLikeAvatar(cdnUrl: string): boolean {
   // Heurísticas típicas de avatar de Instagram (CDN):
   // - tamaños s150x150
   // - profile_pic en efg
@@ -18,7 +23,7 @@ function looksLikeAvatar(cdnUrl) {
   return /s150x150|profile_pic|\/t51\.2885-19\//i.test(cdnUrl);
 }
 
-function parseExpiryFromCdnUrl(cdnUrl) {
+function parseExpiryFromCdnUrl(cdnUrl: string): number | null {
   try {
     const u = new URL(cdnUrl);
     const oe = u.searchParams.get("oe"); // suele venir en HEX (epoch)
@@ -31,7 +36,7 @@ function parseExpiryFromCdnUrl(cdnUrl) {
   }
 }
 
-async function fetchText(url, headers = {}) {
+async function fetchText(url: string, headers: Record<string, string> = {}): Promise<string> {
   const res = await fetch(url, {
     headers: {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
@@ -46,7 +51,7 @@ async function fetchText(url, headers = {}) {
 
 // Hace una petición liviana para comprobar si el link sigue vivo.
 // Algunos edges responden mal a HEAD; usamos GET con Range 0-0 como fallback.
-async function isAlive(url) {
+async function isAlive(url: string): Promise<boolean> {
   try {
     let res = await fetch(url, { 
       method: "HEAD",
@@ -72,12 +77,12 @@ async function isAlive(url) {
 }
 
 // Scrape del embed para sacar og:image (sin login), evitando avatares
-async function fetchThumbFromEmbed(reelUrl) {
+async function fetchThumbFromEmbed(reelUrl: string): Promise<string> {
   const embedUrl = normalizeReelUrl(reelUrl) + "embed/";
   console.log(`Trying embed: ${embedUrl}`);
   const html = await fetchText(embedUrl);
   const $ = cheerio.load(html);
-  const candidates = [];
+  const candidates: string[] = [];
   
   $('meta[property="og:image"]').each((_, el) => {
     const c = $(el).attr("content");
@@ -97,7 +102,7 @@ async function fetchThumbFromEmbed(reelUrl) {
 }
 
 // Scrape de la página normal del Reel
-async function fetchThumbFromWatchPage(reelUrl) {
+async function fetchThumbFromWatchPage(reelUrl: string): Promise<string> {
   console.log(`Trying watch page: ${reelUrl}`);
   const html = await fetchText(normalizeReelUrl(reelUrl));
   const $ = cheerio.load(html);
@@ -127,7 +132,7 @@ async function fetchThumbFromWatchPage(reelUrl) {
 }
 
 // Fallback JSON no oficial (?__a=1)
-async function fetchThumbFromA1(reelUrl) {
+async function fetchThumbFromA1(reelUrl: string): Promise<string> {
   const url = normalizeReelUrl(reelUrl) + "?__a=1&__d=dis";
   console.log(`Trying a=1: ${url}`);
   const txt = await fetchText(url);
@@ -147,7 +152,7 @@ async function fetchThumbFromA1(reelUrl) {
 }
 
 // Construir URL del reel desde video ID
-function buildReelUrl(videoId) {
+function buildReelUrl(videoId: string): string {
   // Si ya es una URL completa, usarla
   if (videoId.startsWith('https://')) {
     return videoId;
@@ -157,7 +162,7 @@ function buildReelUrl(videoId) {
 }
 
 // API principal: siempre te devuelve un thumbnail **vigente**
-export async function getFreshReelThumb(videoId) {
+export async function getFreshReelThumb(videoId: string): Promise<string> {
   // Manejar placeholders
   if (!videoId || videoId.includes('PLACEHOLDER') || videoId.includes('placeholder')) {
     throw new Error('Video ID is placeholder or invalid');
@@ -168,7 +173,7 @@ export async function getFreshReelThumb(videoId) {
   
   console.log(`Getting thumbnail for ${videoId} -> ${reelUrl}`);
   
-  const cached = cache.get(key);
+  const cached = cache.get(key) as CachedItem | undefined;
   if (cached) {
     // 1) si tenemos expiry y no venció, devolvémoslo
     if (cached.expiresAt && Date.now() < cached.expiresAt) {
@@ -185,28 +190,27 @@ export async function getFreshReelThumb(videoId) {
 
   // Intentos: embed -> watch page -> a=1
   const sources = [fetchThumbFromEmbed, fetchThumbFromWatchPage, fetchThumbFromA1];
-  let fresh;
-  let lastErr;
+  let fresh: string | undefined;
+  let lastErr: Error | undefined;
   
   for (const fn of sources) {
     try {
       fresh = await fn(reelUrl);
       if (fresh) break;
-    } catch (e) {
-      console.log(`Source failed: ${e.message}`);
-      lastErr = e;
+    } catch (err) {
+      lastErr = err as Error;
+      console.log(`Source failed: ${err}`);
     }
   }
-  
+
   if (!fresh) {
-    console.error(`All sources failed for ${videoId}:`, lastErr);
-    throw lastErr ?? new Error("No se pudo obtener thumbnail del Reel");
+    throw new Error(`All thumbnail sources failed. Last error: ${lastErr?.message || 'Unknown error'}`);
   }
 
-  // Calcular TTL a partir de `oe` si viene; si no, setear un fallback (ej. 3 días)
-  const expiresAt = parseExpiryFromCdnUrl(fresh) ?? (Date.now() + 3 * 24 * 60 * 60 * 1000);
-  cache.set(key, { url: fresh, expiresAt });
+  // Cache con TTL basado en expiración del CDN
+  const expiresAt = parseExpiryFromCdnUrl(fresh);
+  cache.set(key, { url: fresh, expiresAt: expiresAt || undefined });
+  console.log(`Fresh thumbnail cached: ${fresh}`);
   
-  console.log(`Fresh thumbnail obtained: ${fresh}`);
   return fresh;
 }

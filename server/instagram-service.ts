@@ -5,7 +5,19 @@ import InstagramDownloader from "@xncn/instadownloader";
  * Service for getting Instagram media thumbnails using @xncn/instadownloader
  */
 
-export async function getInstagramThumbnail(instagramUrl) {
+interface MediaItem {
+  type?: string;
+  api?: string;
+  thumbnail?: string;
+  media?: string;
+}
+
+interface InstagramData {
+  title?: string;
+  media?: MediaItem[];
+}
+
+export async function getInstagramThumbnail(instagramUrl: string): Promise<string> {
   console.log('🔍 [Instagram Service] Starting thumbnail extraction...');
   console.log('📍 [Instagram Service] URL received:', instagramUrl);
   
@@ -25,27 +37,20 @@ export async function getInstagramThumbnail(instagramUrl) {
     const startTime = Date.now();
     
     // Try different ways to call the downloader
-    let data;
+    let data: InstagramData;
     try {
-      console.log('🔄 [Instagram Service] Trying InstagramDownloader.default...');
-      data = await InstagramDownloader.default({
+      console.log('🔄 [Instagram Service] Calling InstagramDownloader...');
+      data = await InstagramDownloader({
         retryCount: 2,
         url: instagramUrl,
       });
     } catch (error) {
-      console.log('⚠️ [Instagram Service] Default method failed, trying direct call...');
-      try {
-        data = await InstagramDownloader({
-          retryCount: 2,
-          url: instagramUrl,
-        });
-      } catch (error2) {
-        console.log('⚠️ [Instagram Service] Direct call failed, trying with different parameters...');
-        // Try with minimal parameters
-        data = await InstagramDownloader.default({
-          url: instagramUrl,
-        });
-      }
+      console.log('⚠️ [Instagram Service] First method failed, trying with minimal parameters...');
+      // Try with minimal parameters but still include retryCount
+      data = await InstagramDownloader({
+        retryCount: 1,
+        url: instagramUrl,
+      });
     }
     
     const endTime = Date.now();
@@ -84,7 +89,7 @@ export async function getInstagramThumbnail(instagramUrl) {
       throw new Error('No media found in Instagram response');
     }
     
-  } catch (error) {
+  } catch (error: any) {
     console.error('💥 [Instagram Service] Error occurred:');
     console.error('   - Error type:', error.constructor.name);
     console.error('   - Error message:', error.message);
@@ -103,7 +108,7 @@ export async function getInstagramThumbnail(instagramUrl) {
 /**
  * Helper function to build Instagram URL from post ID
  */
-export function buildInstagramUrl(postId) {
+export function buildInstagramUrl(postId: string): string {
   console.log('🔗 [Instagram Service] Building Instagram URL from post ID:', postId);
   
   if (!postId || typeof postId !== 'string') {
@@ -124,12 +129,12 @@ export function buildInstagramUrl(postId) {
 /**
  * Fallback function using the original scraping method
  */
-async function getInstagramThumbnailFallback(postId) {
+async function getInstagramThumbnailFallback(postId: string): Promise<string> {
   console.log('🔄 [Instagram Service] Using fallback scraping method for:', postId);
   
   try {
     // Import the original thumbnail extraction function
-    const { getFreshReelThumb } = await import('./instagram-thumbnail.js');
+    const { getFreshReelThumb } = await import('./instagram-thumbnail.ts');
     
     console.log('🔧 [Instagram Service] Calling original scraping method...');
     const thumbnailUrl = await getFreshReelThumb(postId);
@@ -137,7 +142,7 @@ async function getInstagramThumbnailFallback(postId) {
     console.log('✅ [Instagram Service] Fallback method succeeded:', thumbnailUrl);
     return thumbnailUrl;
     
-  } catch (error) {
+  } catch (error: any) {
     console.error('💥 [Instagram Service] Fallback method also failed:', error.message);
     throw new Error(`Both new library and fallback scraping failed: ${error.message}`);
   }
@@ -146,7 +151,7 @@ async function getInstagramThumbnailFallback(postId) {
 /**
  * Main function that combines URL building and thumbnail extraction with fallback
  */
-export async function getInstagramThumbnailFromPostId(postId) {
+export async function getInstagramThumbnailFromPostId(postId: string): Promise<string> {
   console.log('🚀 [Instagram Service] Starting full process for post ID:', postId);
   
   try {
@@ -161,7 +166,7 @@ export async function getInstagramThumbnailFromPostId(postId) {
     
     return thumbnailUrl;
     
-  } catch (error) {
+  } catch (error: any) {
     console.warn('⚠️ [Instagram Service] New library method failed, trying fallback...');
     console.warn('   - Library error:', error.message);
     
@@ -174,7 +179,7 @@ export async function getInstagramThumbnailFromPostId(postId) {
       
       return fallbackThumbnail;
       
-    } catch (fallbackError) {
+    } catch (fallbackError: any) {
       console.error('💥 [Instagram Service] Both methods failed for post ID:', postId);
       console.error('   - Library error:', error.message);
       console.error('   - Fallback error:', fallbackError.message);

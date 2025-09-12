@@ -71,6 +71,13 @@ export interface RecipeFilters {
   offset?: number;
 }
 
+// Helper function to safely handle OR conditions
+function safeOr(...conds: any[]): any | undefined {
+  if (conds.length === 0) return undefined;
+  if (conds.length === 1) return conds[0];
+  return or(...conds);
+}
+
 export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
@@ -168,8 +175,8 @@ export class DatabaseStorage implements IStorage {
 
     if (filters?.tags && filters.tags.length > 0) {
       // Convert JavaScript array to PostgreSQL array format
-      const tagsArray = `{${filters.tags.map(tag => `"${tag}"`).join(',')}}`;
-      whereConditions.push(sql`${recipes.tags} && ${tagsArray}`);
+      const tagsArray = `{${filters.tags.map(tag => `"${tag.replace(/"/g, '\\"')}"`).join(',')}}`;
+      whereConditions.push(sql`${recipes.tags} && ${tagsArray}::text[]`);
     }
 
     if (filters?.ingredients && filters.ingredients.length > 0) {
@@ -177,22 +184,18 @@ export class DatabaseStorage implements IStorage {
       const ingredientConditions = filters.ingredients.map(ing => 
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
       );
-      whereConditions.push(or(...ingredientConditions));
+      const orCondition = safeOr(...ingredientConditions);
+      if (orCondition) whereConditions.push(orCondition);
     }
 
-    let query = db.select().from(recipes)
+    const baseQuery = db.select().from(recipes)
       .where(and(...whereConditions))
       .orderBy(desc(recipes.createdAt));
 
-    if (filters?.limit) {
-      query = query.limit(filters.limit);
-    }
+    const withLimit = filters?.limit ? baseQuery.limit(filters.limit) : baseQuery;
+    const withOffset = filters?.offset ? withLimit.offset(filters.offset) : withLimit;
 
-    if (filters?.offset) {
-      query = query.offset(filters.offset);
-    }
-
-    return await query;
+    return await withOffset;
   }
 
   async getRecipeById(id: string): Promise<Recipe | undefined> {
@@ -233,7 +236,8 @@ export class DatabaseStorage implements IStorage {
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + query + '%'}`
       );
       
-      whereConditions.push(or(...searchConditions));
+      const orCondition = safeOr(...searchConditions);
+      if (orCondition) whereConditions.push(orCondition);
     }
 
     // MEJORADO: Búsqueda de ingredientes - busca recetas que contengan CUALQUIERA de los ingredientes
@@ -242,7 +246,8 @@ export class DatabaseStorage implements IStorage {
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
       );
       // Usar OR para encontrar recetas con CUALQUIERA de los ingredientes
-      whereConditions.push(or(...ingredientConditions));
+      const orCondition = safeOr(...ingredientConditions);
+      if (orCondition) whereConditions.push(orCondition);
     }
 
     // Filtros de tiempo (funcionan correctamente)
@@ -252,13 +257,16 @@ export class DatabaseStorage implements IStorage {
           whereConditions.push(lte(recipes.cookingTimeMinutes, 10));
           break;
         case "lte_15":
-          whereConditions.push(and(gt(recipes.cookingTimeMinutes, 10), lte(recipes.cookingTimeMinutes, 15)));
+          const condition1 = and(gt(recipes.cookingTimeMinutes, 10), lte(recipes.cookingTimeMinutes, 15));
+          if (condition1) whereConditions.push(condition1);
           break;
         case "min_16_30":
-          whereConditions.push(and(gte(recipes.cookingTimeMinutes, 16), lte(recipes.cookingTimeMinutes, 30)));
+          const condition2 = and(gte(recipes.cookingTimeMinutes, 16), lte(recipes.cookingTimeMinutes, 30));
+          if (condition2) whereConditions.push(condition2);
           break;
         case "min_31_45":
-          whereConditions.push(and(gte(recipes.cookingTimeMinutes, 31), lte(recipes.cookingTimeMinutes, 45)));
+          const condition3 = and(gte(recipes.cookingTimeMinutes, 31), lte(recipes.cookingTimeMinutes, 45));
+          if (condition3) whereConditions.push(condition3);
           break;
         case "gt_45":
           whereConditions.push(gt(recipes.cookingTimeMinutes, 45));
@@ -276,21 +284,16 @@ export class DatabaseStorage implements IStorage {
       whereConditions.push(sql`${recipes.tags} && ${pgTagsArray}::text[]`);
     }
 
-    let baseQuery = db
+    const baseQuery = db
       .select()
       .from(recipes)
       .where(and(...whereConditions))
       .orderBy(desc(recipes.createdAt));
 
-    if (filters?.limit) {
-      baseQuery = baseQuery.limit(filters.limit);
-    }
-
-    if (filters?.offset) {
-      baseQuery = baseQuery.offset(filters.offset);
-    }
-
-    return await baseQuery;
+    const withLimit = filters?.limit ? baseQuery.limit(filters.limit) : baseQuery;
+    const withOffset = filters?.offset ? withLimit.offset(filters.offset) : withLimit;
+    
+    return await withOffset;
   }
 
   async createRecipe(recipe: InsertRecipe): Promise<Recipe> {
@@ -360,6 +363,13 @@ export class DatabaseStorage implements IStorage {
         difficulty: recipes.difficulty,
         cookingTimeMinutes: recipes.cookingTimeMinutes,
         ingredients: recipes.ingredients,
+        categorizedTags: recipes.categorizedTags,
+        budget: recipes.budget,
+        servings: recipes.servings,
+        timeRange: recipes.timeRange,
+        cuisine: recipes.cuisine,
+        mealType: recipes.mealType,
+        cookingMethod: recipes.cookingMethod,
         tags: recipes.tags,
         isActive: recipes.isActive,
         createdAt: recipes.createdAt,
@@ -406,6 +416,13 @@ export class DatabaseStorage implements IStorage {
         difficulty: recipes.difficulty,
         cookingTimeMinutes: recipes.cookingTimeMinutes,
         ingredients: recipes.ingredients,
+        categorizedTags: recipes.categorizedTags,
+        budget: recipes.budget,
+        servings: recipes.servings,
+        timeRange: recipes.timeRange,
+        cuisine: recipes.cuisine,
+        mealType: recipes.mealType,
+        cookingMethod: recipes.cookingMethod,
         tags: recipes.tags,
         isActive: recipes.isActive,
         createdAt: recipes.createdAt,
