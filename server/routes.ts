@@ -522,7 +522,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Save chat message for both authenticated and guest users
-      const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
       
       
       const chatMessage = {
