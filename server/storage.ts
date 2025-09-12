@@ -177,9 +177,7 @@ export class DatabaseStorage implements IStorage {
       const ingredientConditions = filters.ingredients.map(ing => 
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
       );
-      if (ingredientConditions.length > 0) {
-        whereConditions.push(or(...ingredientConditions));
-      }
+      whereConditions.push(or(...ingredientConditions));
     }
 
     let query = db.select().from(recipes)
@@ -235,9 +233,7 @@ export class DatabaseStorage implements IStorage {
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + query + '%'}`
       );
       
-      if (searchConditions.length > 0) {
-        whereConditions.push(or(...searchConditions));
-      }
+      whereConditions.push(or(...searchConditions));
     }
 
     // MEJORADO: Búsqueda de ingredientes - busca recetas que contengan CUALQUIERA de los ingredientes
@@ -246,9 +242,7 @@ export class DatabaseStorage implements IStorage {
         sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
       );
       // Usar OR para encontrar recetas con CUALQUIERA de los ingredientes
-      if (ingredientConditions.length > 0) {
-        whereConditions.push(or(...ingredientConditions));
-      }
+      whereConditions.push(or(...ingredientConditions));
     }
 
     // Filtros de tiempo (funcionan correctamente)
@@ -366,13 +360,6 @@ export class DatabaseStorage implements IStorage {
         difficulty: recipes.difficulty,
         cookingTimeMinutes: recipes.cookingTimeMinutes,
         ingredients: recipes.ingredients,
-        categorizedTags: recipes.categorizedTags,
-        budget: recipes.budget,
-        servings: recipes.servings,
-        timeRange: recipes.timeRange,
-        cuisine: recipes.cuisine,
-        mealType: recipes.mealType,
-        cookingMethod: recipes.cookingMethod,
         tags: recipes.tags,
         isActive: recipes.isActive,
         createdAt: recipes.createdAt,
@@ -419,13 +406,6 @@ export class DatabaseStorage implements IStorage {
         difficulty: recipes.difficulty,
         cookingTimeMinutes: recipes.cookingTimeMinutes,
         ingredients: recipes.ingredients,
-        categorizedTags: recipes.categorizedTags,
-        budget: recipes.budget,
-        servings: recipes.servings,
-        timeRange: recipes.timeRange,
-        cuisine: recipes.cuisine,
-        mealType: recipes.mealType,
-        cookingMethod: recipes.cookingMethod,
         tags: recipes.tags,
         isActive: recipes.isActive,
         createdAt: recipes.createdAt,
