@@ -10,7 +10,7 @@ app.use(express.urlencoded({ extended: false }));
 app.use((req, res, next) => {
   res.setHeader(
     'Content-Security-Policy', 
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'; style-src 'self' 'unsafe-inline' https:; img-src 'self' data: https:;"
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'; style-src 'self' 'unsafe-inline' https:;"
   );
   next();
 });

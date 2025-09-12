@@ -46,9 +46,45 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     setShowSaveModal(true);
   };
 
-  const handleCardClick = () => {
-    // Simple card interaction without external links
-    console.log('Recipe card clicked:', recipe.title);
+  const handleOpenVideo = () => {
+    // Construir la URL completa de Instagram automáticamente
+    const getVideoUrl = (videoId: string) => {
+      // No abrir si es placeholder
+      if (videoId.includes('PLACEHOLDER') || videoId.includes('placeholder')) {
+        toast({
+          title: "Video no disponible",
+          description: "El video de esta receta aún no está configurado",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      // Si ya es una URL completa, usarla tal como está
+      if (videoId.startsWith('https://')) {
+        return videoId;
+      }
+      // Si es solo el ID, construir la URL
+      return `https://www.instagram.com/reel/${videoId}`;
+    };
+    
+    const url = getVideoUrl(recipe.videoUrl);
+    if (url) {
+      window.open(url, '_blank');
+    }
+  };
+
+  const handleOpenCreatorProfile = () => {
+    if (recipe.creatorInstagram) {
+      // If creatorInstagram already contains the full URL, use it directly
+      if (recipe.creatorInstagram.startsWith('https://')) {
+        window.open(recipe.creatorInstagram, '_blank');
+      } else {
+        // Otherwise, construct the URL
+        window.open(`https://instagram.com/${recipe.creatorInstagram.replace('@', '')}`, '_blank');
+      }
+    } else if (recipe.creatorTiktok) {
+      window.open(`https://tiktok.com/@${recipe.creatorTiktok.replace('@', '')}`, '_blank');
+    }
   };
 
   const getDifficultyLabel = (difficulty: string) => {
@@ -71,8 +107,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   return (
     <>
     <div 
-      className="recipe-card glass-card rounded-2xl overflow-hidden shadow-lg border border-border/50 animate-fade-in hover:shadow-xl hover:scale-[1.02] transition-all duration-300"
-      onClick={handleCardClick}
+      className="recipe-card glass-card rounded-2xl overflow-hidden shadow-lg border border-border/50 animate-fade-in hover:shadow-xl hover:scale-[1.02] transition-all duration-300 cursor-pointer"
+      onClick={handleOpenVideo}
       data-testid={`card-recipe-${recipe.id}`}
     >
       {/* Recipe Image Container - Formato 9:16 exacto */}
@@ -124,9 +160,19 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           
           {/* Creator y tiempo - mismo peso visual para armonía */}
           <div className="mb-2 flex items-center justify-between">
-            <span className="text-xs font-semibold text-white/90" data-testid={`text-creator-${recipe.id}`}>
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenCreatorProfile();
+              }}
+              className="text-xs font-semibold text-white/90 hover:text-white hover:underline transition-all duration-200"
+              data-testid={`link-creator-${recipe.id}`}
+            >
               @{recipe.creatorName}
-            </span>
+              {recipe.creatorInstagram && (
+                <span className="ml-1 text-white/70">({recipe.creatorInstagram.replace('https://www.instagram.com/', '').replace('@', '')})</span>
+              )}
+            </button>
             <div className="flex items-center space-x-1">
               <i className="fas fa-clock text-orange-300/70 text-xs"></i>
               <span className="text-xs font-semibold text-white/90">{recipe.cookingTimeMinutes}min</span>
