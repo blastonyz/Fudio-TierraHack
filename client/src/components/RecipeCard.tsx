@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import SaveToCollectionModal from "./SaveToCollectionModal";
 import LazyImage from "./LazyImage";
-import { usePexelsImage } from "@/hooks/usePexelsImage";
 
 interface Recipe {
   id: string;
@@ -30,52 +29,6 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   const { isAuthenticated } = useAuth();
   const [showSaveModal, setShowSaveModal] = useState(false);
   
-  // Hook para obtener thumbnail de Instagram o usar Pexels como fallback
-  const useInstagramThumbnail = (videoUrl: string, recipeTitle: string, fallbackImageUrl?: string) => {
-    const [thumbnailUrl, setThumbnailUrl] = useState<string | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-      const getThumbnail = async () => {
-        if (!videoUrl) {
-          setLoading(false);
-          return;
-        }
-
-        // Extraer postId del videoUrl (puede ser solo ID o URL completa)
-        let postId = videoUrl;
-        if (videoUrl.startsWith('https://')) {
-          const match = videoUrl.match(/\/(?:reel|p)\/([A-Za-z0-9_-]+)/);
-          postId = match ? match[1] : videoUrl;
-        }
-
-        // No intentar obtener thumbnail si es un placeholder
-        if (postId.includes('PLACEHOLDER') || postId.includes('placeholder')) {
-          setLoading(false);
-          return;
-        }
-
-        try {
-          const response = await fetch(`/api/instagram/thumbnail/${postId}`);
-          if (response.ok) {
-            const data = await response.json();
-            setThumbnailUrl(data.thumbnailUrl);
-          }
-        } catch (error) {
-          console.log('Instagram thumbnail fetch failed:', error);
-        }
-        
-        setLoading(false);
-      };
-
-      getThumbnail();
-    }, [videoUrl]);
-
-    return { thumbnailUrl, loading };
-  };
-
-  const { thumbnailUrl: instagramThumbnail, loading: thumbnailLoading } = useInstagramThumbnail(recipe.videoUrl, recipe.title);
-  const { imageUrl, alt, isUsingPexels, photographer } = usePexelsImage(recipe.title, instagramThumbnail || recipe.imageUrl);
 
   const handleSaveClick = () => {
     if (!isAuthenticated) {
@@ -161,18 +114,11 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
       {/* Recipe Image Container - Formato 9:16 exacto */}
       <div className="relative overflow-hidden" style={{ aspectRatio: '9/16' }}>
         <LazyImage
-          src={imageUrl || recipe.imageUrl}
-          alt={alt}
+          src={recipe.imageUrl}
+          alt={`${recipe.title} recipe`}
           className="w-full h-full object-cover transition-transform duration-500"
           data-testid={`img-recipe-${recipe.id}`}
         />
-        
-        {/* Pexels Attribution - Only show if using Pexels image */}
-        {isUsingPexels && photographer && (
-          <div className="absolute bottom-1 right-1 px-1 py-0.5 bg-black/50 backdrop-blur-sm rounded text-xs text-white/70">
-            📸 {photographer}
-          </div>
-        )}
         
         {/* Gradient Overlay para legibilidad - Más sutil para mayor visualización */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
