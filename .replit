@@ -41,12 +41,16 @@ localPort = 5000
 externalPort = 80
 
 [[ports]]
-localPort = 34831
-externalPort = 3000
-
-[[ports]]
 localPort = 37579
 externalPort = 3001
+
+[[ports]]
+localPort = 38165
+externalPort = 3002
+
+[[ports]]
+localPort = 43473
+externalPort = 3000
 
 [objectStorage]
 defaultBucketID = "replit-objstore-7069075b-b258-4acc-865b-65680b4d1109"

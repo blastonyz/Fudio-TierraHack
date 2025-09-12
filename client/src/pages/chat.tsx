@@ -219,6 +219,7 @@ export default function Chat() {
       // Invalidate and refetch chat messages to ensure persistence
       setTimeout(() => {
         queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
       }, 500);
       
       // Posicionar directamente al último mensaje
