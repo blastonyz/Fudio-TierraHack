@@ -110,6 +110,7 @@ export default function Chat() {
       
       return response.json();
     },
+    enabled: isAuthenticated ? !!user : true, // Esperar a que el usuario esté cargado para usuarios autenticados
     retry: 1,
     staleTime: 30000, // Cache por 30 segundos para evitar recargas innecesarias
   });
