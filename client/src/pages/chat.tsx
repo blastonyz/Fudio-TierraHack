@@ -88,8 +88,6 @@ export default function Chat() {
   const { data: chatHistory, isLoading: loadingHistory, refetch: refetchChat } = useQuery<ChatMessageDB[]>({
     queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : 'guest-session'],
     queryFn: async () => {
-      const sessionId = isGuest ? 'guest-session' : '';
-      
       // Get auth headers
       const { data: { session } } = await supabase.auth.getSession();
       const authHeaders: Record<string, string> = {};
@@ -98,8 +96,14 @@ export default function Chat() {
         authHeaders['x-supabase-user-email'] = session.user.email || '';
       }
       
+      // Para usuarios autenticados no enviamos sessionId, para guests sí
+      const queryParams = new URLSearchParams({ limit: '10' });
+      if (isGuest) {
+        queryParams.append('sessionId', 'guest-session');
+      }
+      
       // OPTIMIZADO: Solo cargar últimos 10 mensajes para inicio rápido
-      const response = await fetch(`/api/chat/messages?sessionId=${sessionId}&limit=10`, {
+      const response = await fetch(`/api/chat/messages?${queryParams.toString()}`, {
         credentials: 'include',
         headers: authHeaders,
       });
