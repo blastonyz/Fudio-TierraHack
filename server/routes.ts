@@ -1,4 +1,6 @@
 import type { Express } from "express";
+import express from "express";
+import path from "path";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { isAuthenticated, optionalAuth, syncSupabaseUser } from "./supabaseAuth";
@@ -50,6 +52,9 @@ const shoppingListSchema = z.object({
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
+  // Serve static images from public/images directory
+  const imagesPath = path.resolve(process.cwd(), 'server', 'public', 'images');
+  app.use('/images', express.static(imagesPath));
 
   // Legacy endpoints removed - only Google OAuth via Supabase is supported now
 
