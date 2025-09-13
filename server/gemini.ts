@@ -31,9 +31,17 @@ export async function interpretUserQuery(userQuery: string): Promise<{
     const prompt = `Eres un experto en cocina interpretando mensajes conversacionales. 
 El usuario dice: "${userQuery}"
 
-INTERPRETA DE FORMA AMPLIA Y CONVERSACIONAL:
+PRIMERO DETERMINA SI ES CONSULTA CULINARIA:
 
-Frases comunes y su interpretación:
+CONSULTAS NO CULINARIAS (necesitan aclaración):
+- "hola", "hey", "buenas", "cómo estás" → saludos generales SIN mención de comida
+- "ayuda", "help", "qué haces", "para qué sirves" → consultas de funcionalidad SIN contexto culinario
+- "gracias", "ok", "vale", "perfecto" → respuestas de confirmación SIN nueva pregunta culinaria
+- "no sé", "no tengo idea", "me da igual" → indecisión total SIN contexto de comida
+- Una sola palabra ambigua: "hola", "ayuda", "bien", etc.
+- Consultas sobre otros temas completamente no relacionados con comida/cocina
+
+CONSULTAS CULINARIAS AMBIGUAS (buscar recetas):
 - "algo con carne", "quiero carne", "tengo ganas de carne" → buscar TODAS las recetas con carne
 - "algo del mar", "pescado", "mariscos" → buscar TODAS las recetas de mar
 - "algo rico", "qué puedo comer", "tengo hambre" → búsqueda general
@@ -46,12 +54,13 @@ EXPANDE INGREDIENTES A TODAS SUS VARIACIONES:
 - POLLO: ["pollo", "pechuga", "muslo", "alitas", "wings"]
 
 REGLAS IMPORTANTES:
-1. Si mencionan un ingrediente, incluye TODAS sus variaciones
-2. Interpreta frases coloquiales de manera amplia
-3. No seas restrictivo, sé inclusivo con los resultados
+1. Si NO es consulta culinaria, usa intent: "necesita_aclaracion"
+2. Si mencionan un ingrediente, incluye TODAS sus variaciones
+3. Interpreta frases coloquiales de manera amplia
+4. No seas restrictivo, sé inclusivo con los resultados
 
 Responde SOLO con JSON válido:
-{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"tipo","intent":"buscar_recetas"}`;
+{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"tipo","intent":"buscar_recetas O necesita_aclaracion"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
@@ -77,6 +86,52 @@ Responde SOLO con JSON válido:
       category: '',
       intent: ''
     };
+  }
+}
+
+// Nueva función para generar repreguntas cuando no es una consulta culinaria clara
+export async function generateClarificationQuestion(userQuery: string): Promise<string> {
+  try {
+    const prompt = `El usuario escribió: "${userQuery}"
+
+Eres Fudio, un asistente culinario amigable. El usuario no ha hecho una consulta clara sobre cocina.
+
+GENERA UNA REPREGUNTA NATURAL que lo ayude a encontrar recetas. Considera estas opciones:
+
+Para saludos → "¡Hola! 👋 ¿Qué te apetece cocinar hoy?"
+Para consultas vagas → "¿Tienes algún ingrediente en mente o buscas algo específico?"
+Para indecisión → "¿Prefieres algo rápido y fácil, o tienes tiempo para algo más elaborado?"
+Para agradecimientos → "¡De nada! ¿Hay algo más que te gustaría cocinar?"
+
+INSTRUCCIONES:
+- Sé conversacional y amigable
+- Incluye un emoji apropiado
+- Hazle preguntas específicas que lo guíen hacia recetas
+- Máximo 80 caracteres para que se vea bien en móvil
+
+Responde SOLO con la pregunta, sin JSON ni formato especial.`;
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.0-flash-exp",
+      config: {
+        maxOutputTokens: 50,
+        temperature: 0.7,
+      },
+      contents: prompt,
+    });
+
+    const clarificationQuestion = response.text?.trim() || "¿Qué te gustaría cocinar hoy? 🍽️";
+    return clarificationQuestion;
+  } catch (error) {
+    console.error('Error generating clarification question:', error);
+    // Fallback conversacional
+    const fallbacks = [
+      "¿Qué te apetece cocinar hoy? 🍽️",
+      "¿Tienes algún ingrediente que quieras usar? 🥕",
+      "¿Buscas algo rápido o algo más elaborado? ⏰",
+      "¿Hay algún tipo de comida que te llame la atención? 🌟"
+    ];
+    return fallbacks[Math.floor(Math.random() * fallbacks.length)];
   }
 }
 

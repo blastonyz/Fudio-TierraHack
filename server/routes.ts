@@ -180,6 +180,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         console.log('Interpreted terms:', interpretedTerms);
+        
+        // NUEVO: Si la consulta necesita aclaración, generar repregunta
+        if (interpretedTerms.intent === 'necesita_aclaracion') {
+          const { generateClarificationQuestion } = await import('./gemini');
+          const clarificationResponse = await generateClarificationQuestion(originalQuery);
+          
+          const clarificationMessage = {
+            userId: isAuthenticated && userId ? userId : null,
+            sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
+            userMessage: originalQuery || '',
+            aiResponse: clarificationResponse,
+            messageType: 'clarification',
+            imageUrl: null,
+            detectedIngredients: [],
+            recipeResults: [],
+            remainingRecipeIds: [],
+          };
+          
+          await storage.saveChatMessage(clarificationMessage);
+          
+          return res.json({
+            briefResponse: clarificationResponse,
+            recipes: [],
+            detectedIngredients: [],
+            totalResults: 0,
+            canLoadMore: false,
+          });
+        }
       }
       
       // NUEVO: Si el usuario quiere ver más, buscar recetas restantes del último chat
