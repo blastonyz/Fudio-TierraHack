@@ -7,6 +7,7 @@ import { detectIngredientsFromImages, normalizeIngredientSynonyms } from "./gemi
 import { generateRecipeMatching, interpretUserQuery, generateWeeklyMenu, generateShoppingList } from "./gemini";
 import multer from "multer";
 import { z } from "zod";
+import { Client } from "@replit/object-storage";
 
 // Configure multer for image uploads
 const upload = multer({
@@ -794,85 +795,84 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // INSTAGRAM THUMBNAIL ENDPOINT - Using @xncn/instadownloader
-  app.get('/api/instagram/thumbnail/:postId', async (req, res) => {
-    console.log('📡 [API] Instagram thumbnail endpoint called');
+  // IMAGES ENDPOINT - Serve images from Replit App Storage bucket
+  app.get('/images/:filename', async (req, res) => {
+    console.log('🖼️ [API] Image serving endpoint called');
     console.log('📋 [API] Request params:', req.params);
-    console.log('🕒 [API] Timestamp:', new Date().toISOString());
     
     try {
-      const { postId } = req.params;
+      const { filename } = req.params;
       
-      console.log('🔍 [API] Processing post ID:', postId);
+      console.log('🔍 [API] Processing filename:', filename);
       
-      if (!postId) {
-        console.error('❌ [API] No post ID provided in request');
-        return res.status(400).json({ error: 'Post ID is required' });
+      if (!filename) {
+        console.error('❌ [API] No filename provided in request');
+        return res.status(400).json({ error: 'Filename is required' });
       }
 
-      // Validate post ID format
-      if (typeof postId !== 'string' || postId.trim().length === 0) {
-        console.error('❌ [API] Invalid post ID format:', postId);
-        return res.status(400).json({ error: 'Invalid post ID format' });
+      // Validate filename format
+      if (typeof filename !== 'string' || filename.trim().length === 0) {
+        console.error('❌ [API] Invalid filename format:', filename);
+        return res.status(400).json({ error: 'Invalid filename format' });
       }
 
-      // Check for placeholder values
-      if (postId.includes('PLACEHOLDER') || postId.includes('placeholder')) {
-        console.warn('⚠️ [API] Placeholder post ID detected:', postId);
-        return res.status(404).json({ error: 'Video ID is placeholder or invalid' });
-      }
-
-      console.log('✅ [API] Post ID validation passed, importing Instagram service...');
+      console.log('✅ [API] Filename validation passed, connecting to App Storage...');
       
-      // Use the new Instagram downloader service
-      const { getInstagramThumbnailFromPostId } = await import('./instagram-service.ts');
+      // Connect to Replit App Storage
+      const client = new Client();
+      const filePath = `public/images/${filename}`;
       
-      console.log('⚡ [API] Calling Instagram service for thumbnail extraction...');
+      console.log('⚡ [API] Downloading file from bucket:', filePath);
       const startTime = Date.now();
       
-      const thumbnailUrl = await getInstagramThumbnailFromPostId(postId);
+      const stream = await client.downloadAsStream(filePath);
       
       const endTime = Date.now();
-      console.log(`🎉 [API] Thumbnail extraction completed in ${endTime - startTime}ms`);
-      console.log('📤 [API] Sending response with thumbnail URL:', thumbnailUrl);
+      console.log(`🎉 [API] Image stream created in ${endTime - startTime}ms`);
       
-      res.json({ 
-        thumbnailUrl,
-        processingTime: endTime - startTime,
-        timestamp: new Date().toISOString()
+      // Set appropriate content type based on file extension
+      const ext = filename.toLowerCase().split('.').pop();
+      let contentType = 'image/jpeg'; // default
+      
+      switch (ext) {
+        case 'png':
+          contentType = 'image/png';
+          break;
+        case 'gif':
+          contentType = 'image/gif';
+          break;
+        case 'webp':
+          contentType = 'image/webp';
+          break;
+        case 'svg':
+          contentType = 'image/svg+xml';
+          break;
+      }
+      
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+      
+      // Handle stream errors
+      stream.on('error', (streamError: any) => {
+        console.error('❌ [API] Stream error:', streamError);
+        if (!res.headersSent) {
+          res.status(404).json({ error: 'Image not found' });
+        }
       });
       
+      // Pipe the stream to response
+      stream.pipe(res);
+      
     } catch (error: any) {
-      console.error('💥 [API] Error in Instagram thumbnail endpoint:');
+      console.error('💥 [API] Error in image serving endpoint:');
       console.error('   - Error type:', error.constructor.name);
       console.error('   - Error message:', error.message);
-      console.error('   - Post ID:', req.params.postId);
+      console.error('   - Filename:', req.params.filename);
       console.error('   - Full error:', error);
       
-      // Handle specific error types
-      if (error?.message?.includes('placeholder') || error?.message?.includes('invalid')) {
-        console.warn('⚠️ [API] Returning 404 for placeholder/invalid post ID');
-        return res.status(404).json({ 
-          error: 'Video ID is placeholder or invalid',
-          postId: req.params.postId,
-          timestamp: new Date().toISOString()
-        });
-      }
-      
-      if (error?.message?.includes('Instagram thumbnail extraction failed')) {
-        console.error('🔧 [API] Instagram service specific error');
-        return res.status(500).json({ 
-          error: 'Failed to extract Instagram thumbnail',
-          details: error.message,
-          postId: req.params.postId,
-          timestamp: new Date().toISOString()
-        });
-      }
-      
-      console.error('🚨 [API] Returning generic 500 error');
       res.status(500).json({ 
-        error: 'Failed to get Instagram thumbnail',
-        postId: req.params.postId,
+        error: 'Failed to serve image',
+        filename: req.params.filename,
         timestamp: new Date().toISOString()
       });
     }
