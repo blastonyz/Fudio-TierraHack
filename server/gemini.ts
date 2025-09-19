@@ -175,12 +175,12 @@ IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
     const validIds = selectedIds.filter((id: string) => availableRecipes.some(r => r.id === id));
     
     if (validIds.length === 0) {
-      // Si IA falla, tomar los primeros 4 candidatos
-      console.log('AI failed, using fallback');
+      // Si IA falla en seleccionar recetas, pedir más detalles en lugar de devolver recetas automáticas
+      console.log('AI failed to select recipes, asking for clarification');
       return {
-        briefResponse: "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
-        recipeIds: availableRecipes.slice(0, 4).map(r => r.id),
-        reasoning: "Selección automática"
+        briefResponse: "¿Podrías ser más específico sobre lo que buscas? Por ejemplo, ¿qué tipo de comida prefieres? 🤔",
+        recipeIds: [],
+        reasoning: "IA falló en selección - requiere aclaración"
       };
     }
     
@@ -191,11 +191,11 @@ IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
     };
   } catch (error) {
     console.error("Error in AI recipe matching:", error);
-    // FALLBACK ROBUSTO: Tomar los primeros 4 candidatos disponibles
+    // FALLBACK CONSERVADOR: No devolver recetas automáticas si hay errores críticos
     return {
-      briefResponse: "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
-      recipeIds: availableRecipes.slice(0, 4).map(r => r.id),
-      reasoning: "Selección automática"
+      briefResponse: "Hubo un problema al procesar tu búsqueda. ¿Podrías intentar con términos más específicos? 🔍",
+      recipeIds: [],
+      reasoning: "Error en IA - requiere nueva consulta"
     };
   }
 }
