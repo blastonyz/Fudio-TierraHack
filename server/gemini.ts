@@ -79,12 +79,12 @@ Responde SOLO con JSON válido:
     };
   } catch (error) {
     console.error('Error interpreting user query:', error);
-    // Fallback simple
+    // Fallback conservador - siempre pedir aclaración cuando hay errores
     return {
-      searchTerms: userQuery.toLowerCase().split(' '),
+      searchTerms: [],
       ingredients: [],
       category: '',
-      intent: ''
+      intent: 'necesita_aclaracion'
     };
   }
 }
