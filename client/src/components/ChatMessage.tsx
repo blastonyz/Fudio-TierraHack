@@ -57,7 +57,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
         {/* AI Message */}
         <div className="flex items-start space-x-2">
           <div className="w-7 h-7 food-gradient rounded-xl flex items-center justify-center flex-shrink-0 shadow-md">
-            <i className="fas fa-robot text-white text-xs"></i>
+            <i className="fas fa-utensils text-white text-xs"></i>
           </div>
           <div className="chat-bubble chat-bubble-ai shadow-md max-w-[80%] sm:max-w-xs">
             <p className="text-foreground leading-relaxed text-sm">{message.content}</p>

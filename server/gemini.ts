@@ -167,7 +167,28 @@ IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
       contents: systemPrompt,
     });
 
-    const result = JSON.parse(response.text || '{}');
+    // Hacer JSON parsing más robusto
+    let result;
+    try {
+      const jsonText = (response.text || '{}').trim();
+      
+      // Detectar si el JSON está incompleto y intentar arreglarlo
+      if (jsonText && !jsonText.endsWith('}') && !jsonText.endsWith(']')) {
+        console.warn('AI returned incomplete JSON, attempting to fix');
+        // Si parece un JSON incompleto con comillas, intentar cerrarlo
+        if (jsonText.includes('"personalizedResponse"') && !jsonText.includes('"}}')) {
+          result = { recipeIds: [], personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" };
+        } else {
+          result = {};
+        }
+      } else {
+        result = JSON.parse(jsonText);
+      }
+    } catch (parseError) {
+      console.warn('JSON parsing failed, using fallback:', parseError);
+      result = { recipeIds: [], personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" };
+    }
+    
     console.log('AI selected recipes:', result.recipeIds?.length || 0); // DEBUG
     
     // PASO 4: Validar y devolver resultado

@@ -355,15 +355,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     .toLowerCase()
                     .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '') // Quitar cantidades
                     .replace(/\s+/g, ' ') // Normalizar espacios múltiples
-                    .trim() // Quitar espacios al inicio/final
-                    .replace(/\s/g, '_') // Convertir espacios a guiones bajos
-                    .replace(/[^\w_]/g, '') // Quitar caracteres especiales
-                    .replace(/s$/, ''); // Quitar plural simple
+                    .trim(); // Quitar espacios al inicio/final
                   
                   // Normalizar ingrediente detectado
-                  const normalizedDetectedIng = ing.toLowerCase().replace(/\s/g, '_').replace(/s$/, '');
+                  const normalizedDetectedIng = ing.toLowerCase();
                   
-                  // Búsqueda bidireccional robusta
+                  // Búsqueda bidireccional robusta - más simple y efectiva
                   const match = normalizedRecipeIng.includes(normalizedDetectedIng) || 
                                normalizedDetectedIng.includes(normalizedRecipeIng) ||
                                recIng.toLowerCase().includes(ing.toLowerCase());
@@ -416,16 +413,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (detectedIngredients.length > 0) {
           const ingredientMatches = detectedIngredients.filter(ing => 
             recipe.ingredients?.some((recIng: string) => {
-              // Usar la misma normalización robusta para scoring
+              // Usar la misma normalización simple para scoring
               const normalizedRecipeIng = recIng
                 .toLowerCase()
                 .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '')
                 .replace(/\s+/g, ' ')
-                .replace(/\s/g, '_')
-                .replace(/[^\w_]/g, '')
-                .replace(/s$/, '');
+                .trim();
               
-              const normalizedDetectedIng = ing.toLowerCase().replace(/\s/g, '_').replace(/s$/, '');
+              const normalizedDetectedIng = ing.toLowerCase();
               
               return normalizedRecipeIng.includes(normalizedDetectedIng) || 
                      normalizedDetectedIng.includes(normalizedRecipeIng) ||
