@@ -28,39 +28,49 @@ export async function interpretUserQuery(userQuery: string): Promise<{
   intent: string;
 }> {
   try {
-    const prompt = `Eres un experto en cocina interpretando mensajes conversacionales. 
+    const prompt = `Eres un chef asistente interpretando mensajes conversacionales. 
 El usuario dice: "${userQuery}"
 
-PRIMERO DETERMINA SI ES CONSULTA CULINARIA:
+ANALIZA EL CONTEXTO Y CLASIFICA:
 
-CONSULTAS NO CULINARIAS (necesitan aclaración):
+CONSULTAS NO CULINARIAS (necesita_aclaracion - para preguntar qué quiere cocinar):
 - "hola", "hey", "buenas", "cómo estás" → saludos generales SIN mención de comida
 - "ayuda", "help", "qué haces", "para qué sirves" → consultas de funcionalidad SIN contexto culinario
 - "gracias", "ok", "vale", "perfecto" → respuestas de confirmación SIN nueva pregunta culinaria
 - "no sé", "no tengo idea", "me da igual" → indecisión total SIN contexto de comida
-- Una sola palabra ambigua: "hola", "ayuda", "bien", etc.
-- Consultas sobre otros temas completamente no relacionados con comida/cocina
+- Una sola palabra ambigua sin contexto culinario
 
-CONSULTAS CULINARIAS AMBIGUAS (buscar recetas):
+CONSULTAS CULINARIAS DIRECTAS (buscar_recetas - dar recetas inmediatamente):
+- "algo rico", "qué puedo comer", "tengo hambre", "quiero comer algo delicioso" → búsqueda general amplia
 - "algo con carne", "quiero carne", "tengo ganas de carne" → buscar TODAS las recetas con carne
 - "algo del mar", "pescado", "mariscos" → buscar TODAS las recetas de mar
-- "algo rico", "qué puedo comer", "tengo hambre" → búsqueda general
-- "algo rápido", "no tengo tiempo" → recetas fáciles
-- "para compartir", "para varios" → recetas abundantes
+- "algo rápido", "no tengo tiempo", "algo fácil" → recetas fáciles y rápidas
+- "para compartir", "para varios", "para la familia" → recetas abundantes
+- "algo dulce", "un postre", "algo para el desayuno" → según momento específico
+- Ingredientes específicos: "pollo", "pasta", "huevos" → expandir y buscar
 
 EXPANDE INGREDIENTES A TODAS SUS VARIACIONES:
-- CARNE: ["carne", "res", "asado", "tapa_de_asado", "tapa_asado", "milanesa", "milanesas", "molida", "vacuno", "bistec", "alambre"]
-- PESCADO/MAR: ["pescado", "merluza", "salmon", "atun", "trucha", "lenguado", "mariscos", "camarones", "langostinos", "mar"]
+- CARNE: ["carne", "res", "asado", "tapa_de_asado", "tapa_asado", "milanesa", "milanesas", "molida", "vacuno", "bistec", "alambre", "osobuco", "carbonada"]
+- PESCADO/MAR: ["pescado", "merluza", "salmon", "atun", "trucha", "lenguado", "mariscos", "camarones", "langostinos", "mar"]  
 - POLLO: ["pollo", "pechuga", "muslo", "alitas", "wings"]
+- DULCE: ["postre", "dulce", "chocolate", "galletas", "torta", "helado"]
 
-REGLAS IMPORTANTES:
-1. Si NO es consulta culinaria, usa intent: "necesita_aclaracion"
-2. Si mencionan un ingrediente, incluye TODAS sus variaciones
-3. Interpreta frases coloquiales de manera amplia
-4. No seas restrictivo, sé inclusivo con los resultados
+CATEGORÍAS DISPONIBLES (usa cuando aplique):
+- base: carne, verduras, frutas, harina, maiz, etc.
+- momento: desayuno, almuerzo, cena, merienda, snack
+- dificultad: muy_facil, facil  
+- tiempo: rapido, menos_de_10_minutos, instantaneo
+- ocasion: fiesta, reunion_familiar, celebracion, diaria
+- cocina: argentina, italiana, francesa, casera, tradicional
+
+REGLAS PARA "ALGO RICO":
+- Intent: "buscar_recetas" (dar recetas inmediatamente)
+- SearchTerms: ["algo rico", "delicioso", "sabroso", "popular"] 
+- Category: "general" 
+- Incluir términos amplios para máxima variedad
 
 Responde SOLO con JSON válido:
-{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"tipo","intent":"buscar_recetas O necesita_aclaracion"}`;
+{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"momento/dificultad/general","intent":"buscar_recetas O necesita_aclaracion"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
@@ -143,16 +153,24 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    // PASO 3: Prompt para IA más conversacional
-    const recipesWithTitles = availableRecipes.map((r, i) => `${i+1}. ${r.title} (${r.id})`).join('\n');
+    // PASO 3: Prompt mejorado para IA más conversacional e inteligente
+    const recipesWithTitles = availableRecipes.map((r, i) => `${i+1}. ${r.title} (tiempo: ${r.time || 'N/A'}min, dificultad: ${r.difficulty || 'N/A'})`).join('\n');
     
-    const systemPrompt = `Eres un asistente de cocina amigable. El usuario busca: "${userQuery}"
+    const systemPrompt = `Eres Fudio, un chef asistente amigable y conversacional. El usuario busca: "${userQuery}"
 
-Recetas disponibles:
+Recetas disponibles (${availableRecipes.length} opciones):
 ${recipesWithTitles}
 
-Selecciona las mejores recetas que coincidan con lo que el usuario busca.
-Responde de forma natural y entusiasta mencionando los nombres específicos de las recetas.
+INSTRUCCIONES:
+1. Selecciona las 2-4 mejores recetas que coincidan con la búsqueda
+2. Responde de forma entusiasta y natural
+3. Si es una búsqueda general como "algo rico": menciona las recetas Y haz una pregunta para refinar (ej: "¿prefieres algo rápido o algo más elaborado?")
+4. Si hay pocas opciones: explica brevemente por qué elegiste esas y ofrece ayuda adicional
+
+EJEMPLOS DE RESPUESTAS:
+- Búsqueda general: "¡Te tengo opciones deliciosas! 😋 ¿Prefieres algo rápido o tienes tiempo para cocinar?"
+- Ingrediente específico: "¡Perfecto! Encontré recetas increíbles con ese ingrediente 🍗"
+- Pocos resultados: "Tengo estas opciones que creo que te van a encantar. ¿Buscas algo diferente?"
 
 IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
 {"recipeIds":["id1","id2","id3","id4"],"personalizedResponse":"Tu respuesta conversacional aquí"}`;
