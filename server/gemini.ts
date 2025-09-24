@@ -153,8 +153,8 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    // PASO 3: Prompt mejorado para IA más conversacional e inteligente
-    const recipesWithTitles = availableRecipes.map((r, i) => `${i+1}. ${r.title} (tiempo: ${r.time || 'N/A'}min, dificultad: ${r.difficulty || 'N/A'})`).join('\n');
+    // PASO 3: Prompt mejorado con IDs reales para que la IA pueda seleccionar
+    const recipesWithTitles = availableRecipes.map((r, i) => `${r.id}: ${r.title} (tiempo: ${r.time || 'N/A'}min, dificultad: ${r.difficulty || 'N/A'})`).join('\n');
     
     const systemPrompt = `Eres Fudio, un chef asistente amigable y conversacional. El usuario busca: "${userQuery}"
 
@@ -172,8 +172,9 @@ EJEMPLOS DE RESPUESTAS:
 - Ingrediente específico: "¡Perfecto! Encontré recetas increíbles con ese ingrediente 🍗"
 - Pocos resultados: "Tengo estas opciones que creo que te van a encantar. ¿Buscas algo diferente?"
 
-IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
-{"recipeIds":["id1","id2","id3","id4"],"personalizedResponse":"Tu respuesta conversacional aquí"}`;
+IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto.
+Usa EXACTAMENTE los IDs listados arriba (ej: "67567...", "abc123..."):
+{"recipeIds":["id_exacto_1","id_exacto_2","id_exacto_3","id_exacto_4"],"personalizedResponse":"Tu respuesta conversacional aquí"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
@@ -209,23 +210,31 @@ IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto:
     
     console.log('AI selected recipes:', result.recipeIds?.length || 0); // DEBUG
     
-    // PASO 4: Validar y devolver resultado
+    // PASO 4: Validar y garantizar exactamente 4 recetas
     const selectedIds = result.recipeIds || [];
     const validIds = selectedIds.filter((id: string) => availableRecipes.some(r => r.id === id));
     
-    if (validIds.length === 0) {
-      // Si IA falla en seleccionar recetas, pedir más detalles en lugar de devolver recetas automáticas
-      console.log('AI failed to select recipes, asking for clarification');
+    // Garantizar exactamente 4 recetas completando con las mejores disponibles
+    let finalRecipeIds = validIds.slice(0, 4);
+    if (finalRecipeIds.length < 4) {
+      const remainingRecipes = availableRecipes.filter(r => !finalRecipeIds.includes(r.id));
+      const additionalIds = remainingRecipes.slice(0, 4 - finalRecipeIds.length).map(r => r.id);
+      finalRecipeIds = [...finalRecipeIds, ...additionalIds];
+    }
+    
+    // Si aún no hay recetas suficientes, pedir aclaración
+    if (finalRecipeIds.length === 0) {
+      console.log('No recipes found, asking for clarification');
       return {
         briefResponse: "¿Podrías ser más específico sobre lo que buscas? Por ejemplo, ¿qué tipo de comida prefieres? 🤔",
         recipeIds: [],
-        reasoning: "IA falló en selección - requiere aclaración"
+        reasoning: "No hay recetas disponibles - requiere aclaración"
       };
     }
     
     return {
       briefResponse: result.personalizedResponse || "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
-      recipeIds: validIds.slice(0, 4), // Asegurar exactamente 4
+      recipeIds: finalRecipeIds,
       reasoning: result.reasoning || "Seleccionadas por relevancia"
     };
   } catch (error) {

@@ -512,14 +512,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         aiCandidates
       );
 
-      // Get ordered recipes based on AI ranking - sin duplicados
+      // Get ordered recipes based on AI ranking - asegurar 8 total
       const uniqueRecipeIds = Array.from(new Set(aiResult.recipeIds));
-      const allSelectedRecipes = uniqueRecipeIds
+      const selectedRecipes = uniqueRecipeIds
         .map(id => top15Candidates.find(r => r.id === id))
         .filter(Boolean);
         
-      const firstBatchRecipes = allSelectedRecipes.slice(0, 4); // Primeras 4
-      const remainingRecipes = allSelectedRecipes.slice(4); // Para "ver más"
+      // Completar hasta 8 recetas si es necesario
+      const remaining = top15Candidates.filter(r => !selectedRecipes.some(s => s.id === r.id));
+      const allRecipes = [...selectedRecipes, ...remaining].slice(0, 8);
+      
+      const firstBatchRecipes = allRecipes.slice(0, 4); // Primeras 4
+      const additionalRecipes = allRecipes.slice(4, 8); // Siguientes 4 para "ver más"
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {
@@ -558,24 +562,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         imageUrl: null, // We don't store images for now
         detectedIngredients: detectedIngredients,
         recipeResults: recipesWithSavedStatus, // Store the recipes that were shown
-        remainingRecipeIds: remainingRecipes.map(r => r.id), // Para "ver más"
+        remainingRecipeIds: additionalRecipes.map(r => r.id), // Para "ver más"
       };
 
       await storage.saveChatMessage(chatMessage);
 
-      // Enviar respuesta principal
+      // Enviar respuesta principal con 8 recetas organizadas
       const mainResponse = {
         briefResponse: aiResult.briefResponse,
         recipes: recipesWithSavedStatus,
+        additionalRecipes: additionalRecipes, // Siguientes 4 para "ver más"
         detectedIngredients,
         totalResults: allMatchingRecipes.length,
-        canLoadMore: allMatchingRecipes.length > 5,
+        canLoadMore: additionalRecipes.length > 0,
       };
       
       res.json(mainResponse);
       
       // NUEVO: Enviar automáticamente mensaje preguntando si quieren ver más
-      if (remainingRecipes.length > 0) {
+      if (additionalRecipes.length > 0) {
         // OPTIMIZADO: Mensaje inmediato sin delay
         const followUpMessages = [
           "¿Te gustaría ver más opciones similares? 😊",
@@ -595,7 +600,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           imageUrl: null,
           detectedIngredients: [],
           recipeResults: [],
-          remainingRecipeIds: remainingRecipes.map(r => r.id),
+          remainingRecipeIds: additionalRecipes.map(r => r.id),
         };
         
         // Enviar inmediatamente sin setTimeout
