@@ -24,6 +24,7 @@ interface ChatMessage {
   images?: File[];
   recipes?: Recipe[];
   additionalRecipes?: Recipe[];
+  remainingRecipeIds?: string[];
 }
 
 interface ChatMessageProps {
@@ -96,7 +97,7 @@ export default function ChatMessage({ message }: ChatMessageProps) {
                   className="text-sm"
                   data-testid="button-ver-mas"
                 >
-                  Ver más opciones ({message.additionalRecipes.length})
+                  Ver más opciones (4)
                 </Button>
               </div>
             )}

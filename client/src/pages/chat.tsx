@@ -77,7 +77,7 @@ export default function Chat() {
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [currentOffset, setCurrentOffset] = useState(5);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[] }>>([]);
+  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[], remainingRecipeIds?: string[] }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -124,7 +124,7 @@ export default function Chat() {
   // Load previous messages from database when chatHistory is available
   useEffect(() => {
     if (chatHistory && chatHistory.length > 0) {
-      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[] }> = [];
+      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[], remainingRecipeIds?: string[] }> = [];
       
       chatHistory.forEach(dbMessage => {
         // Add user message
@@ -140,8 +140,9 @@ export default function Chat() {
           content: dbMessage.aiResponse,
           recipes: dbMessage.recipeResults || undefined, // Include the recipes that were part of the AI response
           additionalRecipes: dbMessage.remainingRecipeIds && dbMessage.remainingRecipeIds.length > 0 ? 
-            dbMessage.remainingRecipeIds.map(id => ({ id, title: 'Cargando...', description: '', image: '', cookingTimeMinutes: 0, difficulty: '', category: '', ingredients: [], tags: [], isSaved: false, creatorName: '', imageUrl: '', videoUrl: '' } as Recipe)) :
-            undefined, // Placeholder recipes to preserve "Ver más" button
+            [] : // Start with empty array, will be loaded when "Ver más" is clicked
+            undefined,
+          remainingRecipeIds: dbMessage.remainingRecipeIds, // Store the IDs for loading later
         });
       });
       

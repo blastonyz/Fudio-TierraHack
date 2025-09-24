@@ -587,6 +587,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get recipes by IDs (for "Ver más" functionality)
+  app.post('/api/recipes/by-ids', optionalSupabaseAuth, async (req: any, res) => {
+    try {
+      const isAuthenticated = !!req.user;
+      const userId = isAuthenticated ? req.user.id : null;
+      const { recipeIds } = req.body;
+
+      if (!recipeIds || !Array.isArray(recipeIds)) {
+        return res.status(400).json({ message: "Recipe IDs are required" });
+      }
+
+      const recipes = await storage.getRecipesByIds(recipeIds);
+
+      // Check which recipes are saved by the user (only for authenticated users)
+      const recipesWithSavedStatus = await Promise.all(
+        recipes.map(async (recipe) => ({
+          ...recipe,
+          isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+        }))
+      );
+
+      res.json({ recipes: recipesWithSavedStatus });
+    } catch (error) {
+      console.error("Get recipes by IDs error:", error);
+      res.status(500).json({ message: "Failed to get recipes" });
+    }
+  });
+
   // Load more recipes (pagination)
   app.post('/api/search/more', requireSupabaseAuth, async (req: any, res) => {
     try {

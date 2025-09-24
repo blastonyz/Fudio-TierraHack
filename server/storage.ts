@@ -34,6 +34,7 @@ export interface IStorage {
   // Recipe operations
   getRecipes(filters?: RecipeFilters): Promise<Recipe[]>;
   getRecipeById(id: string): Promise<Recipe | undefined>;
+  getRecipesByIds(recipeIds: string[]): Promise<Recipe[]>;
   searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]>;
   createRecipe(recipe: InsertRecipe): Promise<Recipe>;
 
@@ -204,6 +205,17 @@ export class DatabaseStorage implements IStorage {
       .from(recipes)
       .where(and(eq(recipes.id, id), eq(recipes.isActive, true)));
     return recipe;
+  }
+
+  async getRecipesByIds(recipeIds: string[]): Promise<Recipe[]> {
+    if (!recipeIds || recipeIds.length === 0) {
+      return [];
+    }
+    
+    return await db
+      .select()
+      .from(recipes)
+      .where(and(inArray(recipes.id, recipeIds), eq(recipes.isActive, true)));
   }
 
   async searchRecipes(query: string, ingredients?: string[], filters?: RecipeFilters): Promise<Recipe[]> {
