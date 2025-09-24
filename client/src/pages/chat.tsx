@@ -63,6 +63,7 @@ interface ChatMessageDB {
   imageUrl: string | null;
   detectedIngredients: string[] | null;
   recipeResults: Recipe[] | null;
+  remainingRecipeIds: string[] | null;
   createdAt: string;
 }
 
@@ -123,7 +124,7 @@ export default function Chat() {
   // Load previous messages from database when chatHistory is available
   useEffect(() => {
     if (chatHistory && chatHistory.length > 0) {
-      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[] }> = [];
+      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[] }> = [];
       
       chatHistory.forEach(dbMessage => {
         // Add user message
@@ -138,6 +139,9 @@ export default function Chat() {
           type: 'ai',
           content: dbMessage.aiResponse,
           recipes: dbMessage.recipeResults || undefined, // Include the recipes that were part of the AI response
+          additionalRecipes: dbMessage.remainingRecipeIds && dbMessage.remainingRecipeIds.length > 0 ? 
+            dbMessage.remainingRecipeIds.map(id => ({ id, title: 'Cargando...', description: '', image: '', cookingTimeMinutes: 0, difficulty: '', category: '', ingredients: [], tags: [], isSaved: false, creatorName: '', imageUrl: '', videoUrl: '' } as Recipe)) :
+            undefined, // Placeholder recipes to preserve "Ver más" button
         });
       });
       

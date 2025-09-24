@@ -162,9 +162,9 @@ Recetas disponibles (${availableRecipes.length} opciones):
 ${recipesWithTitles}
 
 INSTRUCCIONES:
-1. Selecciona las 2-4 mejores recetas que coincidan con la búsqueda
+1. SIEMPRE selecciona 2-4 recetas, incluso en búsquedas generales como "algo rico", "sopa", "rápido"
 2. Responde de forma entusiasta y natural
-3. Si es una búsqueda general como "algo rico": menciona las recetas Y haz una pregunta para refinar (ej: "¿prefieres algo rápido o algo más elaborado?")
+3. Si es una búsqueda general: muestra las recetas Y haz una pregunta para refinar (ej: "¿prefieres algo rápido o algo más elaborado?")
 4. Si hay pocas opciones: explica brevemente por qué elegiste esas y ofrece ayuda adicional
 
 EJEMPLOS DE RESPUESTAS:
