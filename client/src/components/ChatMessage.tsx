@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
 import RecipeCard from "./RecipeCard";
 
 interface Recipe {
@@ -21,6 +23,7 @@ interface ChatMessage {
   content: string;
   images?: File[];
   recipes?: Recipe[];
+  additionalRecipes?: Recipe[];
 }
 
 interface ChatMessageProps {
@@ -28,6 +31,7 @@ interface ChatMessageProps {
 }
 
 export default function ChatMessage({ message }: ChatMessageProps) {
+  const [showAdditionalRecipes, setShowAdditionalRecipes] = useState(false);
   if (message.type === 'user') {
     return (
       <div className="flex justify-end animate-fade-in px-1">
@@ -66,10 +70,36 @@ export default function ChatMessage({ message }: ChatMessageProps) {
 
         {/* Recipes if available */}
         {message.recipes && message.recipes.length > 0 && (
-          <div className="ml-9 grid grid-cols-2 gap-3">
-            {message.recipes.map((recipe) => (
-              <RecipeCard key={recipe.id} recipe={recipe} />
-            ))}
+          <div className="ml-9 space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              {message.recipes.map((recipe) => (
+                <RecipeCard key={recipe.id} recipe={recipe} />
+              ))}
+            </div>
+            
+            {/* Additional recipes when "Ver más" is clicked */}
+            {showAdditionalRecipes && message.additionalRecipes && message.additionalRecipes.length > 0 && (
+              <div className="grid grid-cols-2 gap-3">
+                {message.additionalRecipes.map((recipe) => (
+                  <RecipeCard key={recipe.id} recipe={recipe} />
+                ))}
+              </div>
+            )}
+            
+            {/* "Ver más" button */}
+            {message.additionalRecipes && message.additionalRecipes.length > 0 && !showAdditionalRecipes && (
+              <div className="flex justify-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAdditionalRecipes(true)}
+                  className="text-sm"
+                  data-testid="button-ver-mas"
+                >
+                  Ver más opciones ({message.additionalRecipes.length})
+                </Button>
+              </div>
+            )}
           </div>
         )}
       </div>

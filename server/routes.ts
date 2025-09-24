@@ -520,10 +520,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
       // Completar hasta 8 recetas si es necesario
       const remaining = top15Candidates.filter(r => !selectedRecipes.some(s => s.id === r.id));
-      const allRecipes = [...selectedRecipes, ...remaining].slice(0, 8);
+      const allEightRecipes = [...selectedRecipes, ...remaining].slice(0, 8);
       
-      const firstBatchRecipes = allRecipes.slice(0, 4); // Primeras 4
-      const additionalRecipes = allRecipes.slice(4, 8); // Siguientes 4 para "ver más"
+      const firstBatchRecipes = allEightRecipes.slice(0, 4); // Primeras 4
+      const additionalRecipes = allEightRecipes.slice(4, 8); // Siguientes 4 para "ver más"
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {

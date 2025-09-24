@@ -34,6 +34,7 @@ interface Recipe {
 interface SearchResult {
   briefResponse: string;
   recipes: Recipe[];
+  additionalRecipes?: Recipe[];
   detectedIngredients: string[];
   totalResults: number;
   canLoadMore: boolean;
@@ -75,7 +76,7 @@ export default function Chat() {
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [currentOffset, setCurrentOffset] = useState(5);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[] }>>([]);
+  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[] }>>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -213,7 +214,8 @@ export default function Chat() {
       setMessages(prev => [...prev, { 
         type: 'ai', 
         content: data.briefResponse,
-        recipes: data.recipes // Include the recipes in the AI message
+        recipes: data.recipes, // Include the recipes in the AI message
+        additionalRecipes: data.additionalRecipes // Include additional recipes for "Ver más"
       }]);
       
       // Invalidate and refetch chat messages to ensure persistence
