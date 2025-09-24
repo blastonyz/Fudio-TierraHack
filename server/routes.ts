@@ -578,38 +578,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
       
       res.json(mainResponse);
-      
-      // NUEVO: Enviar automáticamente mensaje preguntando si quieren ver más
-      if (additionalRecipes.length > 0) {
-        // OPTIMIZADO: Mensaje inmediato sin delay
-        const followUpMessages = [
-          "¿Te gustaría ver más opciones similares? 😊",
-          "¿Quieres que te muestre más recetas parecidas? 🍳",
-          "¿Te interesa ver otras opciones? 👀",
-          "¿Qué tal si vemos más alternativas? 🍽️"
-        ];
-        
-        const randomMessage = followUpMessages[Math.floor(Math.random() * followUpMessages.length)];
-        
-        const followUpChatMessage = {
-          userId: isAuthenticated && userId ? userId : null,
-          sessionId: isAuthenticated ? null : sessionId,
-          userMessage: '', // Es un mensaje del bot
-          aiResponse: randomMessage,
-          messageType: 'followup',
-          imageUrl: null,
-          detectedIngredients: [],
-          recipeResults: [],
-          remainingRecipeIds: additionalRecipes.map(r => r.id),
-        };
-        
-        // Enviar inmediatamente sin setTimeout
-        try {
-          await storage.saveChatMessage(followUpChatMessage);
-        } catch (error) {
-          console.error('Error saving follow-up message:', error);
-        }
-      }
     } catch (error) {
       console.error("Search error:", error);
       if (error instanceof z.ZodError) {
