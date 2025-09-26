@@ -33,6 +33,17 @@ El usuario dice: "${userQuery}"
 
 ANALIZA EL CONTEXTO Y CLASIFICA:
 
+MENSAJES FUERA DE TEMA (fuera_de_tema - temas no relacionados con cocina):
+- Horóscopo/astrología: "horóscopo", "signo zodiacal", "predicciones"
+- Clima/tiempo: "qué tiempo hace", "va a llover", "temperatura"
+- Deportes: "partido", "fútbol", "quién ganó"
+- Política: "presidente", "elecciones", "gobierno" 
+- Tecnología: "wifi", "computadora", "celular"
+- Salud: "dolor", "medicina", "síntomas"
+- Trabajo/estudios: "trabajo", "universidad", "examen"
+- Entretenimiento: "película", "música", "serie"
+- Cualquier tema completamente ajeno a cocina y alimentación
+
 CONSULTAS NO CULINARIAS (necesita_aclaracion - para preguntar qué quiere cocinar):
 - "hola", "hey", "buenas", "cómo estás" → saludos generales SIN mención de comida
 - "ayuda", "help", "qué haces", "para qué sirves" → consultas de funcionalidad SIN contexto culinario
@@ -70,7 +81,7 @@ REGLAS PARA "ALGO RICO":
 - Incluir términos amplios para máxima variedad
 
 Responde SOLO con JSON válido:
-{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"momento/dificultad/general","intent":"buscar_recetas O necesita_aclaracion"}`;
+{"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"momento/dificultad/general","intent":"buscar_recetas O necesita_aclaracion O fuera_de_tema"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",

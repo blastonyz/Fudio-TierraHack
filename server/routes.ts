@@ -209,6 +209,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
             canLoadMore: false,
           });
         }
+        
+        // NUEVO: Si la consulta está fuera de tema, responder educadamente
+        if (interpretedTerms.intent === 'fuera_de_tema') {
+          const offTopicResponse = "Lo siento, soy un asistente especializado en cocina y recetas. No puedo ayudarte con ese tema, pero estaré encantado de ayudarte con cualquier pregunta sobre qué cocinar, recetas, ingredientes o sugerencias culinarias. ¿Hay algo delicioso que te gustaría preparar? 🍽️";
+          
+          const offTopicMessage = {
+            userId: isAuthenticated && userId ? userId : null,
+            sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
+            userMessage: originalQuery || '',
+            aiResponse: offTopicResponse,
+            messageType: 'off_topic',
+            imageUrl: null,
+            detectedIngredients: [],
+            recipeResults: [],
+            remainingRecipeIds: [],
+          };
+          
+          await storage.saveChatMessage(offTopicMessage);
+          
+          return res.json({
+            briefResponse: offTopicResponse,
+            recipes: [],
+            detectedIngredients: [],
+            totalResults: 0,
+            canLoadMore: false,
+          });
+        }
       }
       
       // NUEVO: Si el usuario quiere ver más, buscar recetas restantes del último chat
