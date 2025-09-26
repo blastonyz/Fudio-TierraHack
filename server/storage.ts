@@ -252,14 +252,19 @@ export class DatabaseStorage implements IStorage {
       if (orCondition) whereConditions.push(orCondition);
     }
 
-    // MEJORADO: Búsqueda de ingredientes - busca recetas que contengan CUALQUIERA de los ingredientes
+    // ARREGLADO: Búsqueda de ingredientes específicos de carne
     if (ingredients && ingredients.length > 0) {
-      const ingredientConditions = ingredients.map(ing => 
-        sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
-      );
-      // Usar OR para encontrar recetas con CUALQUIERA de los ingredientes
-      const orCondition = safeOr(...ingredientConditions);
-      if (orCondition) whereConditions.push(orCondition);
+      // SOLO buscar en ingredientes cuando sea específicamente búsqueda de carne
+      const meatTerms = ['carne', 'res', 'asado', 'milanesa', 'osobuco', 'alambre', 'carbonada', 'pollo', 'pescado', 'cerdo'];
+      const isMeatSearch = ingredients.some(ing => meatTerms.some(meat => ing.toLowerCase().includes(meat)));
+      
+      if (isMeatSearch) {
+        const ingredientConditions = ingredients.map(ing => 
+          sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
+        );
+        const orCondition = safeOr(...ingredientConditions);
+        if (orCondition) whereConditions.push(orCondition);
+      }
     }
 
     // Filtros de tiempo (funcionan correctamente)
