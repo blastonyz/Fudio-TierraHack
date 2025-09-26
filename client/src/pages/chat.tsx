@@ -142,7 +142,7 @@ export default function Chat() {
           additionalRecipes: dbMessage.remainingRecipeIds && dbMessage.remainingRecipeIds.length > 0 ? 
             [] : // Start with empty array, will be loaded when "Ver más" is clicked
             undefined,
-          remainingRecipeIds: dbMessage.remainingRecipeIds, // Store the IDs for loading later
+          remainingRecipeIds: dbMessage.remainingRecipeIds || undefined, // Store the IDs for loading later
         });
       });
       
@@ -220,14 +220,16 @@ export default function Chat() {
         type: 'ai', 
         content: data.briefResponse,
         recipes: data.recipes, // Include the recipes in the AI message
-        additionalRecipes: data.additionalRecipes // Include additional recipes for "Ver más"
+        additionalRecipes: data.additionalRecipes, // Include additional recipes for "Ver más"
+        remainingRecipeIds: data.additionalRecipes && data.additionalRecipes.length > 0 ? 
+          data.additionalRecipes.map(r => r.id) : undefined
       }]);
       
-      // Invalidate and refetch chat messages to ensure persistence
-      setTimeout(() => {
-        queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
-      }, 500);
+      // STRONGER CACHE INVALIDATION - Clear all related caches immediately
+      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/search"] });
+      queryClient.removeQueries({ queryKey: ["/api/search"] }); // Force removal
       
       // Posicionar directamente al último mensaje
       setTimeout(() => {
