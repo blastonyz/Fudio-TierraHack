@@ -334,6 +334,9 @@ export default function Chat() {
       }
     }
 
+    // FORCE CLEAR any cached search results before new search
+    queryClient.removeQueries({ queryKey: ["/api/search"] });
+    
     // Add user message
     const userMessage: ChatMessage = {
       id: generateMessageId(), // Use stable ID for React keys
