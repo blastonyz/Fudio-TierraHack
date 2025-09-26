@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import RecipeCard from "./RecipeCard";
+import { useQuery } from "@tanstack/react-query";
 
 interface Recipe {
   id: string;
@@ -32,7 +33,31 @@ interface ChatMessageProps {
 }
 
 export default function ChatMessage({ message }: ChatMessageProps) {
-  const [showAdditionalRecipes, setShowAdditionalRecipes] = useState(false);
+  const [loadMoreRecipes, setLoadMoreRecipes] = useState(false);
+  
+  // Query para cargar recetas adicionales cuando se presiona "Ver más"
+  const { data: additionalRecipes, isLoading: loadingMore } = useQuery({
+    queryKey: ['additional-recipes', message.remainingRecipeIds],
+    queryFn: async () => {
+      if (!message.remainingRecipeIds || message.remainingRecipeIds.length === 0) {
+        return [];
+      }
+      const response = await fetch('/api/recipes/by-ids', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          recipeIds: message.remainingRecipeIds
+        }),
+      });
+      if (!response.ok) {
+        throw new Error('Error cargando recetas adicionales');
+      }
+      return response.json();
+    },
+    enabled: loadMoreRecipes && !!message.remainingRecipeIds && message.remainingRecipeIds.length > 0,
+  });
   if (message.type === 'user') {
     return (
       <div className="flex justify-end animate-fade-in px-1">
@@ -79,25 +104,38 @@ export default function ChatMessage({ message }: ChatMessageProps) {
             </div>
             
             {/* Additional recipes when "Ver más" is clicked */}
-            {showAdditionalRecipes && message.additionalRecipes && message.additionalRecipes.length > 0 && (
+            {loadMoreRecipes && additionalRecipes && additionalRecipes.length > 0 && (
               <div className="grid grid-cols-2 gap-3">
-                {message.additionalRecipes.map((recipe) => (
+                {additionalRecipes.map((recipe: Recipe) => (
                   <RecipeCard key={recipe.id} recipe={recipe} />
                 ))}
               </div>
             )}
             
+            {/* Loading state para recetas adicionales */}
+            {loadMoreRecipes && loadingMore && (
+              <div className="grid grid-cols-2 gap-3">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="bg-card rounded-xl p-3 animate-pulse">
+                    <div className="bg-muted rounded-lg w-full h-24 mb-2"></div>
+                    <div className="bg-muted rounded w-3/4 h-3 mb-1"></div>
+                    <div className="bg-muted rounded w-1/2 h-3"></div>
+                  </div>
+                ))}
+              </div>
+            )}
+            
             {/* "Ver más" button */}
-            {message.additionalRecipes && message.additionalRecipes.length > 0 && !showAdditionalRecipes && (
+            {message.remainingRecipeIds && message.remainingRecipeIds.length > 0 && !loadMoreRecipes && (
               <div className="flex justify-center">
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setShowAdditionalRecipes(true)}
+                  onClick={() => setLoadMoreRecipes(true)}
                   className="text-sm"
                   data-testid="button-ver-mas"
                 >
-                  Ver más opciones (4)
+                  Ver más opciones ({message.remainingRecipeIds.length})
                 </Button>
               </div>
             )}

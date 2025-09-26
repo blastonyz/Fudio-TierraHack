@@ -205,18 +205,50 @@ Usa EXACTAMENTE los IDs listados arriba (ej: "67567...", "abc123..."):
       // Detectar si el JSON está incompleto y intentar arreglarlo
       if (jsonText && !jsonText.endsWith('}') && !jsonText.endsWith(']')) {
         console.warn('AI returned incomplete JSON, attempting to fix');
-        // Si parece un JSON incompleto con comillas, intentar cerrarlo
-        if (jsonText.includes('"personalizedResponse"') && !jsonText.includes('"}}')) {
-          result = { recipeIds: [], personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" };
-        } else {
-          result = {};
+        console.log('Raw AI response:', jsonText); // DEBUG
+        
+        // Intentar extraer recipeIds del JSON incompleto usando regex
+        let extractedRecipeIds: string[] = [];
+        const recipeIdsMatch = jsonText.match(/"recipeIds"\s*:\s*\[([^\]]*)/);
+        console.log('Recipe IDs match:', recipeIdsMatch); // DEBUG
+        
+        if (recipeIdsMatch) {
+          const idsText = recipeIdsMatch[1];
+          const idMatches = idsText.match(/"([^"]+)"/g);
+          if (idMatches) {
+            extractedRecipeIds = idMatches.map(match => match.replace(/"/g, ''));
+          }
         }
+        
+        // Si no se encontraron IDs, usar las primeras 4 recetas disponibles como fallback
+        if (extractedRecipeIds.length === 0) {
+          console.warn('Could not extract recipe IDs from incomplete JSON, using fallback');
+          extractedRecipeIds = availableRecipes.slice(0, 4).map(r => r.id);
+        }
+        
+        // Intentar extraer personalizedResponse del JSON incompleto
+        let extractedResponse = "¡Perfecto! Te tengo opciones deliciosas 😋";
+        const responseMatch = jsonText.match(/"personalizedResponse"\s*:\s*"([^"]*)/);
+        if (responseMatch) {
+          extractedResponse = responseMatch[1];
+        }
+        
+        result = { 
+          recipeIds: extractedRecipeIds, 
+          personalizedResponse: extractedResponse 
+        };
+        console.log('Extracted from incomplete JSON:', extractedRecipeIds.length, 'recipes');
       } else {
         result = JSON.parse(jsonText);
       }
     } catch (parseError) {
-      console.warn('JSON parsing failed, using fallback:', parseError);
-      result = { recipeIds: [], personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" };
+      console.warn('JSON parsing failed completely, using first 4 available recipes:', parseError);
+      // Como fallback final, usar las primeras 4 recetas disponibles
+      const fallbackIds = availableRecipes.slice(0, 4).map(r => r.id);
+      result = { 
+        recipeIds: fallbackIds, 
+        personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" 
+      };
     }
     
     console.log('AI selected recipes:', result.recipeIds?.length || 0); // DEBUG
