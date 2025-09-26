@@ -53,6 +53,16 @@ interface Filters {
   tags?: string[];
 }
 
+interface ChatMessage {
+  id: string; // Add stable ID for React keys
+  type: 'user' | 'ai';
+  content: string;
+  images?: File[];
+  recipes?: Recipe[];
+  additionalRecipes?: Recipe[];
+  remainingRecipeIds?: string[];
+}
+
 interface ChatMessageDB {
   id: string;
   userId: string | null;
@@ -67,6 +77,9 @@ interface ChatMessageDB {
   createdAt: string;
 }
 
+// Generate unique ID for messages
+const generateMessageId = () => `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+
 export default function Chat() {
   const { user, isAuthenticated, isGuest, guestSession, updateGuestSession } = useAuth();
   const { toast } = useToast();
@@ -77,7 +90,8 @@ export default function Chat() {
   const [searchResults, setSearchResults] = useState<SearchResult | null>(null);
   const [currentOffset, setCurrentOffset] = useState(5);
   const [showLimitModal, setShowLimitModal] = useState(false);
-  const [messages, setMessages] = useState<Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[], remainingRecipeIds?: string[] }>>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [hasInitializedHistory, setHasInitializedHistory] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
@@ -121,14 +135,15 @@ export default function Chat() {
     staleTime: 30000, // Cache por 30 segundos para evitar recargas innecesarias
   });
 
-  // Load previous messages from database when chatHistory is available
+  // Load previous messages from database when chatHistory is available - ONLY ONCE
   useEffect(() => {
-    if (chatHistory && chatHistory.length > 0) {
-      const historyMessages: Array<{ type: 'user' | 'ai', content: string, images?: File[], recipes?: Recipe[], additionalRecipes?: Recipe[], remainingRecipeIds?: string[] }> = [];
+    if (chatHistory && chatHistory.length > 0 && !hasInitializedHistory) {
+      const historyMessages: ChatMessage[] = [];
       
       chatHistory.forEach(dbMessage => {
         // Add user message
         historyMessages.push({
+          id: `user_${dbMessage.id}`, // Use DB ID for stable React keys
           type: 'user',
           content: dbMessage.userMessage,
           images: dbMessage.messageType === 'image' ? [] : undefined, // We don't store actual image files, just show the text
@@ -136,6 +151,7 @@ export default function Chat() {
         
         // Add AI response with recipes
         historyMessages.push({
+          id: `ai_${dbMessage.id}`, // Use DB ID for stable React keys
           type: 'ai',
           content: dbMessage.aiResponse,
           recipes: dbMessage.recipeResults || undefined, // Include the recipes that were part of the AI response
@@ -147,13 +163,14 @@ export default function Chat() {
       });
       
       setMessages(historyMessages);
+      setHasInitializedHistory(true); // Prevent future overwrites
       
       // Posicionar directamente al último mensaje una vez que el DOM esté listo
       setTimeout(() => {
         scrollToBottom();
       }, 0);
     }
-  }, [chatHistory]);
+  }, [chatHistory, hasInitializedHistory]);
 
   // Función para posicionar directamente al último mensaje (sin animación)
   const scrollToBottom = () => {
@@ -217,6 +234,7 @@ export default function Chat() {
       setSearchResults(data);
       setCurrentOffset(5);
       setMessages(prev => [...prev, { 
+        id: generateMessageId(), // Use stable ID for React keys
         type: 'ai', 
         content: data.briefResponse,
         recipes: data.recipes, // Include the recipes in the AI message
@@ -225,11 +243,8 @@ export default function Chat() {
           data.additionalRecipes.map(r => r.id) : undefined
       }]);
       
-      // STRONGER CACHE INVALIDATION - Clear all related caches immediately
-      queryClient.invalidateQueries({ queryKey: ["/api/chat/messages"] });
+      // Only invalidate user stats - AVOID chat messages invalidation to prevent overwrite
       queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/search"] });
-      queryClient.removeQueries({ queryKey: ["/api/search"] }); // Force removal
       
       // Posicionar directamente al último mensaje
       setTimeout(() => {
@@ -320,7 +335,8 @@ export default function Chat() {
     }
 
     // Add user message
-    const userMessage = {
+    const userMessage: ChatMessage = {
+      id: generateMessageId(), // Use stable ID for React keys
       type: 'user' as const,
       content: query.trim() || "🖼️ Fotos subidas",
       images: selectedImages.length > 0 ? [...selectedImages] : undefined,
@@ -494,8 +510,8 @@ export default function Chat() {
 
         {/* Chat Messages */}
         <div className="space-y-4">
-          {messages.map((message, index) => (
-            <ChatMessage key={index} message={message} />
+          {messages.map((message) => (
+            <ChatMessage key={message.id} message={message} />
           ))}
           
           {/* Chef Thinking Animation when searching */}
