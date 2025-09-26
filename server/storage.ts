@@ -252,19 +252,20 @@ export class DatabaseStorage implements IStorage {
       if (orCondition) whereConditions.push(orCondition);
     }
 
-    // ARREGLADO: Búsqueda de ingredientes específicos de carne
+    // ARREGLADO: Búsqueda de ingredientes con límites de palabra
     if (ingredients && ingredients.length > 0) {
-      // SOLO buscar en ingredientes cuando sea específicamente búsqueda de carne
-      const meatTerms = ['carne', 'res', 'asado', 'milanesa', 'osobuco', 'alambre', 'carbonada', 'pollo', 'pescado', 'cerdo'];
-      const isMeatSearch = ingredients.some(ing => meatTerms.some(meat => ing.toLowerCase().includes(meat)));
-      
-      if (isMeatSearch) {
-        const ingredientConditions = ingredients.map(ing => 
-          sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`
-        );
-        const orCondition = safeOr(...ingredientConditions);
-        if (orCondition) whereConditions.push(orCondition);
-      }
+      const ingredientConditions = ingredients.map(ing => {
+        // Para palabras cortas como "res", usar límites de palabra para evitar falsos positivos
+        if (ing.length <= 3) {
+          // Buscar palabra completa usando regex con límites de palabra \y
+          return sql`array_to_string(${recipes.ingredients}, ' ') ~* ${'\\y' + ing + '\\y'}`;
+        } else {
+          // Para palabras más largas, usar ILIKE normal
+          return sql`array_to_string(${recipes.ingredients}, ' ') ILIKE ${'%' + ing + '%'}`;
+        }
+      });
+      const orCondition = safeOr(...ingredientConditions);
+      if (orCondition) whereConditions.push(orCondition);
     }
 
     // Filtros de tiempo (funcionan correctamente)
