@@ -529,17 +529,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
           reasoning: "No hay recetas en la base de datos que coincidan con tu búsqueda."
         };
         
-        // Save to history
-        if (userId) {
+        // Save to history and increment counter for authenticated users
+        console.log('DEBUG NoRecipes - isAuthenticated:', isAuthenticated, 'userId:', userId, 'req.user:', !!req.user);
+        if (isAuthenticated && userId) {
           await storage.saveChatMessage({
             userId,
             userMessage: originalQuery || '',
             aiResponse: noRecipesResponse.briefResponse,
             recipeResults: [],
           });
-        } else if (!userId) {
-          // Guest session - just save in memory or skip
-          // updateGuestSession logic would go here if implemented
+
+          // Increment search counter even for "no results" searches
+          await storage.incrementDailySearchCount(userId);
+
+          // Add to search history
+          await storage.addSearchHistory({
+            userId,
+            query: originalQuery || null,
+            detectedIngredients,
+            filters: filters || null,
+            resultCount: 0,
+          });
+        } else if (!isAuthenticated && !userId) {
+          // Guest session - save with session ID
+          const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+          await storage.saveChatMessage({
+            userId: null,
+            sessionId: sessionId,
+            userMessage: originalQuery || '',
+            aiResponse: noRecipesResponse.briefResponse,
+            recipeResults: [],
+          });
         }
         
         return res.json(noRecipesResponse);
