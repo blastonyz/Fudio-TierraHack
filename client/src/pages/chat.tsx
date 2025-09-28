@@ -557,6 +557,7 @@ export default function Chat() {
                 ref={fileInputRef}
                 type="file"
                 accept="image/*"
+                capture="environment"
                 multiple
                 onChange={(e) => {
                   const files = Array.from(e.target.files || []);
