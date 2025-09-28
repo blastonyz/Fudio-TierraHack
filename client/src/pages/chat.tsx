@@ -102,7 +102,7 @@ export default function Chat() {
 
   // Load chat message history - OPTIMIZADO con límite
   const { data: chatHistory, isLoading: loadingHistory, refetch: refetchChat } = useQuery<ChatMessageDB[]>({
-    queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : 'guest-session'],
+    queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : guestSession?.sessionId],
     queryFn: async () => {
       // Get auth headers
       const { data: { session } } = await supabase.auth.getSession();
@@ -114,8 +114,8 @@ export default function Chat() {
       
       // Para usuarios autenticados no enviamos sessionId, para guests sí
       const queryParams = new URLSearchParams({ limit: '10' });
-      if (isGuest) {
-        queryParams.append('sessionId', 'guest-session');
+      if (isGuest && guestSession?.sessionId) {
+        queryParams.append('sessionId', guestSession.sessionId);
       }
       
       // OPTIMIZADO: Solo cargar últimos 10 mensajes para inicio rápido
@@ -196,10 +196,15 @@ export default function Chat() {
   }, []); // Solo al montar el componente
 
   const searchMutation = useMutation({
-    mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
+    mutationFn: async ({ query, images, filters, sessionId }: { query: string; images: File[]; filters: Filters; sessionId?: string }) => {
       const formData = new FormData();
       formData.append('query', query);
       formData.append('filters', JSON.stringify(filters));
+      
+      // Add sessionId for guest users
+      if (sessionId) {
+        formData.append('sessionId', sessionId);
+      }
       
       images.forEach((image, index) => {
         formData.append('images', image);
@@ -243,8 +248,9 @@ export default function Chat() {
           data.additionalRecipes.map(r => r.id) : undefined
       }]);
       
-      // Only invalidate user stats - AVOID chat messages invalidation to prevent overwrite
+      // Only invalidate user stats and guest session status - AVOID chat messages invalidation to prevent overwrite
       queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/guest/session-status"] });
       
       // Posicionar directamente al último mensaje
       setTimeout(() => {
@@ -322,16 +328,14 @@ export default function Chat() {
     
     if (!query.trim() && selectedImages.length === 0) return;
 
-    // Validar límite para invitados
-    if (isGuest && guestSession) {
-      if (guestSession.messagesUsed >= guestSession.maxMessages) {
-        toast({
-          title: "Límite alcanzado",
-          description: "Has usado todos tus 5 mensajes de prueba. Regístrate para continuar.",
-          variant: "destructive",
-        });
-        return;
-      }
+    // Validar límite para invitados usando el estado del servidor
+    if (isGuest && !canUseChat) {
+      toast({
+        title: "Límite alcanzado",
+        description: "Has usado todos tus 5 mensajes de prueba. Regístrate para continuar.",
+        variant: "destructive",
+      });
+      return;
     }
 
     // FORCE CLEAR any cached search results before new search
@@ -346,15 +350,11 @@ export default function Chat() {
     };
     setMessages(prev => [...prev, userMessage]);
 
-    // Incrementar contador para invitados
-    if (isGuest && guestSession) {
-      updateGuestSession({ ...(guestSession as any), messagesUsed: (guestSession as any).messagesUsed + 1 });
-    }
-
     searchMutation.mutate({ 
       query: query.trim(), 
       images: selectedImages, 
-      filters 
+      filters,
+      sessionId: guestSession?.sessionId // Enviar sessionId para invitados
     });
 
     setQuery("");
