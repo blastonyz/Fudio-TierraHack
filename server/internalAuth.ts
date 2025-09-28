@@ -93,24 +93,16 @@ export const hybridAuth: RequestHandler = async (req, res, next) => {
     const supabaseEmail = req.headers['x-supabase-user-email'];
     
     if (supabaseUserId && supabaseEmail) {
-      // Check if user exists in local database (by ID or email)
+      // Check if user exists in local database
       let user = await storage.getUser(supabaseUserId as string);
       
       if (!user) {
-        // Check if user exists by email
-        user = await storage.getUserByEmail(supabaseEmail as string);
-        
-        if (user) {
-          // User exists with different ID, no need to update ID (keep the existing one)
-          console.log('Found existing user by email:', supabaseEmail, 'with ID:', user.id);
-        } else {
-          // Create new user in local database
-          console.log('Creating new user from Supabase auth:', supabaseUserId);
-          user = await storage.upsertUser({
-            id: supabaseUserId as string,
-            email: supabaseEmail as string,
-          });
-        }
+        // Create user in local database
+        console.log('Creating new user from Supabase auth:', supabaseUserId);
+        user = await storage.upsertUser({
+          id: supabaseUserId as string,
+          email: supabaseEmail as string,
+        });
       }
       
       req.user = user;
@@ -150,24 +142,16 @@ export const optionalSupabaseAuth: RequestHandler = async (req, res, next) => {
     const supabaseEmail = req.headers['x-supabase-user-email'];
     
     if (supabaseUserId && supabaseEmail) {
-      // Check if user exists in local database (by ID or email)
+      // Check if user exists in local database
       let user = await storage.getUser(supabaseUserId as string);
       
       if (!user) {
-        // Check if user exists by email
-        user = await storage.getUserByEmail(supabaseEmail as string);
-        
-        if (user) {
-          // User exists with different ID, no need to update ID (keep the existing one)
-          console.log('Found existing user by email:', supabaseEmail, 'with ID:', user.id);
-        } else {
-          // Create new user in local database
-          console.log('Creating new user from Supabase auth:', supabaseUserId);
-          user = await storage.upsertUser({
-            id: supabaseUserId as string,
-            email: supabaseEmail as string,
-          });
-        }
+        // Create user in local database
+        console.log('Creating new user from Supabase auth:', supabaseUserId);
+        user = await storage.upsertUser({
+          id: supabaseUserId as string,
+          email: supabaseEmail as string,
+        });
       }
       
       req.user = user;
@@ -192,24 +176,16 @@ export const requireSupabaseAuth: RequestHandler = async (req, res, next) => {
       return res.status(401).json({ message: 'Unauthorized' });
     }
 
-    // Check if user exists in local database (by ID or email)
+    // Check if user exists in local database
     let user = await storage.getUser(supabaseUserId as string);
     
     if (!user) {
-      // Check if user exists by email
-      user = await storage.getUserByEmail(supabaseEmail as string);
-      
-      if (user) {
-        // User exists with different ID, no need to update ID (keep the existing one)
-        console.log('Found existing user by email:', supabaseEmail, 'with ID:', user.id);
-      } else {
-        // Create new user in local database
-        console.log('Creating new user from Supabase auth:', supabaseUserId);
-        user = await storage.upsertUser({
-          id: supabaseUserId as string,
-          email: supabaseEmail as string,
-        });
-      }
+      // Create user in local database
+      console.log('Creating new user from Supabase auth:', supabaseUserId);
+      user = await storage.upsertUser({
+        id: supabaseUserId as string,
+        email: supabaseEmail as string,
+      });
     }
     
     req.user = user;
