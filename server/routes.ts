@@ -345,6 +345,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Sin límite - buscar en toda la base de datos para mejores resultados
       };
 
+      console.log('searchFilters being passed to getRecipes:', JSON.stringify(searchFilters, null, 2));
+
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
       console.log(`storage.getRecipes() returned ${allRecipes.length} recipes`);
