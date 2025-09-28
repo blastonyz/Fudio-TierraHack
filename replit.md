@@ -76,3 +76,21 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - PostgreSQL efficiently handles the full dataset (201 recipes) with minimal performance impact
 - Graceful error handling with sensible fallbacks to maintain service availability
 - Verified improvement: Now searches all 201 recipes instead of limited subset
+
+### September 28, 2025 - Authentication Simplification & Search Counter Fix
+
+**Guest Session Removal & Auth-Only Implementation**
+- **Removed all guest session functionality - now supports only authenticated users via Supabase**
+- Eliminated localStorage guest session management and simplified authentication flow
+- Fixed search counter that was showing "0/10" and not updating after searches
+- Resolved React hooks violations and JavaScript errors that were breaking the frontend
+- **Result**: Streamlined authentication experience with reliable search counter functionality
+
+**Technical Implementation**
+- Cleaned up `client/src/hooks/useAuth.ts` - removed guest session logic, Supabase-only authentication
+- Updated `client/src/pages/chat.tsx` - removed guest fallbacks, authenticated-only chat history loading
+- Modified `server/routes.ts` - changed from `optionalSupabaseAuth` to `requireSupabaseAuth` across endpoints
+- Simplified `server/storage.ts` - removed guest session methods, userId-only chat operations
+- Fixed `upsertUser()` function to prevent foreign key constraint violations by preserving existing user IDs
+- Updated database interface to reflect authenticated-only design patterns
+- Verified endpoints respond with 200/304 instead of 401 authentication errors
