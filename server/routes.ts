@@ -152,7 +152,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let detectedIngredients: string[] = [];
       let normalizedQuery = originalQuery;
       
-      console.log('Original query:', originalQuery);
       
       // NUEVO: Detectar si el usuario quiere ver más recetas
       const wantsMoreRecipes = originalQuery && (
@@ -180,7 +179,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
         }
         
-        console.log('Interpreted terms:', interpretedTerms);
         
         // NUEVO: Si la consulta necesita aclaración, generar repregunta
         if (interpretedTerms.intent === 'necesita_aclaracion') {
@@ -328,15 +326,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       // OPTIMIZADO: Búsqueda en toda la base de datos para máxima cobertura
-      console.log('Searching in complete database for best results...');
       let totalActiveRecipes = 201; // Fallback conocido
       
       try {
         totalActiveRecipes = await storage.getTotalActiveRecipes();
-        console.log(`Searching in all ${totalActiveRecipes} active recipes`);
       } catch (error) {
         console.error('Error getting total recipes, using fallback:', error);
-        console.log(`Using fallback: Searching in all ${totalActiveRecipes} recipes`);
       }
 
       const searchFilters = {
@@ -345,19 +340,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Sin límite - buscar en toda la base de datos para mejores resultados
       };
 
-      console.log('DEBUG - searchFilters being sent:', JSON.stringify(searchFilters, null, 2));
-      console.log('DEBUG - user preferences applied:', {
-        dietaryRestrictions: user?.dietaryRestrictions,
-        maxCookingTime: user?.maxCookingTime,
-        originalFilters: rawFilters
-      });
-
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
       // Usar solo los términos interpretados por Gemini (sin la consulta original)
       const allSearchTerms = searchTerms.filter(Boolean);
-      console.log('All search terms:', allSearchTerms);
-      console.log('Original query was:', normalizedQuery);
 
       // NUEVO: Detectar si es búsqueda específica de ingredientes
       const specificIngredients = ['carne', 'res', 'asado', 'pescado', 'merluza', 'salmon', 'atun', 'pollo', 'pechuga'];
@@ -367,7 +353,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         )
       );
       
-      console.log('Is specific ingredient search:', isSpecificIngredientSearch, 'for ingredients:', detectedIngredients);
       
       
       // NUEVO: Detectar términos generales que no requieren filtro estricto
@@ -378,8 +363,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const hasOnlyGeneralTerms = allSearchTerms.length > 0 && 
         allSearchTerms.every(term => term && generalTerms.includes(term.toLowerCase()));
       
-      console.log('hasOnlyGeneralTerms:', hasOnlyGeneralTerms);
-      console.log('Terms check:', allSearchTerms.map(term => `${term} -> ${generalTerms.includes(term.toLowerCase())}`));
       
       // Si solo hay términos generales y no hay ingredientes, usar todas las recetas
       const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) || hasOnlyGeneralTerms
@@ -523,12 +506,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         })
         .slice(0, 8); // PASO 1: Filtramos a 8 candidatos
 
-      console.log(`DEBUG - top8Candidates has ${top8Candidates.length} recipes (should be 8)`);
-      if (top8Candidates.length < 6) {
-        console.log('DEBUG - WARNING: Not enough candidates for 6 recipes!');
-        console.log('DEBUG - scoredRecipes length:', scoredRecipes.length);
-        console.log('DEBUG - Sample scores:', scoredRecipes.slice(0, 10).map(r => ({ title: r.title, score: r.relevanceScore })));
-      }
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -568,7 +545,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(noRecipesResponse);
       }
       
-      console.log('Top 8 candidates for AI:', top8Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
       
       // PASO 2: Preparar 8 candidatos para la IA (datos simplificados)
       const aiCandidates = top8Candidates.map((r: any) => ({
