@@ -541,6 +541,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
         difficulty: r.difficulty
       }));
       
+      // NUEVO: Mostrar 6 recetas directamente de los 8 candidatos (ahorro de tokens)
+      const firstBatchRecipes = top8Candidates.slice(0, 6); // Primeras 6 directamente
+      const additionalRecipes = top8Candidates.slice(6, 8); // Últimas 2 para "ver más"
+      
+      // Generar solo respuesta conversacional con IA (sin selección de recetas)
       const aiResult = await generateRecipeMatching(
         {
           query: originalQuery, // Usar query original para mantener contexto
@@ -549,19 +554,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
         aiCandidates
       );
-
-      // Get ordered recipes based on AI ranking - asegurar 8 total
-      const uniqueRecipeIds = Array.from(new Set(aiResult.recipeIds));
-      const selectedRecipes = uniqueRecipeIds
-        .map(id => top8Candidates.find(r => r.id === id))
-        .filter(Boolean);
-        
-      // Completar hasta 8 recetas si es necesario
-      const remaining = top8Candidates.filter(r => !selectedRecipes.some(s => s.id === r.id));
-      const allEightRecipes = [...selectedRecipes, ...remaining].slice(0, 8);
-      
-      const firstBatchRecipes = allEightRecipes.slice(0, 4); // Primeras 4
-      const additionalRecipes = allEightRecipes.slice(4, 8); // Siguientes 4 para "ver más"
 
       // Store search history y increment counter solo para usuarios autenticados
       if (isAuthenticated && userId) {

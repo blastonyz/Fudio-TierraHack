@@ -175,114 +175,53 @@ export async function generateRecipeMatching(
   try {
     const { query: userQuery, ingredients, userPreferences } = searchRequest;
 
-    // PASO 3: Prompt mejorado con IDs reales para que la IA pueda seleccionar
-    const recipesWithTitles = availableRecipes.map((r, i) => `${r.id}: ${r.title} (tiempo: ${r.time || 'N/A'}min, dificultad: ${r.difficulty || 'N/A'})`).join('\n');
+    // Información disponible para contexto de la respuesta conversacional
     
     const systemPrompt = `Usuario busca: "${userQuery}"
 
-Recetas (${availableRecipes.length} opciones):
-${recipesWithTitles}
+Tienes ${availableRecipes.length} recetas disponibles que ya están seleccionadas para mostrar.
+
+NUEVA FUNCIÓN: Solo genera respuesta conversacional, NO selecciones recetas.
 
 INSTRUCCIONES:
-1. Selecciona 2-4 recetas
-2. Respuesta entusiasta + pregunta para refinar
-3. Máximo 80 caracteres en respuesta
+1. Genera una respuesta entusiasta y conversacional
+2. Incluye una pregunta para ayudar al usuario a ser más específico
+3. Máximo 80 caracteres total
+4. Orienta al usuario hacia mejores búsquedas
 
 Ejemplos de respuesta:
 - "que tenes?" → "¡Opciones deliciosas! 🍽️ ¿Rápido o elaborado?"
-- "algo rico" → "¡Recetas increíbles! 😋 ¿Dulce o salado?"
+- "algo rico" → "¡Qué rico! 🤤 ¿Horno o sin cocinar?"
 - "otras opciones" → "¡Más alternativas! 🌟 ¿Carne o vegetariano?"
+- "algo fácil" → "¡Súper fácil! ⚡ ¿Dulce o salado?"
 
 JSON format:
-{"recipeIds":["id1","id2","id3","id4"],"personalizedResponse":"Respuesta corta + pregunta"}`;
+{"personalizedResponse":"Respuesta corta + pregunta orientativa"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
       config: {
         responseMimeType: "application/json",
-        maxOutputTokens: 800, // Aumentado significativamente para asegurar respuestas completas
+        maxOutputTokens: 80, // Reducido para respuestas conversacionales cortas
         temperature: 0.1, // Máxima confiabilidad
       },
       contents: systemPrompt,
     });
 
-    // Hacer JSON parsing más robusto
+    // Parsing simplificado - solo necesitamos la respuesta conversacional
     let result;
     try {
       const jsonText = (response.text || '{}').trim();
-      
-      // Detectar si el JSON está incompleto y intentar arreglarlo
-      if (jsonText && !jsonText.endsWith('}') && !jsonText.endsWith(']')) {
-        console.warn('AI returned incomplete JSON, attempting to fix');
-        console.log('Raw AI response:', jsonText); // DEBUG
-        
-        // Intentar extraer recipeIds del JSON incompleto usando regex
-        let extractedRecipeIds: string[] = [];
-        const recipeIdsMatch = jsonText.match(/"recipeIds"\s*:\s*\[([^\]]*)/);
-        console.log('Recipe IDs match:', recipeIdsMatch); // DEBUG
-        
-        if (recipeIdsMatch) {
-          const idsText = recipeIdsMatch[1];
-          const idMatches = idsText.match(/"([^"]+)"/g);
-          if (idMatches) {
-            extractedRecipeIds = idMatches.map(match => match.replace(/"/g, ''));
-          }
-        }
-        
-        // Si no se encontraron IDs, usar las primeras 4 recetas disponibles como fallback
-        if (extractedRecipeIds.length === 0) {
-          console.warn('Could not extract recipe IDs from incomplete JSON, using fallback');
-          extractedRecipeIds = availableRecipes.slice(0, 4).map(r => r.id);
-        }
-        
-        // Intentar extraer personalizedResponse del JSON incompleto
-        let extractedResponse = "¡Perfecto! Te tengo opciones deliciosas 😋";
-        const responseMatch = jsonText.match(/"personalizedResponse"\s*:\s*"([^"]*)/);
-        if (responseMatch) {
-          extractedResponse = responseMatch[1];
-        }
-        
-        result = { 
-          recipeIds: extractedRecipeIds, 
-          personalizedResponse: extractedResponse 
-        };
-        console.log('Extracted from incomplete JSON:', extractedRecipeIds.length, 'recipes');
-      } else {
-        result = JSON.parse(jsonText);
-      }
+      result = JSON.parse(jsonText);
     } catch (parseError) {
-      console.warn('JSON parsing failed completely, using first 4 available recipes:', parseError);
-      // Como fallback final, usar las primeras 4 recetas disponibles
-      const fallbackIds = availableRecipes.slice(0, 4).map(r => r.id);
+      console.warn('JSON parsing failed, using fallback response:', parseError);
       result = { 
-        recipeIds: fallbackIds, 
         personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" 
       };
     }
     
-    console.log('AI selected recipes:', result.recipeIds?.length || 0); // DEBUG
-    
-    // PASO 4: Validar y garantizar exactamente 4 recetas
-    const selectedIds = result.recipeIds || [];
-    const validIds = selectedIds.filter((id: string) => availableRecipes.some(r => r.id === id));
-    
-    // Garantizar exactamente 4 recetas completando con las mejores disponibles
-    let finalRecipeIds = validIds.slice(0, 4);
-    if (finalRecipeIds.length < 4) {
-      const remainingRecipes = availableRecipes.filter(r => !finalRecipeIds.includes(r.id));
-      const additionalIds = remainingRecipes.slice(0, 4 - finalRecipeIds.length).map(r => r.id);
-      finalRecipeIds = [...finalRecipeIds, ...additionalIds];
-    }
-    
-    // Si aún no hay recetas suficientes, pedir aclaración
-    if (finalRecipeIds.length === 0) {
-      console.log('No recipes found, asking for clarification');
-      return {
-        briefResponse: "¿Podrías ser más específico sobre lo que buscas? Por ejemplo, ¿qué tipo de comida prefieres? 🤔",
-        recipeIds: [],
-        reasoning: "No hay recetas disponibles - requiere aclaración"
-      };
-    }
+    // NUEVO: No seleccionamos recetas, solo devolvemos la respuesta conversacional
+    const finalRecipeIds: string[] = []; // Ya no necesitamos IDs de recetas aquí
     
     return {
       briefResponse: result.personalizedResponse || "¡Perfecto! Te tengo opciones deliciosas 😋 ¿Prefieres algo fresco o calentito?",
