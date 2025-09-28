@@ -345,6 +345,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Sin límite - buscar en toda la base de datos para mejores resultados
       };
 
+      console.log('DEBUG - searchFilters being sent:', JSON.stringify(searchFilters, null, 2));
+      console.log('DEBUG - user preferences applied:', {
+        dietaryRestrictions: user?.dietaryRestrictions,
+        maxCookingTime: user?.maxCookingTime,
+        originalFilters: rawFilters
+      });
+
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
       // Usar solo los términos interpretados por Gemini (sin la consulta original)
@@ -515,6 +522,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return true;
         })
         .slice(0, 8); // PASO 1: Filtramos a 8 candidatos
+
+      console.log(`DEBUG - top8Candidates has ${top8Candidates.length} recipes (should be 8)`);
+      if (top8Candidates.length < 6) {
+        console.log('DEBUG - WARNING: Not enough candidates for 6 recipes!');
+        console.log('DEBUG - scoredRecipes length:', scoredRecipes.length);
+        console.log('DEBUG - Sample scores:', scoredRecipes.slice(0, 10).map(r => ({ title: r.title, score: r.relevanceScore })));
+      }
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
