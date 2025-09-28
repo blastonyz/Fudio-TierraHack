@@ -358,7 +358,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                            'rico', 'delicioso', 'sabroso', 'otro', 'nuevo'];
       
       const hasOnlyGeneralTerms = allSearchTerms.length > 0 && 
-        allSearchTerms.every(term => generalTerms.includes(term.toLowerCase()));
+        allSearchTerms.every(term => term && generalTerms.includes(term.toLowerCase()));
       
       // Si solo hay términos generales y no hay ingredientes, usar todas las recetas
       const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) || hasOnlyGeneralTerms
