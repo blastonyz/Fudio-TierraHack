@@ -179,24 +179,24 @@ export async function generateRecipeMatching(
     
     const systemPrompt = `Usuario busca: "${userQuery}"
 
-ENCONTRÉ ${availableRecipes.length} recetas para mostrar.
+Tienes ${availableRecipes.length} recetas disponibles que ya están seleccionadas para mostrar.
 
-FUNCIÓN: Genera respuesta confirmando que encontraste recetas.
+NUEVA FUNCIÓN: Solo genera respuesta conversacional, NO selecciones recetas.
 
 INSTRUCCIONES:
-1. Confirma que encontraste recetas relevantes
-2. Menciona brevemente el tipo de recetas encontradas
-3. Máximo 60 caracteres total
-4. Sé entusiasta y positivo
+1. Genera una respuesta entusiasta y conversacional
+2. Incluye una pregunta para ayudar al usuario a ser más específico
+3. Máximo 80 caracteres total
+4. Orienta al usuario hacia mejores búsquedas
 
 Ejemplos de respuesta:
-- "carne" → "¡Perfecto! Tengo recetas con carne 🥩"
-- "algo rico" → "¡Encontré opciones deliciosas! 😋"
-- "pollo" → "¡Genial! Recetas de pollo para ti 🐔"
-- "algo fácil" → "¡Súper! Platos fáciles listos ⚡"
+- "que tenes?" → "¡Opciones deliciosas! 🍽️ ¿Rápido o elaborado?"
+- "algo rico" → "¡Qué rico! 🤤 ¿Horno o sin cocinar?"
+- "otras opciones" → "¡Más alternativas! 🌟 ¿Carne o vegetariano?"
+- "algo fácil" → "¡Súper fácil! ⚡ ¿Dulce o salado?"
 
 JSON format:
-{"personalizedResponse":"Respuesta confirmando recetas encontradas"}`;
+{"personalizedResponse":"Respuesta corta + pregunta orientativa"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",

@@ -74,87 +74,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = req.user.id;
       const preferences = req.body;
       
-      await storage.updateUserPreferences(userId, preferences);
-      res.json({ success: true });
+      const updatedUser = await storage.updateUserPreferences(userId, preferences);
+      res.json(updatedUser);
     } catch (error) {
       console.error("Error updating preferences:", error);
       res.status(500).json({ message: "Failed to update preferences" });
     }
   });
 
-  // Get user statistics
-  app.get('/api/user/stats', optionalSupabaseAuth, async (req: any, res) => {
-    try {
-      const isAuthenticated = !!req.user;
-      
-      if (!isAuthenticated) {
-        // For guests, return default limits
-        return res.json({
-          dailySearchCount: 0,
-          maxDailySearches: 5, // Guests get 5 searches
-          isPremium: false,
-        });
-      }
-
-      const userId = req.user.id;
-      const user = await storage.getUser(userId);
-      
-      if (!user) {
-        return res.status(404).json({ message: "User not found" });
-      }
-
-      // Check if we need to reset daily count
-      const today = new Date().toDateString();
-      const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
-      
-      if (lastSearchDate !== today) {
-        // Reset daily count for new day
-        await storage.resetDailySearchCount(userId);
-        res.json({
-          dailySearchCount: 0,
-          maxDailySearches: user.isPremium ? Infinity : 10,
-          isPremium: user.isPremium || false,
-        });
-      } else {
-        res.json({
-          dailySearchCount: user.dailySearchCount || 0,
-          maxDailySearches: user.isPremium ? Infinity : 10,
-          isPremium: user.isPremium || false,
-        });
-      }
-    } catch (error) {
-      console.error("Error getting user stats:", error);
-      res.status(500).json({ message: "Failed to get user stats" });
-    }
-  });
-
-  // Chat messages endpoint
-  app.get('/api/chat/messages', optionalSupabaseAuth, async (req: any, res) => {
-    try {
-      const isAuthenticated = !!req.user;
-      const limit = parseInt(req.query.limit as string) || 10;
-      
-      if (isAuthenticated) {
-        const userId = req.user.id;
-        const messages = await storage.getUserChatMessages(userId, null, limit);
-        res.json(messages);
-      } else {
-        // For guests, use sessionId from query params
-        const sessionId = req.query.sessionId as string;
-        if (!sessionId) {
-          return res.json([]); // No session ID, return empty array
-        }
-        
-        const messages = await storage.getUserChatMessages(null, sessionId, limit);
-        res.json(messages);
-      }
-    } catch (error) {
-      console.error("Error fetching chat messages:", error);
-      res.status(500).json({ message: "Failed to fetch chat messages" });
-    }
-  });
-
-  // Search recipes with support for guest and authenticated users
+  // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
   app.post('/api/search', optionalSupabaseAuth, upload.array('images', 3), async (req: any, res) => {
     try {
       // Verificar si es usuario autenticado o invitado
@@ -222,7 +150,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const imageFiles = req.files as Express.Multer.File[];
 
       let detectedIngredients: string[] = [];
-      let normalizedQuery = originalQuery ? originalQuery.toLowerCase() : '';
+      let normalizedQuery = originalQuery;
+      
       
       // NUEVO: Detectar si el usuario quiere ver más recetas
       const wantsMoreRecipes = originalQuery && (
@@ -307,44 +236,42 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      // NUEVO: Manejar solicitudes de "ver más" recetas anteriores
+      // NUEVO: Si el usuario quiere ver más, buscar recetas restantes del último chat
       if (wantsMoreRecipes) {
-        // Obtener el último mensaje del usuario que tenga remainingRecipeIds
-        const userId = isAuthenticated ? req.user.id : null;
-        const sessionId = isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session');
+        const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+        const lastMessage = await storage.getLastChatMessage(isAuthenticated && userId ? userId : null, isAuthenticated ? null : sessionId);
         
-        const previousMessage = await storage.getLastMessageWithRemainingRecipes(userId, sessionId);
-        
-        if (previousMessage && previousMessage.remainingRecipeIds && previousMessage.remainingRecipeIds.length > 0) {
-          // Tomar las próximas 2-4 recetas de los IDs restantes
-          const nextRecipeIds = previousMessage.remainingRecipeIds.slice(0, 4);
-          const updatedRemainingIds = previousMessage.remainingRecipeIds.slice(4);
+        if (lastMessage && lastMessage.remainingRecipeIds && lastMessage.remainingRecipeIds.length > 0) {
+          // Obtener entre 2-8 recetas restantes
+          const numToShow = Math.min(Math.max(2, Math.floor(Math.random() * 7) + 2), lastMessage.remainingRecipeIds.length);
+          const selectedRemainingIds = lastMessage.remainingRecipeIds.slice(0, numToShow);
           
           // Obtener las recetas completas
-          const validMoreRecipes = await storage.getRecipesByIds(nextRecipeIds);
+          const moreRecipes = await Promise.all(
+            selectedRemainingIds.map(async (id: string) => {
+              const recipe = await storage.getRecipeById(id);
+              if (!recipe) return null;
+              return {
+                ...recipe,
+                isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+              };
+            })
+          );
+          
+          const validMoreRecipes = moreRecipes.filter(Boolean);
           
           if (validMoreRecipes.length > 0) {
-            // Generar respuesta contextual usando el AI
-            const moreRecipesResponse = await generateRecipeMatching(
-              previousMessage.userMessage || 'más recetas',
-              validMoreRecipes,
-              [],
-              user?.dietaryRestrictions || [],
-              user?.cookingStyle,
-              user?.maxCookingTime,
-              user?.prefersFewUtensils || false
-            );
+            // Actualizar las recetas restantes (quitar las que ya mostramos)
+            const updatedRemainingIds = lastMessage.remainingRecipeIds.slice(numToShow);
             
-            // Actualizar los remainingRecipeIds en la base de datos
-            await storage.updateMessageRemainingRecipes(previousMessage.id, updatedRemainingIds);
-            
-            // Guardar mensaje de "más recetas"
             const moreRecipesMessage = {
               userId: isAuthenticated && userId ? userId : null,
-              sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
+              sessionId: isAuthenticated ? null : sessionId,
               userMessage: originalQuery || '',
-              aiResponse: moreRecipesResponse.aiResponse,
-              messageType: 'search',
+              aiResponse: updatedRemainingIds.length > 0 
+                ? `¡Aquí tienes ${validMoreRecipes.length} opciones más! 🍽️`
+                : `¡Aquí tienes las últimas ${validMoreRecipes.length} opciones! 🎆`,
+              messageType: 'more_recipes',
               imageUrl: null,
               detectedIngredients: [],
               recipeResults: validMoreRecipes,
@@ -366,10 +293,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             
             const noMoreChatMessage = {
               userId: isAuthenticated && userId ? userId : null,
-              sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
+              sessionId: isAuthenticated ? null : sessionId,
               userMessage: originalQuery || '',
               aiResponse: noMoreMessage,
-              messageType: 'search',
+              messageType: 'no_more_recipes',
               imageUrl: null,
               detectedIngredients: [],
               recipeResults: [],
@@ -407,9 +334,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error getting total recipes, using fallback:', error);
       }
 
-      // Usar la función de búsqueda original que funcionaba
-      const allMatchingRecipes = await storage.searchRecipes(originalQuery || "", detectedIngredients, filters);
-      
+      const searchFilters = {
+        ...filters,
+        ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
+        // Sin límite - buscar en toda la base de datos para mejores resultados
+      };
+
+      // Búsqueda optimizada en toda la base de datos
+      const allRecipes = await storage.getRecipes(searchFilters);
       // Usar solo los términos interpretados por Gemini (sin la consulta original)
       const allSearchTerms = searchTerms.filter(Boolean);
 
@@ -422,14 +354,109 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       
       
-      // Aplicar SCORING para ranking personalizado
+      
+      // NUEVO: Detectar términos generales que no requieren filtro estricto
+      const generalTerms = ['popular', 'favorito', 'recomendado', 'tradicional', 'casero', 
+                           'variado', 'diferente', 'alternativo', 'especial', 'general',
+                           'rico', 'delicioso', 'sabroso', 'otro', 'nuevo'];
+      
+      const hasOnlyGeneralTerms = allSearchTerms.length > 0 && 
+        allSearchTerms.every(term => term && generalTerms.includes(term.toLowerCase()));
+      
+      
+      // Si solo hay términos generales y no hay ingredientes, usar todas las recetas
+      const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) || hasOnlyGeneralTerms
+        ? allRecipes 
+        : allRecipes.filter((recipe: any) => {
+            if (!recipe) return false;
+            
+            
+            // Buscar coincidencias con términos interpretados
+            const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
+              const termLower = (term || '').toLowerCase();
+              
+              // Si es un término general, siempre considerarlo como match
+              if (generalTerms.includes(termLower)) return true;
+              
+              const matches = (
+                recipe.title?.toLowerCase().includes(termLower) ||
+                recipe.description?.toLowerCase().includes(termLower) ||
+                recipe.tags?.some((tag: string) => tag.toLowerCase().includes(termLower)) ||
+                JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(termLower)
+              );
+              
+              return matches;
+            });
+            
+            // BÚSQUEDA ROBUSTA DE INGREDIENTES + TAGS
+            const matchesIngredients = detectedIngredients.length === 0 || 
+              detectedIngredients.some(ing => {
+                // Buscar en ingredientes
+                const hasIngredientMatch = recipe.ingredients?.some((recIng: string) => {
+                  // Normalizar ingrediente de la receta
+                  const normalizedRecipeIng = recIng
+                    .toLowerCase()
+                    .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '') // Quitar cantidades
+                    .replace(/\s+/g, ' ') // Normalizar espacios múltiples
+                    .trim(); // Quitar espacios al inicio/final
+                  
+                  // Normalizar ingrediente detectado
+                  const normalizedDetectedIng = ing.toLowerCase();
+                  
+                  // Búsqueda bidireccional robusta - más simple y efectiva
+                  const match = normalizedRecipeIng.includes(normalizedDetectedIng) || 
+                               normalizedDetectedIng.includes(normalizedRecipeIng) ||
+                               recIng.toLowerCase().includes(ing.toLowerCase());
+                  
+                  return match;
+                });
+
+                // NUEVO: Buscar también en tags y categorizedTags
+                const hasTagMatch = recipe.tags?.some((tag: string) => 
+                  tag.toLowerCase().includes(ing.toLowerCase()) ||
+                  ing.toLowerCase().includes(tag.toLowerCase())
+                );
+
+                const hasCategorizedTagMatch = recipe.categorizedTags && 
+                  JSON.stringify(recipe.categorizedTags).toLowerCase().includes(ing.toLowerCase());
+                
+                return hasIngredientMatch || hasTagMatch || hasCategorizedTagMatch;
+              });
+            
+            // NUEVO: Lógica dual - riguroso para ingredientes específicos
+            if (isSpecificIngredientSearch) {
+              // Modo riguroso: DEBE tener el ingrediente específico
+              return matchesIngredients;
+            } else {
+              // Modo flexible: puede coincidir con términos o ingredientes  
+              return matchesTerms || matchesIngredients;
+            }
+          });
+      
+      // ARREGLADO: Scoring menos restrictivo para más variedad
+      const searchLower = (normalizedQuery || '').toLowerCase();
       const scoredRecipes = allMatchingRecipes.map((recipe: any) => {
         let score = 0;
         
-        // Scoring base para dar diversidad
-        score += Math.random() * 2; // Factor aleatorio para evitar mismas recetas
+        // NUEVO: Para búsquedas generales, dar puntaje base a todas las recetas
+        if (hasOnlyGeneralTerms || (allSearchTerms.length === 0 && detectedIngredients.length === 0)) {
+          score += 5; // Puntaje base para garantizar variedad
+          
+          // Agregar algo de aleatoriedad para evitar siempre las mismas recetas
+          score += Math.random() * 3;
+        }
         
-        // Scoring por términos de búsqueda en título y descripción
+        // NUEVO: Priorizar recetas recientes (probablemente del usuario)
+        const recipeDate = new Date(recipe.createdAt);
+        const daysSinceCreation = (Date.now() - recipeDate.getTime()) / (1000 * 60 * 60 * 24);
+        if (daysSinceCreation < 7) score += 15; // Boost para recetas de última semana
+        
+        // Boosts por coincidencias específicas (más conservadores)
+        if (recipe.title?.toLowerCase().includes(searchLower)) score += 8;
+        if (recipe.description?.toLowerCase().includes(searchLower)) score += 3;
+        if (JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)) score += 5;
+        
+        // Boost para términos interpretados (más conservador)
         searchTerms.forEach(term => {
           if (recipe.title?.toLowerCase().includes(term.toLowerCase())) score += 4;
           if (recipe.description?.toLowerCase().includes(term.toLowerCase())) score += 2;
@@ -468,7 +495,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return { ...recipe, relevanceScore: score };
       });
       
-      // Ordenar por score y tomar las 8 mejores (deduplicación simple por ID)
+      // Ordenar por score y tomar las 8 mejores (sin duplicados)
       const seenIds = new Set();
       const top8Candidates = scoredRecipes
         .sort((a: any, b: any) => b.relevanceScore - a.relevanceScore)
@@ -477,7 +504,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           seenIds.add(recipe.id);
           return true;
         })
-        .slice(0, 8);
+        .slice(0, 8); // PASO 1: Filtramos a 8 candidatos
 
 
       // Use AI to generate response and rank recipes - OPTIMIZED
@@ -502,88 +529,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
           reasoning: "No hay recetas en la base de datos que coincidan con tu búsqueda."
         };
         
-        // Save to history and increment counter for authenticated users
-        if (isAuthenticated && userId) {
+        // Save to history
+        if (userId) {
           await storage.saveChatMessage({
             userId,
             userMessage: originalQuery || '',
             aiResponse: noRecipesResponse.briefResponse,
             recipeResults: [],
           });
-
-          // Increment search counter even for "no results" searches
-          await storage.incrementDailySearchCount(userId);
+        } else if (!userId) {
+          // Guest session - just save in memory or skip
+          // updateGuestSession logic would go here if implemented
         }
         
-        return res.json({
-          briefResponse: noRecipesResponse.briefResponse,
-          recipes: [],
+        return res.json(noRecipesResponse);
+      }
+      
+      
+      // PASO 2: Preparar 8 candidatos para la IA (datos simplificados)
+      const aiCandidates = top8Candidates.map((r: any) => ({
+        id: r.id,
+        title: r.title,
+        description: r.description?.substring(0, 80) || '',
+        time: r.cookingTimeMinutes,
+        difficulty: r.difficulty
+      }));
+      
+      // NUEVO: Mostrar 6 recetas directamente de los 8 candidatos (ahorro de tokens)
+      const firstBatchRecipes = top8Candidates.slice(0, 6); // Primeras 6 directamente
+      const additionalRecipes = top8Candidates.slice(6, 8); // Últimas 2 para "ver más"
+      
+      // Generar solo respuesta conversacional con IA (sin selección de recetas)
+      const aiResult = await generateRecipeMatching(
+        {
+          query: originalQuery, // Usar query original para mantener contexto
+          ingredients: detectedIngredients,
+          userPreferences,
+        },
+        aiCandidates
+      );
+
+      // Store search history y increment counter solo para usuarios autenticados
+      if (isAuthenticated && userId) {
+        await storage.addSearchHistory({
+          userId,
+          query: originalQuery || null,
           detectedIngredients,
-          totalResults: 0,
-          canLoadMore: false,
+          filters: filters || null,
+          resultCount: firstBatchRecipes.length,
         });
+
+        await storage.incrementDailySearchCount(userId);
       }
 
-      // PASO 2: Usar AI solo para generar respuesta conversacional y ranking final
-      const aiResult = await generateRecipeMatching(
-        originalQuery || '',
-        top8Candidates, // Solo los 8 candidatos pre-filtrados
-        detectedIngredients,
-        userPreferences.dietaryRestrictions,
-        userPreferences.cookingStyle,
-        userPreferences.maxCookingTime,
-        userPreferences.prefersFewUtensils
-      );
-
-      // Usar el ranking del AI (limitado a los candidatos que le enviamos)
-      const rankedRecipeIds = aiResult.recipeIds || [];
-      
-      // Crear mapping de recetas por ID para preservar datos completos
-      const recipeMap = new Map();
-      top8Candidates.forEach(recipe => {
-        recipeMap.set(recipe.id, recipe);
-      });
-
-      // Ordenar recetas según el ranking del AI, fallback al orden original
-      const orderedRecipes = rankedRecipeIds
-        .map(id => recipeMap.get(id))
-        .filter(recipe => recipe) // Remover nulls si algún ID no se encuentra
-        .concat(
-          // Agregar recetas que el AI no rankeó al final
-          top8Candidates.filter(recipe => !rankedRecipeIds.includes(recipe.id))
-        );
-
-      // Dividir en grupos: 6 principales + 2 adicionales para "Ver más"
+      // Check which recipes are saved by the user (solo para usuarios autenticados)
       const recipesWithSavedStatus = await Promise.all(
-        orderedRecipes.slice(0, 6).map(async (recipe: any) => ({
-          ...recipe,
-          isSaved: isAuthenticated ? await storage.isRecipeSaved(userId, recipe.id) : false,
-        }))
+        firstBatchRecipes.map(async (recipe) => {
+          if (!recipe) return null;
+          return {
+            ...recipe,
+            isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+          };
+        })
       );
 
-      // Siguientes 2 recetas para "Ver más" (si existen)
-      const additionalRecipes = orderedRecipes.length > 6 ? orderedRecipes.slice(6, 8) : [];
-      const remainingRecipeIds = additionalRecipes.map(r => r.id);
-
-      // Save to history for both authenticated users and guests
+      // Save chat message for both authenticated and guest users
+      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+      
+      
       const chatMessage = {
         userId: isAuthenticated && userId ? userId : null,
-        sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
-        userMessage: originalQuery || '',
+        sessionId: isAuthenticated ? null : sessionId,
+        userMessage: originalQuery || `Imagen enviada con ingredientes: ${detectedIngredients.join(', ')}`,
         aiResponse: aiResult.briefResponse,
-        messageType: (imageFiles && imageFiles.length > 0) ? 'image' : 'text',
-        imageUrl: null, // We don't store image files for privacy
-        detectedIngredients,
-        recipeResults: recipesWithSavedStatus, // Save the first 6 recipes
-        remainingRecipeIds: remainingRecipeIds, // Save IDs for "Ver más"
+        messageType: imageFiles && imageFiles.length > 0 ? 'image' : 'text',
+        imageUrl: null, // We don't store images for now
+        detectedIngredients: detectedIngredients,
+        recipeResults: recipesWithSavedStatus, // Store the recipes that were shown
+        remainingRecipeIds: additionalRecipes.map(r => r.id), // Para "ver más"
       };
 
       await storage.saveChatMessage(chatMessage);
-
-      // Increment search counter for authenticated users
-      if (isAuthenticated && userId) {
-        await storage.incrementDailySearchCount(userId);
-      }
 
       // Enviar respuesta principal con 8 recetas organizadas
       const mainResponse = {
@@ -601,15 +627,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid request data", errors: error.errors });
       }
-      res.status(500).json({ message: "Internal server error" });
+      res.status(500).json({ message: "Search failed" });
     }
   });
-  
-  // Load more recipes for search (now acts as /api/search/more)
-  app.post('/api/search/more', optionalSupabaseAuth, async (req: any, res) => {
+
+  // Get recipes by IDs (for "Ver más" functionality)
+  app.post('/api/recipes/by-ids', optionalSupabaseAuth, async (req: any, res) => {
     try {
-      const userId = req.user?.id;
-      const { query, filters, detectedIngredients, offset } = req.body;
+      const isAuthenticated = !!req.user;
+      const userId = isAuthenticated ? req.user.id : null;
+      const { recipeIds } = req.body;
+
+      if (!recipeIds || !Array.isArray(recipeIds)) {
+        return res.status(400).json({ message: "Recipe IDs are required" });
+      }
+
+      const recipes = await storage.getRecipesByIds(recipeIds);
+
+      // Check which recipes are saved by the user (only for authenticated users)
+      const recipesWithSavedStatus = await Promise.all(
+        recipes.map(async (recipe) => ({
+          ...recipe,
+          isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+        }))
+      );
+
+      res.json({ recipes: recipesWithSavedStatus });
+    } catch (error) {
+      console.error("Get recipes by IDs error:", error);
+      res.status(500).json({ message: "Failed to get recipes" });
+    }
+  });
+
+  // Load more recipes (pagination)
+  app.post('/api/search/more', requireSupabaseAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { query, filters, detectedIngredients, offset = 5 } = req.body;
 
       const searchFilters = {
         ...filters,
@@ -669,34 +723,209 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/recipes/saved', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const savedRecipes = await storage.getSavedRecipes(userId);
-      res.json(savedRecipes);
+      const savedRecipes = await storage.getUserSavedRecipes(userId);
+      
+      const recipesWithSavedStatus = savedRecipes.map(recipe => ({
+        ...recipe,
+        isSaved: true,
+      }));
+
+      res.json(recipesWithSavedStatus);
     } catch (error) {
       console.error("Get saved recipes error:", error);
       res.status(500).json({ message: "Failed to get saved recipes" });
     }
   });
 
-  // Get single recipe by ID
-  app.get('/api/recipes/:id', async (req, res) => {
+  // Simple in-memory cache for Pexels images
+  const imageCache = new Map();
+  const CACHE_DURATION = 1000 * 60 * 60 * 24; // 24 hours
+  let lastRequestTime = 0;
+  const MIN_REQUEST_INTERVAL = 200; // 200ms between requests
+
+  // Pexels image search endpoint with caching and rate limiting
+  app.get('/api/images/search', async (req: any, res) => {
     try {
-      const recipeId = req.params.id;
-      const recipe = await storage.getRecipeById(recipeId);
+      const { query, per_page = 1 } = req.query;
       
-      if (!recipe) {
-        return res.status(404).json({ message: "Recipe not found" });
+      if (!query) {
+        return res.status(400).json({ message: "Query parameter is required" });
+      }
+
+      // Check cache first
+      const cacheKey = query.toLowerCase();
+      const cached = imageCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+        return res.json(cached.data);
+      }
+
+      const pexelsApiKey = process.env.PEXELS_API_KEY;
+      if (!pexelsApiKey) {
+        return res.status(500).json({ message: "Pexels API key not configured" });
+      }
+
+      // Rate limiting: wait if needed
+      const now = Date.now();
+      const timeSinceLastRequest = now - lastRequestTime;
+      if (timeSinceLastRequest < MIN_REQUEST_INTERVAL) {
+        await new Promise(resolve => setTimeout(resolve, MIN_REQUEST_INTERVAL - timeSinceLastRequest));
+      }
+      lastRequestTime = Date.now();
+
+      // Search for food-related images using Pexels API
+      const searchQuery = `${query} food recipe cooking dish`;
+      const pexelsResponse = await fetch(
+        `https://api.pexels.com/v1/search?query=${encodeURIComponent(searchQuery)}&per_page=${per_page}`,
+        {
+          headers: {
+            'Authorization': pexelsApiKey,
+          },
+        }
+      );
+
+      if (!pexelsResponse.ok) {
+        throw new Error(`Pexels API error: ${pexelsResponse.status}`);
+      }
+
+      const data = await pexelsResponse.json();
+      
+      // Return the first image if available
+      let responseData;
+      if (data.photos && data.photos.length > 0) {
+        const photo = data.photos[0];
+        responseData = {
+          imageUrl: photo.src.medium, // Medium size for web display
+          alt: photo.alt || `${query} recipe`,
+          photographer: photo.photographer,
+          photographerUrl: photo.photographer_url,
+          pexelsUrl: photo.url,
+        };
+      } else {
+        responseData = {
+          imageUrl: null,
+          alt: `${query} recipe`,
+          message: "No images found",
+        };
+      }
+
+      // Cache the result
+      imageCache.set(cacheKey, {
+        data: responseData,
+        timestamp: Date.now()
+      });
+
+      res.json(responseData);
+    } catch (error: any) {
+      console.error("Pexels image search error:", error);
+      
+      // If rate limited, return a default response
+      if (error.message?.includes('429')) {
+        // Return a generic food image URL or null
+        return res.json({
+          imageUrl: null,
+          alt: `${req.query.query} recipe`,
+          message: "Using default image due to rate limit",
+        });
       }
       
-      res.json(recipe);
-    } catch (error) {
-      console.error("Get recipe error:", error);
-      res.status(500).json({ message: "Failed to get recipe" });
+      res.status(500).json({ 
+        imageUrl: null,
+        message: "Failed to fetch image" 
+      });
     }
   });
 
-  // Collection routes
+  // IMAGES ENDPOINT - Serve images from Replit App Storage bucket
+  app.get('/images/:filename', async (req, res) => {
+    console.log('🖼️ [API] Image serving endpoint called');
+    console.log('📋 [API] Request params:', req.params);
+    
+    try {
+      const { filename } = req.params;
+      
+      console.log('🔍 [API] Processing filename:', filename);
+      
+      if (!filename) {
+        console.error('❌ [API] No filename provided in request');
+        return res.status(400).json({ error: 'Filename is required' });
+      }
+
+      // Validate filename format
+      if (typeof filename !== 'string' || filename.trim().length === 0) {
+        console.error('❌ [API] Invalid filename format:', filename);
+        return res.status(400).json({ error: 'Invalid filename format' });
+      }
+
+      console.log('✅ [API] Filename validation passed, connecting to App Storage...');
+      
+      // Connect to Replit App Storage
+      const client = new Client();
+      const filePath = `public/images/${filename}`;
+      
+      console.log('⚡ [API] Downloading file from bucket:', filePath);
+      const startTime = Date.now();
+      
+      const stream = await client.downloadAsStream(filePath);
+      
+      const endTime = Date.now();
+      console.log(`🎉 [API] Image stream created in ${endTime - startTime}ms`);
+      
+      // Set appropriate content type based on file extension
+      const ext = filename.toLowerCase().split('.').pop();
+      let contentType = 'image/jpeg'; // default
+      
+      switch (ext) {
+        case 'png':
+          contentType = 'image/png';
+          break;
+        case 'gif':
+          contentType = 'image/gif';
+          break;
+        case 'webp':
+          contentType = 'image/webp';
+          break;
+        case 'svg':
+          contentType = 'image/svg+xml';
+          break;
+      }
+      
+      res.setHeader('Content-Type', contentType);
+      res.setHeader('Cache-Control', 'public, max-age=31536000'); // Cache for 1 year
+      
+      // Handle stream errors
+      stream.on('error', (streamError: any) => {
+        console.error('❌ [API] Stream error:', streamError);
+        if (!res.headersSent) {
+          res.status(404).json({ error: 'Image not found' });
+        }
+      });
+      
+      // Pipe the stream to response
+      stream.pipe(res);
+      
+    } catch (error: any) {
+      console.error('💥 [API] Error in image serving endpoint:');
+      console.error('   - Error type:', error.constructor.name);
+      console.error('   - Error message:', error.message);
+      console.error('   - Filename:', req.params.filename);
+      console.error('   - Full error:', error);
+      
+      res.status(500).json({ 
+        error: 'Failed to serve image',
+        filename: req.params.filename,
+        timestamp: new Date().toISOString()
+      });
+    }
+  });
+
+  // Collections
   app.get('/api/collections', requireSupabaseAuth, async (req: any, res) => {
     try {
+      const isAuthenticated = !!req.user;
+      if (!isAuthenticated) {
+        return res.json([]);
+      }
+
       const userId = req.user.id;
       const collections = await storage.getUserCollections(userId);
       res.json(collections);
@@ -709,15 +938,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/collections', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const data = collectionSchema.parse(req.body);
-      
-      const collection = await storage.createCollection(userId, data);
+      const collectionData = collectionSchema.parse(req.body);
+
+      // Check if user is trying to create a collaborative collection
+      if (collectionData.isCollaborative) {
+        const user = await storage.getUser(userId);
+        if (!user?.isPremium) {
+          return res.status(403).json({ 
+            message: "Collaborative collections require a premium subscription",
+            requiresPremium: true 
+          });
+        }
+      }
+
+      const collection = await storage.createCollection({
+        ...collectionData,
+        userId,
+      });
+
       res.json(collection);
     } catch (error) {
+      console.error("Create collection error:", error);
       if (error instanceof z.ZodError) {
         return res.status(400).json({ message: "Invalid collection data", errors: error.errors });
       }
-      console.error("Create collection error:", error);
       res.status(500).json({ message: "Failed to create collection" });
     }
   });
@@ -726,9 +970,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.id;
       const collectionId = req.params.id;
+
+      // Verify user owns collection
+      const collection = await storage.getCollectionById(collectionId);
+      if (!collection || collection.userId !== userId) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+
+      const recipes = await storage.getCollectionRecipes(collectionId);
       
-      const recipes = await storage.getCollectionRecipes(userId, collectionId);
-      res.json(recipes);
+      const recipesWithSavedStatus = await Promise.all(
+        recipes.map(async (recipe) => ({
+          ...recipe,
+          isSaved: await storage.isRecipeSaved(userId, recipe.id),
+        }))
+      );
+
+      res.json(recipesWithSavedStatus);
     } catch (error) {
       console.error("Get collection recipes error:", error);
       res.status(500).json({ message: "Failed to get collection recipes" });
@@ -738,9 +996,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/collections/:id/recipes/:recipeId', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const { id: collectionId, recipeId } = req.params;
-      
-      await storage.addRecipeToCollection(userId, collectionId, recipeId);
+      const collectionId = req.params.id;
+      const recipeId = req.params.recipeId;
+
+      // Verify user owns collection
+      const collection = await storage.getCollectionById(collectionId);
+      if (!collection || collection.userId !== userId) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+
+      await storage.addRecipeToCollection(collectionId, recipeId);
       res.json({ success: true });
     } catch (error) {
       console.error("Add recipe to collection error:", error);
@@ -748,65 +1013,152 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.delete('/api/collections/:id/recipes/:recipeId', requireSupabaseAuth, async (req: any, res) => {
-    try {
-      const userId = req.user.id;
-      const { id: collectionId, recipeId } = req.params;
-      
-      await storage.removeRecipeFromCollection(userId, collectionId, recipeId);
-      res.json({ success: true });
-    } catch (error) {
-      console.error("Remove recipe from collection error:", error);
-      res.status(500).json({ message: "Failed to remove recipe from collection" });
-    }
-  });
-
   // Weekly menu generation
-  app.post('/api/menu/weekly', requireSupabaseAuth, async (req: any, res) => {
+  app.post('/api/weekly-menu', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
-      const { request } = weeklyMenuSchema.parse(req.body);
-      
       const user = await storage.getUser(userId);
+      
       if (!user) {
         return res.status(404).json({ message: "User not found" });
       }
-      
-      const menu = await generateWeeklyMenu(request, {
-        dietaryRestrictions: user.dietaryRestrictions || [],
-        cookingStyle: user.cookingStyle,
-        maxCookingTime: user.maxCookingTime,
-        prefersFewUtensils: user.prefersFewUtensils || false,
+
+      const { request } = weeklyMenuSchema.parse(req.body);
+
+      // Get available recipes for menu generation
+      const availableRecipes = await storage.getRecipes({ limit: 100 });
+
+      const menuResult = await generateWeeklyMenu(
+        request,
+        {
+          dietaryRestrictions: user.dietaryRestrictions || [],
+          cookingStyle: user.cookingStyle || undefined,
+          maxCookingTime: user.maxCookingTime || undefined,
+        },
+        availableRecipes
+      );
+
+      // Create collection for the weekly menu
+      const collection = await storage.createCollection({
+        name: menuResult.menuName,
+        description: menuResult.description,
+        userId,
+        isWeeklyMenu: true,
       });
-      
-      res.json(menu);
-    } catch (error) {
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+
+      // Add recipes to the collection
+      for (const menuItem of menuResult.recipes) {
+        await storage.addRecipeToCollection(collection.id, menuItem.recipeId);
       }
-      console.error("Weekly menu error:", error);
+
+      res.json({
+        collection,
+        menu: menuResult,
+      });
+    } catch (error) {
+      console.error("Weekly menu generation error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid menu request", errors: error.errors });
+      }
       res.status(500).json({ message: "Failed to generate weekly menu" });
     }
   });
 
-  // Shopping list generation
-  app.post('/api/menu/shopping-list', requireSupabaseAuth, async (req: any, res) => {
+  // Get user stats
+  app.get('/api/user/stats', optionalSupabaseAuth, async (req: any, res) => {
     try {
-      const { recipeIds, servings } = shoppingListSchema.parse(req.body);
+      const isAuthenticated = !!req.user;
+      if (!isAuthenticated) {
+        return res.json({ 
+          dailySearchCount: 0, 
+          maxDailySearches: 10, 
+          isPremium: false 
+        });
+      }
+
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       
-      const recipes = await storage.getRecipesByIds(recipeIds);
-      const shoppingList = await generateShoppingList(recipes, servings);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const today = new Date().toDateString();
+      const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
       
+      let dailySearchCount = user.dailySearchCount;
+      if (lastSearchDate !== today) {
+        dailySearchCount = 0;
+      }
+
+      res.json({
+        dailySearchCount,
+        maxDailySearches: user.isPremium ? 100 : 10,
+        isPremium: user.isPremium,
+      });
+    } catch (error) {
+      console.error("Get user stats error:", error);
+      res.status(500).json({ message: "Failed to get user stats" });
+    }
+  });
+
+  // Generate shopping list from recipes
+  app.post('/api/shopping-list/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
+      
+      if (!user?.isPremium) {
+        return res.status(403).json({ 
+          message: "Shopping list generation requires a premium subscription",
+          requiresPremium: true 
+        });
+      }
+
+      const { recipeIds, servings = 4 } = shoppingListSchema.parse(req.body);
+
+      // Get recipe details
+      const recipes = await Promise.all(
+        recipeIds.map(id => storage.getRecipeById(id))
+      );
+
+      const validRecipes = recipes.filter(recipe => recipe !== undefined);
+      
+      if (validRecipes.length === 0) {
+        return res.status(400).json({ message: "No valid recipes found" });
+      }
+
+      const shoppingList = await generateShoppingList(validRecipes, servings);
+
       res.json(shoppingList);
     } catch (error) {
+      console.error("Shopping list generation error:", error);
       if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+        return res.status(400).json({ message: "Invalid shopping list request", errors: error.errors });
       }
-      console.error("Shopping list error:", error);
       res.status(500).json({ message: "Failed to generate shopping list" });
+    }
+  });
+
+  // Get chat message history - For both authenticated and guest users
+  app.get('/api/chat/messages', optionalSupabaseAuth, async (req: any, res) => {
+    try {
+      const isAuthenticated = !!req.user;
+      const userId = isAuthenticated ? req.user.id : null;
+      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
+      
+      const limit = parseInt(req.query.limit as string) || 20;
+      const messages = await storage.getUserChatMessages(userId, sessionId, limit);
+      
+      // Return messages in reverse chronological order (most recent first)
+      res.json(messages.reverse());
+    } catch (error) {
+      console.error("Chat messages error:", error);
+      res.status(500).json({ message: "Failed to get chat messages" });
     }
   });
 
   const httpServer = createServer(app);
   return httpServer;
 }
+
