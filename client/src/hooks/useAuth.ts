@@ -4,32 +4,11 @@ import { type User } from "@shared/schema";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
 
-export interface GuestSession {
-  isGuest: true;
-  messagesUsed: number;
-  maxMessages: 5;
-}
-
-// Guest session helpers
-const getGuestSession = (): GuestSession | null => {
-  try {
-    const stored = localStorage.getItem('fudio_guest_session');
-    return stored ? JSON.parse(stored) : null;
-  } catch (e) {
-    localStorage.removeItem('fudio_guest_session');
-    return null;
-  }
-};
-
-const setGuestSessionInStorage = (session: GuestSession) => {
-  localStorage.setItem('fudio_guest_session', JSON.stringify(session));
-};
 
 export function useAuth() {
   const queryClient = useQueryClient();
   const [isLoading, setIsLoading] = useState(true);
   const [supabaseUser, setSupabaseUser] = useState<SupabaseUser | null>(null);
-  const currentGuestSession = getGuestSession();
 
   // Listen to Supabase auth changes (con fallback para evitar errores)
   useEffect(() => {
@@ -39,7 +18,7 @@ export function useAuth() {
         const { data: { session } } = await supabase.auth.getSession();
         setSupabaseUser(session?.user ?? null);
       } catch (error) {
-        console.log('Supabase not configured, using guest mode');
+        console.log('Supabase not configured');
         setSupabaseUser(null);
       } finally {
         setIsLoading(false);
@@ -54,9 +33,8 @@ export function useAuth() {
         async (event, session) => {
           setSupabaseUser(session?.user ?? null);
 
-          // Clear guest session when user logs in with Supabase
+          // Invalidate queries when user logs in
           if (event === 'SIGNED_IN' && session?.user) {
-            localStorage.removeItem('fudio_guest_session');
             queryClient.invalidateQueries();
           }
 
@@ -93,33 +71,12 @@ export function useAuth() {
     queryClient.clear();
   };
 
-  const createGuestSession = () => {
-    const guestSession: GuestSession = {
-      isGuest: true,
-      messagesUsed: 0,
-      maxMessages: 5,
-    };
-    setGuestSessionInStorage(guestSession);
-    return guestSession;
-  };
-
-  const updateGuestSession = (session: GuestSession) => {
-    setGuestSessionInStorage(session);
-  };
-
-  const isGuest = !isAuthenticated && !!currentGuestSession;
-  const canUseChat = isAuthenticated || (currentGuestSession && currentGuestSession.messagesUsed < currentGuestSession.maxMessages);
 
   return {
     user,
     supabaseUser,
     isAuthenticated,
     isLoading,
-    isGuest,
-    guestSession: currentGuestSession,
-    canUseChat,
     signOut,
-    createGuestSession,
-    updateGuestSession,
   };
 }

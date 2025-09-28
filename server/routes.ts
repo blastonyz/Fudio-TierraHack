@@ -82,37 +82,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
-  app.post('/api/search', optionalSupabaseAuth, upload.array('images', 3), async (req: any, res) => {
+  // Recipe search (text + optional images) - Solo usuarios autenticados
+  app.post('/api/search', requireSupabaseAuth, upload.array('images', 3), async (req: any, res) => {
     try {
-      // Verificar si es usuario autenticado o invitado
-      const isAuthenticated = !!req.user;
-      const userId = isAuthenticated ? req.user.id : null;
+      const userId = req.user.id;
+      const user = await storage.getUser(userId);
       
-      let user = null;
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
 
-      if (isAuthenticated) {
-        user = await storage.getUser(userId);
-        
-        if (!user) {
-          return res.status(404).json({ message: "User not found" });
-        }
+      // Check daily limit
+      const today = new Date().toDateString();
+      const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
+      
+      if (lastSearchDate !== today) {
+        // Reset daily count if it's a new day
+        await storage.resetDailySearchCount(userId);
+      }
 
-        // Check daily limit solo para usuarios autenticados
-        const today = new Date().toDateString();
-        const lastSearchDate = user.lastSearchDate ? new Date(user.lastSearchDate).toDateString() : null;
-        
-        if (lastSearchDate !== today) {
-          // Reset daily count if it's a new day
-          await storage.resetDailySearchCount(userId);
-        }
-
-        if (!user.isPremium && (user.dailySearchCount || 0) >= 10) {
-          return res.status(429).json({ 
-            message: "Daily search limit reached",
-            isLimitExceeded: true 
-          });
-        }
+      if (!user.isPremium && (user.dailySearchCount || 0) >= 10) {
+        return res.status(429).json({ 
+          message: "Daily search limit reached",
+          isLimitExceeded: true 
+        });
       }
 
       // Parse filters if they come as string (from FormData)
@@ -186,8 +179,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const clarificationResponse = await generateClarificationQuestion(originalQuery);
           
           const clarificationMessage = {
-            userId: isAuthenticated && userId ? userId : null,
-            sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
+            userId: userId,
+            sessionId: null,
             userMessage: originalQuery || '',
             aiResponse: clarificationResponse,
             messageType: 'clarification',
@@ -213,8 +206,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const offTopicResponse = "Lo siento, soy un asistente especializado en cocina y recetas. No puedo ayudarte con ese tema, pero estaré encantado de ayudarte con cualquier pregunta sobre qué cocinar, recetas, ingredientes o sugerencias culinarias. ¿Hay algo delicioso que te gustaría preparar? 🍽️";
           
           const offTopicMessage = {
-            userId: isAuthenticated && userId ? userId : null,
-            sessionId: isAuthenticated ? null : (req.sessionID || req.headers['x-session-id'] || 'guest-session'),
+            userId: userId,
+            sessionId: null,
             userMessage: originalQuery || '',
             aiResponse: offTopicResponse,
             messageType: 'off_topic',
@@ -238,8 +231,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // NUEVO: Si el usuario quiere ver más, buscar recetas restantes del último chat
       if (wantsMoreRecipes) {
-        const sessionId = req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
-        const lastMessage = await storage.getLastChatMessage(isAuthenticated && userId ? userId : null, isAuthenticated ? null : sessionId);
+        const lastMessage = await storage.getLastChatMessage(userId);
         
         if (lastMessage && lastMessage.remainingRecipeIds && lastMessage.remainingRecipeIds.length > 0) {
           // Obtener entre 2-8 recetas restantes
@@ -253,7 +245,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               if (!recipe) return null;
               return {
                 ...recipe,
-                isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+                isSaved: await storage.isRecipeSaved(userId, recipe.id),
               };
             })
           );
@@ -265,8 +257,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const updatedRemainingIds = lastMessage.remainingRecipeIds.slice(numToShow);
             
             const moreRecipesMessage = {
-              userId: isAuthenticated && userId ? userId : null,
-              sessionId: isAuthenticated ? null : sessionId,
+              userId: userId,
+              sessionId: null,
               userMessage: originalQuery || '',
               aiResponse: updatedRemainingIds.length > 0 
                 ? `¡Aquí tienes ${validMoreRecipes.length} opciones más! 🍽️`
@@ -292,8 +284,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const noMoreMessage = "Lo siento, no tengo más recetas similares para mostrarte 😔";
             
             const noMoreChatMessage = {
-              userId: isAuthenticated && userId ? userId : null,
-              sessionId: isAuthenticated ? null : sessionId,
+              userId: userId,
+              sessionId: null,
               userMessage: originalQuery || '',
               aiResponse: noMoreMessage,
               messageType: 'no_more_recipes',
@@ -569,18 +561,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         aiCandidates
       );
 
-      // Store search history y increment counter solo para usuarios autenticados
-      if (isAuthenticated && userId) {
-        await storage.addSearchHistory({
-          userId,
-          query: originalQuery || null,
-          detectedIngredients,
-          filters: filters || null,
-          resultCount: firstBatchRecipes.length,
-        });
+      // Store search history y increment counter para usuarios autenticados
+      await storage.addSearchHistory({
+        userId,
+        query: originalQuery || null,
+        detectedIngredients,
+        filters: filters || null,
+        resultCount: firstBatchRecipes.length,
+      });
 
-        await storage.incrementDailySearchCount(userId);
-      }
+      await storage.incrementDailySearchCount(userId);
 
       // Check which recipes are saved by the user (solo para usuarios autenticados)
       const recipesWithSavedStatus = await Promise.all(
@@ -588,18 +578,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (!recipe) return null;
           return {
             ...recipe,
-            isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+            isSaved: await storage.isRecipeSaved(userId, recipe.id),
           };
         })
       );
 
-      // Save chat message for both authenticated and guest users
-      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
-      
-      
+      // Save chat message for authenticated users
       const chatMessage = {
-        userId: isAuthenticated && userId ? userId : null,
-        sessionId: isAuthenticated ? null : sessionId,
+        userId: userId,
+        sessionId: null,
         userMessage: originalQuery || `Imagen enviada con ingredientes: ${detectedIngredients.join(', ')}`,
         aiResponse: aiResult.briefResponse,
         messageType: imageFiles && imageFiles.length > 0 ? 'image' : 'text',
@@ -632,10 +619,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get recipes by IDs (for "Ver más" functionality)
-  app.post('/api/recipes/by-ids', optionalSupabaseAuth, async (req: any, res) => {
+  app.post('/api/recipes/by-ids', requireSupabaseAuth, async (req: any, res) => {
     try {
-      const isAuthenticated = !!req.user;
-      const userId = isAuthenticated ? req.user.id : null;
+      const userId = req.user.id;
       const { recipeIds } = req.body;
 
       if (!recipeIds || !Array.isArray(recipeIds)) {
@@ -644,11 +630,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       const recipes = await storage.getRecipesByIds(recipeIds);
 
-      // Check which recipes are saved by the user (only for authenticated users)
+      // Check which recipes are saved by the user
       const recipesWithSavedStatus = await Promise.all(
         recipes.map(async (recipe) => ({
           ...recipe,
-          isSaved: isAuthenticated && userId ? await storage.isRecipeSaved(userId, recipe.id) : false,
+          isSaved: await storage.isRecipeSaved(userId, recipe.id),
         }))
       );
 
@@ -1065,16 +1051,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user stats
-  app.get('/api/user/stats', optionalSupabaseAuth, async (req: any, res) => {
+  app.get('/api/user/stats', requireSupabaseAuth, async (req: any, res) => {
     try {
-      const isAuthenticated = !!req.user;
-      if (!isAuthenticated) {
-        return res.json({ 
-          dailySearchCount: 0, 
-          maxDailySearches: 10, 
-          isPremium: false 
-        });
-      }
 
       const userId = req.user.id;
       const user = await storage.getUser(userId);
@@ -1141,14 +1119,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get chat message history - For both authenticated and guest users
-  app.get('/api/chat/messages', optionalSupabaseAuth, async (req: any, res) => {
+  app.get('/api/chat/messages', requireSupabaseAuth, async (req: any, res) => {
     try {
-      const isAuthenticated = !!req.user;
-      const userId = isAuthenticated ? req.user.id : null;
-      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
+      const userId = req.user.id;
       
       const limit = parseInt(req.query.limit as string) || 20;
-      const messages = await storage.getUserChatMessages(userId, sessionId, limit);
+      const messages = await storage.getUserChatMessages(userId, limit);
       
       // Return messages in reverse chronological order (most recent first)
       res.json(messages.reverse());

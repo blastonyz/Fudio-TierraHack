@@ -59,8 +59,8 @@ export interface IStorage {
 
   // Chat message operations
   saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
-  getUserChatMessages(userId: string | null, sessionId?: string, limit?: number): Promise<ChatMessage[]>;
-  getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null>;
+  getUserChatMessages(userId: string, limit?: number): Promise<ChatMessage[]>;
+  getLastChatMessage(userId: string): Promise<ChatMessage | null>;
 }
 
 export interface RecipeFilters {
@@ -104,18 +104,29 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
+    // First, check if a user with this email already exists
+    const existingUser = await this.getUserByEmail(userData.email);
+    
+    if (existingUser) {
+      // Update existing user with new data (keeping the same ID)
+      const [user] = await db
+        .update(users)
+        .set({
           ...userData,
+          id: existingUser.id, // Keep the existing ID to preserve foreign key relationships
           updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
+        })
+        .where(eq(users.id, existingUser.id))
+        .returning();
+      return user;
+    } else {
+      // Create new user
+      const [user] = await db
+        .insert(users)
+        .values(userData)
+        .returning();
+      return user;
+    }
   }
 
   async updateUserPreferences(id: string, preferences: Partial<User>): Promise<User> {
@@ -498,62 +509,25 @@ export class DatabaseStorage implements IStorage {
     return message;
   }
 
-  async getUserChatMessages(userId: string | null, sessionId?: string, limit = 10): Promise<ChatMessage[]> {
-    // OPTIMIZADO: Consulta más rápida usando índices específicos
-    if (userId) {
-      // Usa idx_chat_user_time para authenticated users
-      return await db
-        .select()
-        .from(chatMessages)
-        .where(eq(chatMessages.userId, userId))
-        .orderBy(desc(chatMessages.createdAt))
-        .limit(limit);
-    } else if (sessionId) {
-      // Usa idx_chat_session_time para guest users
-      return await db
-        .select()
-        .from(chatMessages)
-        .where(
-          and(
-            sql`${chatMessages.userId} IS NULL`,
-            eq(chatMessages.sessionId, sessionId)
-          )
-        )
-        .orderBy(desc(chatMessages.createdAt))
-        .limit(limit);
-    } else {
-      return [];
-    }
+  async getUserChatMessages(userId: string, limit = 10): Promise<ChatMessage[]> {
+    // OPTIMIZADO: Consulta más rápida usando índices específicos para authenticated users
+    return await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.userId, userId))
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(limit);
   }
 
-  async getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null> {
-    // OPTIMIZADO: Usa índices para consulta más rápida
-    if (userId) {
-      // Usa idx_chat_user_time
-      const [message] = await db
-        .select()
-        .from(chatMessages)
-        .where(eq(chatMessages.userId, userId))
-        .orderBy(desc(chatMessages.createdAt))
-        .limit(1);
-      return message || null;
-    } else if (sessionId) {
-      // Usa idx_chat_session_time
-      const [message] = await db
-        .select()
-        .from(chatMessages)
-        .where(
-          and(
-            sql`${chatMessages.userId} IS NULL`,
-            eq(chatMessages.sessionId, sessionId)
-          )
-        )
-        .orderBy(desc(chatMessages.createdAt))
-        .limit(1);
-      return message || null;
-    } else {
-      return null;
-    }
+  async getLastChatMessage(userId: string): Promise<ChatMessage | null> {
+    // OPTIMIZADO: Usa índices para consulta más rápida para authenticated users
+    const [message] = await db
+      .select()
+      .from(chatMessages)
+      .where(eq(chatMessages.userId, userId))
+      .orderBy(desc(chatMessages.createdAt))
+      .limit(1);
+    return message || null;
   }
 }
 
