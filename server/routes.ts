@@ -530,7 +530,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         };
         
         // Save to history and increment counter for authenticated users
-        console.log('DEBUG NoRecipes - isAuthenticated:', isAuthenticated, 'userId:', userId, 'req.user:', !!req.user);
         if (isAuthenticated && userId) {
           await storage.saveChatMessage({
             userId,
