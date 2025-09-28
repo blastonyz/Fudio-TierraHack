@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 export interface GuestSession {
   isGuest: true;
+  sessionId: string;
   messagesUsed: number;
   maxMessages: 5;
 }
@@ -96,6 +97,7 @@ export function useAuth() {
   const createGuestSession = () => {
     const guestSession: GuestSession = {
       isGuest: true,
+      sessionId: 'guest-' + Date.now() + '-' + Math.random().toString(36).substr(2, 9),
       messagesUsed: 0,
       maxMessages: 5,
     };

@@ -130,6 +130,14 @@ export const searchHistory = pgTable("search_history", {
   searchedAt: timestamp("searched_at").defaultNow(),
 });
 
+export const guestSessions = pgTable("guest_sessions", {
+  sessionId: varchar("session_id").primaryKey(),
+  messagesUsed: integer("messages_used").notNull().default(0),
+  maxMessages: integer("max_messages").notNull().default(5),
+  createdAt: timestamp("created_at").defaultNow(),
+  lastUsedAt: timestamp("last_used_at").defaultNow(),
+});
+
 export const chatMessages = pgTable(
   "chat_messages",
   {
@@ -329,5 +337,7 @@ export type InsertCollection = z.infer<typeof insertCollectionSchema>;
 export type SavedRecipe = typeof savedRecipes.$inferSelect;
 export type SearchHistory = typeof searchHistory.$inferSelect;
 export type InsertSearchHistory = z.infer<typeof insertSearchHistorySchema>;
+export type GuestSession = typeof guestSessions.$inferSelect;
+export type InsertGuestSession = typeof guestSessions.$inferInsert;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;

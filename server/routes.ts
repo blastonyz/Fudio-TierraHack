@@ -90,6 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = isAuthenticated ? req.user.id : null;
       
       let user = null;
+      let guestSession = null;
 
       if (isAuthenticated) {
         user = await storage.getUser(userId);
@@ -111,6 +112,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.status(429).json({ 
             message: "Daily search limit reached",
             isLimitExceeded: true 
+          });
+        }
+      } else {
+        // Para invitados, verificar límite de mensajes en el servidor
+        const sessionId = req.query.sessionId || req.body.sessionId || req.headers['x-session-id'];
+        if (!sessionId) {
+          return res.status(400).json({ message: "Session ID is required for guest users" });
+        }
+
+        guestSession = await storage.getOrCreateGuestSession(sessionId);
+        if (guestSession.messagesUsed >= guestSession.maxMessages) {
+          return res.status(429).json({ 
+            message: "Guest message limit reached",
+            isLimitExceeded: true,
+            messagesUsed: guestSession.messagesUsed,
+            maxMessages: guestSession.maxMessages
           });
         }
       }
@@ -594,7 +611,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
 
       // Save chat message for both authenticated and guest users
-      const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'] || 'guest-' + Date.now();
+      const sessionId = req.query.sessionId || req.body.sessionId || req.headers['x-session-id'] || req.sessionID || 'guest-' + Date.now();
       
       
       const chatMessage = {
@@ -610,6 +627,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       await storage.saveChatMessage(chatMessage);
+
+      // Incrementar contador correspondiente
+      if (isAuthenticated && user) {
+        // Incrementar búsquedas para usuarios autenticados
+        await storage.incrementDailySearchCount(userId);
+      } else if (guestSession) {
+        // Incrementar contador de mensajes para invitados
+        await storage.incrementGuestMessageCount(guestSession.sessionId);
+      }
 
       // Enviar respuesta principal con 8 recetas organizadas
       const mainResponse = {
@@ -1137,6 +1163,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid shopping list request", errors: error.errors });
       }
       res.status(500).json({ message: "Failed to generate shopping list" });
+    }
+  });
+
+  // Get guest session status
+  app.get('/api/guest/session-status', async (req, res) => {
+    try {
+      const sessionId = req.query.sessionId as string;
+      if (!sessionId) {
+        return res.status(400).json({ message: 'Session ID is required' });
+      }
+
+      const session = await storage.getOrCreateGuestSession(sessionId);
+      res.json({
+        messagesUsed: session.messagesUsed,
+        maxMessages: session.maxMessages,
+        canUseChat: session.messagesUsed < session.maxMessages,
+      });
+    } catch (error) {
+      console.error('Error getting guest session status:', error);
+      res.status(500).json({ message: 'Failed to get session status' });
     }
   });
 
