@@ -347,7 +347,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
-      console.log(`storage.getRecipes() returned ${allRecipes.length} recipes`);
       // Usar solo los términos interpretados por Gemini (sin la consulta original)
       const allSearchTerms = searchTerms.filter(Boolean);
       console.log('All search terms:', allSearchTerms);
