@@ -336,6 +336,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Búsqueda optimizada con límite
       const allRecipes = await storage.getRecipes(searchFilters);
+      console.log('DEBUG: Total recipes from storage:', allRecipes.length);
       
       // Búsqueda inteligente usando términos interpretados
       const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
@@ -428,6 +429,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return matchesTerms || matchesIngredients;
             }
           });
+      
+      console.log('DEBUG: Recipes after filtering:', allMatchingRecipes.length);
       
       // OPTIMIZADO: Scoring más rápido
       const searchLower = (normalizedQuery || '').toLowerCase();

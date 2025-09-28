@@ -178,46 +178,29 @@ export async function generateRecipeMatching(
     // PASO 3: Prompt mejorado con IDs reales para que la IA pueda seleccionar
     const recipesWithTitles = availableRecipes.map((r, i) => `${r.id}: ${r.title} (tiempo: ${r.time || 'N/A'}min, dificultad: ${r.difficulty || 'N/A'})`).join('\n');
     
-    const systemPrompt = `Eres Fudio, un chef asistente amigable y conversacional. El usuario busca: "${userQuery}"
+    const systemPrompt = `Usuario busca: "${userQuery}"
 
-Recetas disponibles (${availableRecipes.length} opciones):
+Recetas (${availableRecipes.length} opciones):
 ${recipesWithTitles}
 
-INSTRUCCIONES CRÍTICAS:
-1. SIEMPRE selecciona 2-4 recetas, incluso en búsquedas generales
-2. Responde de forma entusiasta y SIEMPRE incluye una pregunta de seguimiento para refinar
-3. La pregunta debe guiar hacia algo específico y útil
+INSTRUCCIONES:
+1. Selecciona 2-4 recetas
+2. Respuesta entusiasta + pregunta para refinar
+3. Máximo 80 caracteres en respuesta
 
-TIPOS DE RESPUESTA SEGÚN CONSULTA:
+Ejemplos de respuesta:
+- "que tenes?" → "¡Opciones deliciosas! 🍽️ ¿Rápido o elaborado?"
+- "algo rico" → "¡Recetas increíbles! 😋 ¿Dulce o salado?"
+- "otras opciones" → "¡Más alternativas! 🌟 ¿Carne o vegetariano?"
 
-Para "que tenes?", "qué hay?", "opciones":
-→ "¡Tengo estas opciones deliciosas para ti! 🍽️ ¿Buscas algo rápido para hoy o tienes tiempo para algo más elaborado?"
-
-Para "algo rico", "algo delicioso":  
-→ "¡Te muestro estas recetas increíbles! 😋 ¿Prefieres algo dulce o salado? ¿Algo liviano o más sustancioso?"
-
-Para "otras opciones", "algo más":
-→ "¡Aquí van más alternativas! 🌟 ¿Te gustaría algo con carne, vegetariano, o tal vez un postre?"
-
-Para "algo fácil", "algo rápido":
-→ "¡Estas son súper fáciles de hacer! ⏰ ¿Es para almorzar, cenar o un snack rápido?"
-
-Para búsquedas con ingredientes:
-→ "¡Encontré estas recetas perfectas con [ingrediente]! 🥘 ¿Prefieres algo tradicional o te animas a probar algo nuevo?"
-
-IMPORTANTE: 
-- SIEMPRE termina con una pregunta para ayudar a refinar
-- Ofrece 2-3 opciones específicas en tu pregunta (dulce/salado, rápido/elaborado, etc.)
-- Mantén las respuestas cortas para móvil (máximo 100 caracteres)
-
-Devuelve SOLO un JSON válido con este formato exacto:
-{"recipeIds":["id_exacto_1","id_exacto_2","id_exacto_3","id_exacto_4"],"personalizedResponse":"Tu respuesta + pregunta de seguimiento"}`;
+JSON format:
+{"recipeIds":["id1","id2","id3","id4"],"personalizedResponse":"Respuesta corta + pregunta"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
       config: {
         responseMimeType: "application/json",
-        maxOutputTokens: 100,
+        maxOutputTokens: 800, // Aumentado significativamente para asegurar respuestas completas
         temperature: 0.1, // Máxima confiabilidad
       },
       contents: systemPrompt,
