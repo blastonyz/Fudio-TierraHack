@@ -347,9 +347,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
-      // Búsqueda inteligente usando términos interpretados
-      const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
+      console.log(`storage.getRecipes() returned ${allRecipes.length} recipes`);
+      // Usar solo los términos interpretados por Gemini (sin la consulta original)
+      const allSearchTerms = searchTerms.filter(Boolean);
       console.log('All search terms:', allSearchTerms);
+      console.log('Original query was:', normalizedQuery);
 
       // NUEVO: Detectar si es búsqueda específica de ingredientes
       const specificIngredients = ['carne', 'res', 'asado', 'pescado', 'merluza', 'salmon', 'atun', 'pollo', 'pechuga'];
@@ -369,6 +371,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       const hasOnlyGeneralTerms = allSearchTerms.length > 0 && 
         allSearchTerms.every(term => term && generalTerms.includes(term.toLowerCase()));
+      
+      console.log('hasOnlyGeneralTerms:', hasOnlyGeneralTerms);
+      console.log('Terms check:', allSearchTerms.map(term => `${term} -> ${generalTerms.includes(term.toLowerCase())}`));
       
       // Si solo hay términos generales y no hay ingredientes, usar todas las recetas
       const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) || hasOnlyGeneralTerms
@@ -438,6 +443,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return matchesTerms || matchesIngredients;
             }
           });
+      
+      console.log(`allMatchingRecipes has ${allMatchingRecipes.length} recipes after filtering`);
       
       // OPTIMIZADO: Scoring más rápido
       const searchLower = (normalizedQuery || '').toLowerCase();
