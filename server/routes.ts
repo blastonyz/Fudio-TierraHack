@@ -345,11 +345,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         // Sin límite - buscar en toda la base de datos para mejores resultados
       };
 
-      console.log('searchFilters being passed to getRecipes:', JSON.stringify(searchFilters, null, 2));
-
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
-      console.log(`storage.getRecipes() returned ${allRecipes.length} recipes`);
       // Usar solo los términos interpretados por Gemini (sin la consulta original)
       const allSearchTerms = searchTerms.filter(Boolean);
       console.log('All search terms:', allSearchTerms);
@@ -445,8 +442,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return matchesTerms || matchesIngredients;
             }
           });
-      
-      console.log(`allMatchingRecipes has ${allMatchingRecipes.length} recipes after filtering`);
       
       // ARREGLADO: Scoring menos restrictivo para más variedad
       const searchLower = (normalizedQuery || '').toLowerCase();
