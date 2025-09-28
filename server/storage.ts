@@ -32,6 +32,7 @@ export interface IStorage {
   resetDailySearchCount(id: string): Promise<void>;
 
   // Recipe operations
+  getTotalActiveRecipes(): Promise<number>;
   getRecipes(filters?: RecipeFilters): Promise<Recipe[]>;
   getRecipeById(id: string): Promise<Recipe | undefined>;
   getRecipesByIds(recipeIds: string[]): Promise<Recipe[]>;
@@ -147,6 +148,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Recipe operations
+  async getTotalActiveRecipes(): Promise<number> {
+    const [result] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(recipes)
+      .where(eq(recipes.isActive, true));
+    return result?.count || 0;
+  }
+
   async getRecipes(filters?: RecipeFilters): Promise<Recipe[]> {
     let whereConditions = [eq(recipes.isActive, true)];
 

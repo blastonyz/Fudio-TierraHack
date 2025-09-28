@@ -327,11 +327,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
         detectedIngredients = Array.from(new Set([...detectedIngredients, ...imageIngredients]));
       }
 
-      // OPTIMIZADO: Buscar solo con límite inteligente
+      // OPTIMIZADO: Límite dinámico inteligente basado en tamaño de BD
+      const calculateSmartLimit = (totalRecipes: number): number => {
+        if (totalRecipes <= 100) return totalRecipes; // Ver todas si hay pocas
+        if (totalRecipes <= 500) return Math.floor(totalRecipes * 0.8); // 80% para BDs medianas
+        if (totalRecipes <= 2000) return Math.floor(totalRecipes * 0.6); // 60% para BDs grandes
+        return Math.floor(totalRecipes * 0.4); // 40% para BDs muy grandes (10K+)
+      };
+
+      // Obtener conteo total para calcular límite inteligente
+      console.log('Getting total active recipes...');
+      let totalActiveRecipes = 201; // Fallback conocido
+      let smartLimit = 160; // Fallback para 201 recetas
+      
+      try {
+        totalActiveRecipes = await storage.getTotalActiveRecipes();
+        console.log(`Total active recipes: ${totalActiveRecipes}`);
+        smartLimit = calculateSmartLimit(totalActiveRecipes);
+        console.log(`Smart limit: ${smartLimit} of ${totalActiveRecipes} total recipes`);
+      } catch (error) {
+        console.error('Error getting total recipes, using fallback:', error);
+        console.log(`Using fallback: Smart limit: ${smartLimit} of ${totalActiveRecipes} total recipes`);
+      }
+
       const searchFilters = {
         ...filters,
         ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
-        limit: 50, // Limitar a 50 recetas máximo para optimizar rendimiento
+        limit: smartLimit, // Límite dinámico basado en tamaño de BD
       };
 
       // Búsqueda optimizada con límite
