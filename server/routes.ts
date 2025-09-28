@@ -352,8 +352,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('Is specific ingredient search:', isSpecificIngredientSearch, 'for ingredients:', detectedIngredients);
       
       
-      // Si no hay query ni ingredientes, usar todas las recetas activas
-      const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) 
+      // NUEVO: Detectar términos generales que no requieren filtro estricto
+      const generalTerms = ['popular', 'favorito', 'recomendado', 'tradicional', 'casero', 
+                           'variado', 'diferente', 'alternativo', 'especial', 'general',
+                           'rico', 'delicioso', 'sabroso', 'otro', 'nuevo'];
+      
+      const hasOnlyGeneralTerms = allSearchTerms.length > 0 && 
+        allSearchTerms.every(term => generalTerms.includes(term.toLowerCase()));
+      
+      // Si solo hay términos generales y no hay ingredientes, usar todas las recetas
+      const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) || hasOnlyGeneralTerms
         ? allRecipes 
         : allRecipes.filter((recipe: any) => {
             if (!recipe) return false;
@@ -362,6 +370,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
             // Buscar coincidencias con términos interpretados
             const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
               const termLower = (term || '').toLowerCase();
+              
+              // Si es un término general, siempre considerarlo como match
+              if (generalTerms.includes(termLower)) return true;
+              
               const matches = (
                 recipe.title?.toLowerCase().includes(termLower) ||
                 recipe.description?.toLowerCase().includes(termLower) ||
