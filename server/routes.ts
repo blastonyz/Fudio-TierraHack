@@ -446,24 +446,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log(`allMatchingRecipes has ${allMatchingRecipes.length} recipes after filtering`);
       
-      // OPTIMIZADO: Scoring más rápido
+      // ARREGLADO: Scoring menos restrictivo para más variedad
       const searchLower = (normalizedQuery || '').toLowerCase();
       const scoredRecipes = allMatchingRecipes.map((recipe: any) => {
         let score = 0;
+        
+        // NUEVO: Para búsquedas generales, dar puntaje base a todas las recetas
+        if (hasOnlyGeneralTerms || (allSearchTerms.length === 0 && detectedIngredients.length === 0)) {
+          score += 5; // Puntaje base para garantizar variedad
+          
+          // Agregar algo de aleatoriedad para evitar siempre las mismas recetas
+          score += Math.random() * 3;
+        }
         
         // NUEVO: Priorizar recetas recientes (probablemente del usuario)
         const recipeDate = new Date(recipe.createdAt);
         const daysSinceCreation = (Date.now() - recipeDate.getTime()) / (1000 * 60 * 60 * 24);
         if (daysSinceCreation < 7) score += 15; // Boost para recetas de última semana
         
-        if (recipe.title?.toLowerCase().includes(searchLower)) score += 10;
-        if (recipe.description?.toLowerCase().includes(searchLower)) score += 5;
-        if (JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)) score += 8;
+        // Boosts por coincidencias específicas (más conservadores)
+        if (recipe.title?.toLowerCase().includes(searchLower)) score += 8;
+        if (recipe.description?.toLowerCase().includes(searchLower)) score += 3;
+        if (JSON.stringify(recipe.categorizedTags || {}).toLowerCase().includes(searchLower)) score += 5;
         
-        // Boost para términos interpretados
+        // Boost para términos interpretados (más conservador)
         searchTerms.forEach(term => {
-          if (recipe.title?.toLowerCase().includes(term.toLowerCase())) score += 7;
-          if (recipe.description?.toLowerCase().includes(term.toLowerCase())) score += 4;
+          if (recipe.title?.toLowerCase().includes(term.toLowerCase())) score += 4;
+          if (recipe.description?.toLowerCase().includes(term.toLowerCase())) score += 2;
         });
         
         if (detectedIngredients.length > 0) {
