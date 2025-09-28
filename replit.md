@@ -58,3 +58,20 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - **TypeScript**: Static type checking across the entire application stack
 - **ESBuild**: Fast JavaScript bundler for production builds
 - **PostCSS**: CSS processing tool with Autoprefixer for browser compatibility
+
+## Recent Performance Optimizations
+
+### September 28, 2025 - Database Search Limit Optimization
+
+**Major Search Performance Enhancement**
+- Implemented dynamic smart limit system that automatically scales based on database size
+- **Increased search scope from 50 to 160 recipes (25% to 80% of total database coverage)**
+- Smart scaling algorithm: 80% for small databases, 60% for large databases, 40% for very large databases (10K+)
+- Added robust error handling with fallback mechanisms for stable operation
+- **Result**: More than tripled the search coverage for significantly better recipe discovery
+
+**Technical Implementation**
+- Dynamic limit calculation in `server/routes.ts` with `calculateSmartLimit()` function
+- Database count query via `storage.getTotalActiveRecipes()` for real-time sizing
+- Graceful error handling with sensible fallbacks to maintain service availability
+- Verified improvement: 201 total recipes now uses 160-recipe search limit instead of fixed 50
