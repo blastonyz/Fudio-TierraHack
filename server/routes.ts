@@ -495,16 +495,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return { ...recipe, relevanceScore: score };
       });
       
-      // Ordenar por score y tomar las 8 mejores (sin duplicados)
-      const seenIds = new Set();
-      const top8Candidates = scoredRecipes
-        .sort((a: any, b: any) => b.relevanceScore - a.relevanceScore)
-        .filter((recipe: any) => {
-          if (seenIds.has(recipe.id)) return false;
-          seenIds.add(recipe.id);
-          return true;
-        })
-        .slice(0, 8); // PASO 1: Filtramos a 8 candidatos
+      // FIXED: Sort first by relevance, then dedupe keeping highest-scored recipes
+      const normalizeTitle = (title: string) => {
+        if (!title) return 'untitled'; // Guard against missing titles
+        return title.toLowerCase()
+          .replace(/[áàâä]/g, 'a')
+          .replace(/[éèêë]/g, 'e') 
+          .replace(/[íìîï]/g, 'i')
+          .replace(/[óòôö]/g, 'o')
+          .replace(/[úùûü]/g, 'u')
+          .replace(/[ñ]/g, 'n')
+          .replace(/[^a-z0-9\s]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      };
+
+      // Sort recipes by relevance first (highest score first)
+      const sortedRecipes = scoredRecipes.sort((a: any, b: any) => b.relevanceScore - a.relevanceScore);
+
+      // Deduplicate keeping the highest-scored recipe per normalized title
+      const seenTitles = new Set();
+      const dedupedRecipes: any[] = [];
+      
+      for (const recipe of sortedRecipes) {
+        const normalizedTitle = normalizeTitle(recipe.title);
+        if (!seenTitles.has(normalizedTitle)) {
+          seenTitles.add(normalizedTitle);
+          dedupedRecipes.push(recipe);
+        }
+        // Skip lower-scored duplicates
+      }
+
+      // Take top 8 unique candidates
+      const top8Candidates = dedupedRecipes.slice(0, 8);
 
 
       // Use AI to generate response and rank recipes - OPTIMIZED
@@ -636,7 +659,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         recipes: recipesWithSavedStatus,
         additionalRecipes: additionalRecipes, // Siguientes 4 para "ver más"
         detectedIngredients,
-        totalResults: allMatchingRecipes.length,
+        totalResults: dedupedRecipes.length, // Use deduped count for accurate total
         canLoadMore: additionalRecipes.length > 0,
       };
       
