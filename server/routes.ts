@@ -136,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       if (isAuthenticated) {
         const userId = req.user.id;
-        const messages = await storage.getChatMessages(userId, null, limit);
+        const messages = await storage.getUserChatMessages(userId, null, limit);
         res.json(messages);
       } else {
         // For guests, use sessionId from query params
@@ -145,7 +145,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           return res.json([]); // No session ID, return empty array
         }
         
-        const messages = await storage.getChatMessages(null, sessionId, limit);
+        const messages = await storage.getUserChatMessages(null, sessionId, limit);
         res.json(messages);
       }
     } catch (error) {
@@ -512,7 +512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           });
 
           // Increment search counter even for "no results" searches
-          await storage.incrementUserSearchCount(userId);
+          await storage.incrementDailySearchCount(userId);
         }
         
         return res.json({
@@ -582,7 +582,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Increment search counter for authenticated users
       if (isAuthenticated && userId) {
-        await storage.incrementUserSearchCount(userId);
+        await storage.incrementDailySearchCount(userId);
       }
 
       // Enviar respuesta principal con 8 recetas organizadas
