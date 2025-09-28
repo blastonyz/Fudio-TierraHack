@@ -579,7 +579,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           resultCount: firstBatchRecipes.length,
         });
 
-        console.log('[SEARCH COUNT] Incrementando contador para userId:', userId);
         await storage.incrementDailySearchCount(userId);
       }
 
@@ -609,14 +608,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         recipeResults: recipesWithSavedStatus, // Store the recipes that were shown
         remainingRecipeIds: additionalRecipes.map(r => r.id), // Para "ver más"
       };
-
-      // DEBUG: Log para verificar el guardado del chat
-      console.log('[CHAT SAVE] Guardando mensaje:', {
-        userId: chatMessage.userId,
-        sessionId: chatMessage.sessionId,
-        isAuthenticated,
-        userMessage: chatMessage.userMessage?.substring(0, 50) + '...'
-      });
 
       await storage.saveChatMessage(chatMessage);
 
@@ -1100,15 +1091,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         dailySearchCount = 0;
       }
 
-      console.log('[USER STATS] Devolviendo estadísticas:', {
-        userId,
-        dailySearchCount,
-        originalCount: user.dailySearchCount,
-        lastSearchDate: user.lastSearchDate,
-        today,
-        isPremium: user.isPremium
-      });
-      
       res.json({
         dailySearchCount,
         maxDailySearches: user.isPremium ? 100 : 10,
@@ -1165,18 +1147,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const userId = isAuthenticated ? req.user.id : null;
       const sessionId = req.query.sessionId || req.sessionID || req.headers['x-session-id'];
       
-      // DEBUG: Log para verificar la recuperación del chat
-      console.log('[CHAT FETCH] Recuperando mensajes:', {
-        userId,
-        sessionId,
-        isAuthenticated,
-        limit: parseInt(req.query.limit as string) || 20
-      });
-      
       const limit = parseInt(req.query.limit as string) || 20;
       const messages = await storage.getUserChatMessages(userId, sessionId, limit);
-      
-      console.log(`[CHAT FETCH] Mensajes encontrados: ${messages.length}`);
       
       // Return messages in reverse chronological order (most recent first)
       res.json(messages.reverse());
