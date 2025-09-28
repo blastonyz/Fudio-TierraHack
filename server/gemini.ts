@@ -44,20 +44,23 @@ MENSAJES FUERA DE TEMA (fuera_de_tema - temas no relacionados con cocina):
 - Entretenimiento: "película", "música", "serie"
 - Cualquier tema completamente ajeno a cocina y alimentación
 
-CONSULTAS NO CULINARIAS (necesita_aclaracion - para preguntar qué quiere cocinar):
+CONSULTAS NO CULINARIAS (necesita_aclaracion - SOLO para saludos sin contexto):
 - "hola", "hey", "buenas", "cómo estás" → saludos generales SIN mención de comida
-- "ayuda", "help", "qué haces", "para qué sirves" → consultas de funcionalidad SIN contexto culinario
+- "ayuda", "help" → SOLO si preguntan sobre la app, NO si buscan ayuda para cocinar
 - "gracias", "ok", "vale", "perfecto" → respuestas de confirmación SIN nueva pregunta culinaria
-- "no sé", "no tengo idea", "me da igual" → indecisión total SIN contexto de comida
-- Una sola palabra ambigua sin contexto culinario
+- "no sé", "no tengo idea", "me da igual" → indecisión SOLO si no hay contexto previo de comida
 
-CONSULTAS CULINARIAS DIRECTAS (buscar_recetas - dar recetas inmediatamente):
+CONSULTAS CULINARIAS DIRECTAS (buscar_recetas - SIEMPRE dar recetas):
+- "que tenes?", "qué hay?", "qué tienes?", "qué opciones hay?" → búsqueda general amplia de todo el catálogo
+- "otras opciones?", "más opciones", "algo más?", "otra cosa" → búsqueda de alternativas variadas
 - "algo rico", "qué puedo comer", "tengo hambre", "quiero comer algo delicioso" → búsqueda general amplia
 - "algo con carne", "quiero carne", "tengo ganas de carne" → buscar TODAS las recetas con carne
 - "algo del mar", "pescado", "mariscos" → buscar TODAS las recetas de mar
 - "algo rápido", "no tengo tiempo", "algo fácil" → recetas fáciles y rápidas
 - "para compartir", "para varios", "para la familia" → recetas abundantes
 - "algo dulce", "un postre", "algo para el desayuno" → según momento específico
+- "mmm", "mm", "hmm" CON contexto de comida → continuar búsqueda
+- "no" o "no me gusta" → buscar alternativas diferentes
 - Ingredientes específicos: "pollo", "pasta", "huevos" → expandir y buscar
 
 EXPANDE INGREDIENTES A TODAS SUS VARIACIONES:
@@ -74,11 +77,19 @@ CATEGORÍAS DISPONIBLES (usa cuando aplique):
 - ocasion: fiesta, reunion_familiar, celebracion, diaria
 - cocina: argentina, italiana, francesa, casera, tradicional
 
-REGLAS PARA "ALGO RICO":
-- Intent: "buscar_recetas" (dar recetas inmediatamente)
-- SearchTerms: ["algo rico", "delicioso", "sabroso", "popular"] 
-- Category: "general" 
-- Incluir términos amplios para máxima variedad
+REGLAS PARA CONSULTAS VAGAS/GENERALES:
+- "que tenes?", "qué hay?", "qué tienes?" → searchTerms: ["popular", "favorito", "recomendado", "tradicional", "casero"], category: "general"
+- "otras opciones?", "algo más?" → searchTerms: ["variado", "diferente", "alternativo", "especial"], category: "general"
+- "algo rico", "algo delicioso" → searchTerms: ["rico", "delicioso", "sabroso", "popular", "favorito"], category: "general"
+- "mmm no", "no me gusta" → searchTerms: ["alternativo", "diferente", "otro", "nuevo"], category: "general"
+- "algo fácil", "algo rápido" → searchTerms: ["facil", "rapido", "simple", "sencillo"], category: "facil"
+- "algo para cenar", "para almorzar" → searchTerms según momento del día, category: "cena/almuerzo"
+
+IMPORTANTE: Para consultas vagas, SIEMPRE:
+1. Intent: "buscar_recetas"
+2. SearchTerms: incluir múltiples términos amplios
+3. Category: usar "general" si no hay contexto específico
+4. Expandir ingredientes cuando se mencionen
 
 Responde SOLO con JSON válido:
 {"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"momento/dificultad/general","intent":"buscar_recetas O necesita_aclaracion O fuera_de_tema"}`;
@@ -172,20 +183,35 @@ export async function generateRecipeMatching(
 Recetas disponibles (${availableRecipes.length} opciones):
 ${recipesWithTitles}
 
-INSTRUCCIONES:
-1. SIEMPRE selecciona 2-4 recetas, incluso en búsquedas generales como "algo rico", "sopa", "rápido"
-2. Responde de forma entusiasta y natural
-3. Si es una búsqueda general: muestra las recetas Y haz una pregunta para refinar (ej: "¿prefieres algo rápido o algo más elaborado?")
-4. Si hay pocas opciones: explica brevemente por qué elegiste esas y ofrece ayuda adicional
+INSTRUCCIONES CRÍTICAS:
+1. SIEMPRE selecciona 2-4 recetas, incluso en búsquedas generales
+2. Responde de forma entusiasta y SIEMPRE incluye una pregunta de seguimiento para refinar
+3. La pregunta debe guiar hacia algo específico y útil
 
-EJEMPLOS DE RESPUESTAS:
-- Búsqueda general: "¡Te tengo opciones deliciosas! 😋 ¿Prefieres algo rápido o tienes tiempo para cocinar?"
-- Ingrediente específico: "¡Perfecto! Encontré recetas increíbles con ese ingrediente 🍗"
-- Pocos resultados: "Tengo estas opciones que creo que te van a encantar. ¿Buscas algo diferente?"
+TIPOS DE RESPUESTA SEGÚN CONSULTA:
 
-IMPORTANTE: Devuelve SOLO un JSON válido con este formato exacto.
-Usa EXACTAMENTE los IDs listados arriba (ej: "67567...", "abc123..."):
-{"recipeIds":["id_exacto_1","id_exacto_2","id_exacto_3","id_exacto_4"],"personalizedResponse":"Tu respuesta conversacional aquí"}`;
+Para "que tenes?", "qué hay?", "opciones":
+→ "¡Tengo estas opciones deliciosas para ti! 🍽️ ¿Buscas algo rápido para hoy o tienes tiempo para algo más elaborado?"
+
+Para "algo rico", "algo delicioso":  
+→ "¡Te muestro estas recetas increíbles! 😋 ¿Prefieres algo dulce o salado? ¿Algo liviano o más sustancioso?"
+
+Para "otras opciones", "algo más":
+→ "¡Aquí van más alternativas! 🌟 ¿Te gustaría algo con carne, vegetariano, o tal vez un postre?"
+
+Para "algo fácil", "algo rápido":
+→ "¡Estas son súper fáciles de hacer! ⏰ ¿Es para almorzar, cenar o un snack rápido?"
+
+Para búsquedas con ingredientes:
+→ "¡Encontré estas recetas perfectas con [ingrediente]! 🥘 ¿Prefieres algo tradicional o te animas a probar algo nuevo?"
+
+IMPORTANTE: 
+- SIEMPRE termina con una pregunta para ayudar a refinar
+- Ofrece 2-3 opciones específicas en tu pregunta (dulce/salado, rápido/elaborado, etc.)
+- Mantén las respuestas cortas para móvil (máximo 100 caracteres)
+
+Devuelve SOLO un JSON válido con este formato exacto:
+{"recipeIds":["id_exacto_1","id_exacto_2","id_exacto_3","id_exacto_4"],"personalizedResponse":"Tu respuesta + pregunta de seguimiento"}`;
 
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
