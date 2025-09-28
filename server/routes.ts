@@ -336,8 +336,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Búsqueda optimizada con límite
       const allRecipes = await storage.getRecipes(searchFilters);
-      console.log('DEBUG: Total recipes from storage:', allRecipes.length);
-      
       // Búsqueda inteligente usando términos interpretados
       const allSearchTerms = [...searchTerms, normalizedQuery].filter(Boolean);
       console.log('All search terms:', allSearchTerms);
@@ -430,8 +428,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             }
           });
       
-      console.log('DEBUG: Recipes after filtering:', allMatchingRecipes.length);
-      
       // OPTIMIZADO: Scoring más rápido
       const searchLower = (normalizedQuery || '').toLowerCase();
       const scoredRecipes = allMatchingRecipes.map((recipe: any) => {
@@ -485,16 +481,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return { ...recipe, relevanceScore: score };
       });
       
-      // Ordenar por score y tomar las 15 mejores (sin duplicados)
+      // Ordenar por score y tomar las 8 mejores (sin duplicados)
       const seenIds = new Set();
-      const top15Candidates = scoredRecipes
+      const top8Candidates = scoredRecipes
         .sort((a: any, b: any) => b.relevanceScore - a.relevanceScore)
         .filter((recipe: any) => {
           if (seenIds.has(recipe.id)) return false;
           seenIds.add(recipe.id);
           return true;
         })
-        .slice(0, 8); // PASO 1: Filtramos a 8 candidatos de 15 posibles
+        .slice(0, 8); // PASO 1: Filtramos a 8 candidatos
 
       // Use AI to generate response and rank recipes - OPTIMIZED
       const userPreferences = user ? {
@@ -510,7 +506,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       // Si no hay recetas, responder inmediatamente
-      if (top15Candidates.length === 0) {
+      if (top8Candidates.length === 0) {
         const noRecipesResponse = {
           briefResponse: "Lo siento, no encontré recetas que coincidan 😔",
           recipes: [],
@@ -534,10 +530,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.json(noRecipesResponse);
       }
       
-      console.log('Top 15 candidates for AI:', top15Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
+      console.log('Top 8 candidates for AI:', top8Candidates.slice(0, 3).map(r => ({ id: r.id, title: r.title })));
       
       // PASO 2: Preparar 8 candidatos para la IA (datos simplificados)
-      const aiCandidates = top15Candidates.map((r: any) => ({
+      const aiCandidates = top8Candidates.map((r: any) => ({
         id: r.id,
         title: r.title,
         description: r.description?.substring(0, 80) || '',
@@ -557,11 +553,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Get ordered recipes based on AI ranking - asegurar 8 total
       const uniqueRecipeIds = Array.from(new Set(aiResult.recipeIds));
       const selectedRecipes = uniqueRecipeIds
-        .map(id => top15Candidates.find(r => r.id === id))
+        .map(id => top8Candidates.find(r => r.id === id))
         .filter(Boolean);
         
       // Completar hasta 8 recetas si es necesario
-      const remaining = top15Candidates.filter(r => !selectedRecipes.some(s => s.id === r.id));
+      const remaining = top8Candidates.filter(r => !selectedRecipes.some(s => s.id === r.id));
       const allEightRecipes = [...selectedRecipes, ...remaining].slice(0, 8);
       
       const firstBatchRecipes = allEightRecipes.slice(0, 4); // Primeras 4
