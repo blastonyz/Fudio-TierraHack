@@ -3,6 +3,149 @@ import { GoogleGenAI } from "@google/genai";
 // This API key is from Gemini Developer API Key, not vertex AI API Key
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 
+// Helper functions for robust Gemini response handling
+function extractTextFromResponse(response: any): string {
+  try {
+    // Try different ways to extract text from Gemini response
+    if (typeof response?.text === 'function') {
+      return response.text();
+    }
+    if (typeof response?.text === 'string') {
+      return response.text;
+    }
+    if (response?.candidates?.[0]?.content?.parts?.[0]?.text) {
+      return response.candidates[0].content.parts[0].text;
+    }
+    if (response?.candidates?.[0]?.content?.parts) {
+      return response.candidates[0].content.parts.map((p: any) => p.text).join('');
+    }
+    return String(response || '').trim();
+  } catch (error) {
+    console.warn('Error extracting text from Gemini response:', error);
+    return '';
+  }
+}
+
+function parseJsonSafely(jsonString: string): any {
+  try {
+    // Remove code fences if present
+    const cleanJson = jsonString.replace(/```json\n?|\n?```/g, '').trim();
+    
+    // Find first JSON object using balanced brace scanning
+    let openBraces = 0;
+    let startIndex = -1;
+    for (let i = 0; i < cleanJson.length; i++) {
+      if (cleanJson[i] === '{') {
+        if (startIndex === -1) startIndex = i;
+        openBraces++;
+      } else if (cleanJson[i] === '}') {
+        openBraces--;
+        if (openBraces === 0 && startIndex !== -1) {
+          const jsonObj = cleanJson.substring(startIndex, i + 1);
+          return JSON.parse(jsonObj);
+        }
+      }
+    }
+    
+    // Fallback to direct parsing
+    return JSON.parse(cleanJson);
+  } catch (error) {
+    console.warn('JSON parsing failed:', {
+      error: error instanceof Error ? error.message : String(error),
+      preview: jsonString.substring(0, 200)
+    });
+    return null;
+  }
+}
+
+function validateInterpretQueryResult(result: any): boolean {
+  return (
+    result &&
+    Array.isArray(result.searchTerms) &&
+    Array.isArray(result.ingredients) &&
+    typeof result.category === 'string' &&
+    typeof result.intent === 'string' &&
+    ['buscar_recetas', 'necesita_aclaracion', 'fuera_de_tema'].includes(result.intent)
+  );
+}
+
+function deriveSearchTermsFromQuery(userQuery: string): { searchTerms: string[], ingredients: string[], category: string, intent: string } {
+  const query = userQuery.toLowerCase().trim();
+  
+  // Keywords mapping
+  const ingredientKeywords = {
+    'carne': ['carne', 'res', 'asado', 'milanesa', 'bistec'],
+    'pollo': ['pollo', 'pechuga', 'muslo', 'alitas'],
+    'pescado': ['pescado', 'merluza', 'salmon', 'atun', 'trucha', 'mariscos'],
+    'pasta': ['pasta', 'fideos', 'spaghetti', 'tallarines'],
+    'dulce': ['postre', 'dulce', 'chocolate', 'torta', 'galletas']
+  };
+  
+  const categoryKeywords = {
+    'facil': ['facil', 'simple', 'rapido', 'sencillo'],
+    'cena': ['cena', 'noche', 'cenar'],
+    'almuerzo': ['almuerzo', 'almorzar', 'mediodia'],
+    'desayuno': ['desayuno', 'mañana']
+  };
+  
+  // Detect greetings and off-topic
+  const greetings = ['hola', 'hey', 'buenas', 'como estas'];
+  const offTopic = ['horoscopo', 'clima', 'tiempo', 'futbol', 'politica', 'pelicula'];
+  
+  if (greetings.some(g => query.includes(g)) && !query.includes('comer') && !query.includes('cocinar')) {
+    return { searchTerms: [], ingredients: [], category: '', intent: 'necesita_aclaracion' };
+  }
+  
+  if (offTopic.some(t => query.includes(t))) {
+    return { searchTerms: [], ingredients: [], category: '', intent: 'fuera_de_tema' };
+  }
+  
+  // Extract ingredients
+  const detectedIngredients: string[] = [];
+  for (const [base, variations] of Object.entries(ingredientKeywords)) {
+    if (variations.some(v => query.includes(v))) {
+      detectedIngredients.push(...variations);
+    }
+  }
+  
+  // Extract category
+  let category = 'general';
+  for (const [cat, keywords] of Object.entries(categoryKeywords)) {
+    if (keywords.some(k => query.includes(k))) {
+      category = cat;
+      break;
+    }
+  }
+  
+  // Generate search terms
+  let searchTerms: string[] = [];
+  
+  // Specific patterns
+  if (['que tenes', 'que hay', 'que tienes', 'que opciones'].some(p => query.includes(p))) {
+    searchTerms = ['popular', 'favorito', 'recomendado', 'tradicional', 'casero'];
+  } else if (['otras opciones', 'algo mas', 'otra cosa'].some(p => query.includes(p))) {
+    searchTerms = ['variado', 'diferente', 'alternativo', 'especial'];
+  } else if (['algo rico', 'algo delicioso', 'tengo hambre'].some(p => query.includes(p))) {
+    searchTerms = ['rico', 'delicioso', 'sabroso', 'popular', 'favorito'];
+  } else if (['no me gusta', 'mmm no'].some(p => query.includes(p))) {
+    searchTerms = ['alternativo', 'diferente', 'otro', 'nuevo'];
+  } else if (categoryKeywords.facil.some(k => query.includes(k))) {
+    searchTerms = ['facil', 'rapido', 'simple', 'sencillo'];
+  } else if (detectedIngredients.length > 0) {
+    searchTerms = detectedIngredients.slice(0, 3); // Use main ingredients as search terms
+  } else {
+    // Default broad search
+    searchTerms = ['popular', 'favorito', 'tradicional'];
+  }
+  
+  return {
+    searchTerms,
+    ingredients: detectedIngredients,
+    category,
+    intent: 'buscar_recetas'
+  };
+}
+
 export interface RecipeSearchRequest {
   query?: string;
   ingredients?: string[];
@@ -27,6 +170,12 @@ export async function interpretUserQuery(userQuery: string): Promise<{
   category: string;
   intent: string;
 }> {
+  // Check if API key is available
+  if (!process.env.GEMINI_API_KEY) {
+    console.warn('GEMINI_API_KEY not available, using deterministic fallback');
+    return deriveSearchTermsFromQuery(userQuery);
+  }
+
   try {
     const prompt = `Eres un chef asistente interpretando mensajes conversacionales. 
 El usuario dice: "${userQuery}"
@@ -95,34 +244,63 @@ Responde SOLO con JSON válido:
 {"searchTerms":["términos amplios"],"ingredients":["todas las variaciones"],"category":"momento/dificultad/general","intent":"buscar_recetas O necesita_aclaracion O fuera_de_tema"}`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-exp",
+      model: "gemini-1.5-flash", // Switch to stable model
       config: {
         responseMimeType: "application/json",
       },
       contents: prompt,
     });
 
-    const result = JSON.parse(response.text || '{}');
+    // Use robust text extraction
+    const responseText = extractTextFromResponse(response);
+    
+    if (!responseText) {
+      console.warn('Empty response from Gemini, using deterministic fallback');
+      return deriveSearchTermsFromQuery(userQuery);
+    }
+
+    // Use safe JSON parsing
+    const result = parseJsonSafely(responseText);
+    
+    if (!result || !validateInterpretQueryResult(result)) {
+      console.warn('Invalid Gemini response structure, using deterministic fallback:', {
+        hasResult: !!result,
+        isValid: result ? validateInterpretQueryResult(result) : false,
+        preview: responseText.substring(0, 150)
+      });
+      return deriveSearchTermsFromQuery(userQuery);
+    }
+
+    // Validate and return result
     return {
-      searchTerms: result.searchTerms || [],
-      ingredients: result.ingredients || [],
-      category: result.category || '',
-      intent: result.intent || ''
+      searchTerms: Array.isArray(result.searchTerms) ? result.searchTerms.filter((t: any) => typeof t === 'string') : [],
+      ingredients: Array.isArray(result.ingredients) ? result.ingredients.filter((i: any) => typeof i === 'string') : [],
+      category: typeof result.category === 'string' ? result.category : '',
+      intent: typeof result.intent === 'string' ? result.intent : 'buscar_recetas'
     };
   } catch (error) {
-    console.error('Error interpreting user query:', error);
-    // Fallback conservador - siempre pedir aclaración cuando hay errores
-    return {
-      searchTerms: [],
-      ingredients: [],
-      category: '',
-      intent: 'necesita_aclaracion'
-    };
+    console.warn('Error interpreting user query with Gemini, using deterministic fallback:', {
+      error: error instanceof Error ? error.message : String(error),
+      userQuery: userQuery.substring(0, 100)
+    });
+    // Use deterministic fallback instead of asking for clarification
+    return deriveSearchTermsFromQuery(userQuery);
   }
 }
 
 // Nueva función para generar repreguntas cuando no es una consulta culinaria clara
 export async function generateClarificationQuestion(userQuery: string): Promise<string> {
+  const fallbacks = [
+    "¿Qué te apetece cocinar hoy? 🍽️",
+    "¿Tienes algún ingrediente que quieras usar? 🥕",
+    "¿Buscas algo rápido o algo más elaborado? ⏰",
+    "¿Hay algún tipo de comida que te llame la atención? 🌟"
+  ];
+
+  if (!process.env.GEMINI_API_KEY) {
+    return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+  }
+
   try {
     const prompt = `El usuario escribió: "${userQuery}"
 
@@ -144,7 +322,7 @@ INSTRUCCIONES:
 Responde SOLO con la pregunta, sin JSON ni formato especial.`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-exp",
+      model: "gemini-1.5-flash",
       config: {
         maxOutputTokens: 50,
         temperature: 0.7,
@@ -152,17 +330,15 @@ Responde SOLO con la pregunta, sin JSON ni formato especial.`;
       contents: prompt,
     });
 
-    const clarificationQuestion = response.text?.trim() || "¿Qué te gustaría cocinar hoy? 🍽️";
-    return clarificationQuestion;
+    const responseText = extractTextFromResponse(response);
+    if (!responseText) {
+      return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+    }
+
+    const clarificationQuestion = responseText.trim();
+    return clarificationQuestion || fallbacks[Math.floor(Math.random() * fallbacks.length)];
   } catch (error) {
-    console.error('Error generating clarification question:', error);
-    // Fallback conversacional
-    const fallbacks = [
-      "¿Qué te apetece cocinar hoy? 🍽️",
-      "¿Tienes algún ingrediente que quieras usar? 🥕",
-      "¿Buscas algo rápido o algo más elaborado? ⏰",
-      "¿Hay algún tipo de comida que te llame la atención? 🌟"
-    ];
+    console.warn('Error generating clarification question:', error);
     return fallbacks[Math.floor(Math.random() * fallbacks.length)];
   }
 }
@@ -208,16 +384,18 @@ JSON format:
       contents: systemPrompt,
     });
 
-    // Parsing simplificado - solo necesitamos la respuesta conversacional
+    // Use robust text extraction and JSON parsing
+    const responseText = extractTextFromResponse(response);
     let result;
-    try {
-      const jsonText = (response.text || '{}').trim();
-      result = JSON.parse(jsonText);
-    } catch (parseError) {
-      console.warn('JSON parsing failed, using fallback response:', parseError);
-      result = { 
-        personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" 
-      };
+    
+    if (!responseText) {
+      result = { personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" };
+    } else {
+      result = parseJsonSafely(responseText);
+      if (!result || !result.personalizedResponse) {
+        console.warn('Invalid response structure from Gemini recipe matching');
+        result = { personalizedResponse: "¡Perfecto! Te tengo opciones deliciosas 😋" };
+      }
     }
     
     // NUEVO: No seleccionamos recetas, solo devolvemos la respuesta conversacional
@@ -265,7 +443,7 @@ Ejemplo: "tomate, cebolla, ajo, pollo"`,
       contents: contents,
     });
 
-    const rawText = response.text || "";
+    const rawText = extractTextFromResponse(response) || "";
     const ingredients = rawText
       .split(/[,\n]/)
       .map(ing => ing.trim().toLowerCase())
@@ -340,18 +518,24 @@ Responde SOLO con JSON válido:
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-exp",
+      model: "gemini-1.5-flash",
       config: {
         responseMimeType: "application/json",
       },
       contents: prompt,
     });
 
-    const result = JSON.parse(response.text || '{}');
+    const responseText = extractTextFromResponse(response);
+    const result = responseText ? parseJsonSafely(responseText) : null;
+    
+    if (!result || !result.menuName) {
+      console.warn('Invalid weekly menu response from Gemini');
+    }
+    
     return {
-      menuName: result.menuName || 'Menú Semanal',
-      description: result.description || 'Menú personalizado para la semana',
-      recipes: result.recipes || []
+      menuName: result?.menuName || 'Menú Semanal',
+      description: result?.description || 'Menú personalizado para la semana',
+      recipes: result?.recipes || []
     };
   } catch (error) {
     console.error('Error generating weekly menu:', error);
@@ -415,17 +599,23 @@ Agrupa por categorías y calcula cantidades totales. Responde SOLO con JSON vál
 }`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-exp",
+      model: "gemini-1.5-flash",
       config: {
         responseMimeType: "application/json",
       },
       contents: prompt,
     });
 
-    const result = JSON.parse(response.text || '{}');
+    const responseText = extractTextFromResponse(response);
+    const result = responseText ? parseJsonSafely(responseText) : null;
+    
+    if (!result || !result.categories) {
+      console.warn('Invalid shopping list response from Gemini');
+    }
+    
     return {
-      categories: result.categories || [],
-      totalItems: result.totalItems || 0
+      categories: result?.categories || [],
+      totalItems: result?.totalItems || 0
     };
   } catch (error) {
     console.error('Error generating shopping list:', error);

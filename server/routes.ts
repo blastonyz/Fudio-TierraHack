@@ -335,7 +335,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
       // Usar solo los términos interpretados por Gemini (sin la consulta original)
-      const allSearchTerms = searchTerms.filter(Boolean);
+      let allSearchTerms = searchTerms.filter(Boolean);
+      
+      // DEFENSIVE GUARD: Ensure we always have search terms to prevent defaulting to all recipes
+      if (allSearchTerms.length === 0 && originalQuery && originalQuery.trim()) {
+        // Generate fallback search terms from the original query
+        const queryLower = originalQuery.toLowerCase().trim();
+        
+        // Check for common patterns and assign appropriate fallback terms
+        if (['que tenes', 'que hay', 'que tienes', 'que opciones'].some(p => queryLower.includes(p))) {
+          allSearchTerms = ['popular', 'favorito', 'recomendado', 'tradicional', 'casero'];
+        } else if (['otras opciones', 'algo mas', 'otra cosa'].some(p => queryLower.includes(p))) {
+          allSearchTerms = ['variado', 'diferente', 'alternativo', 'especial'];
+        } else if (['algo rico', 'algo delicioso', 'tengo hambre'].some(p => queryLower.includes(p))) {
+          allSearchTerms = ['rico', 'delicioso', 'sabroso', 'popular', 'favorito'];
+        } else if (['no me gusta', 'mmm no'].some(p => queryLower.includes(p))) {
+          allSearchTerms = ['alternativo', 'diferente', 'otro', 'nuevo'];
+        } else if (['facil', 'simple', 'rapido', 'sencillo'].some(k => queryLower.includes(k))) {
+          allSearchTerms = ['facil', 'rapido', 'simple', 'sencillo'];
+        } else if (detectedIngredients.length === 0) {
+          // No ingredients detected and no clear pattern - use broad general terms
+          allSearchTerms = ['popular', 'favorito', 'tradicional'];
+          console.warn('Empty search terms from Gemini, using fallback general terms for query:', originalQuery.substring(0, 100));
+        }
+      }
 
       // NUEVO: Detectar si es búsqueda específica de ingredientes
       const specificIngredients = ['carne', 'res', 'asado', 'pescado', 'merluza', 'salmon', 'atun', 'pollo', 'pechuga'];
@@ -356,8 +379,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         allSearchTerms.every(term => term && generalTerms.includes(term.toLowerCase()));
       
       
-      // Si solo hay términos generales y no hay ingredientes, usar todas las recetas
-      const allMatchingRecipes = (allSearchTerms.length === 0 && detectedIngredients.length === 0) || hasOnlyGeneralTerms
+      // DEFENSIVE GUARD: Only use all recipes for genuine general/broad queries
+      const shouldUseAllRecipes = hasOnlyGeneralTerms && detectedIngredients.length === 0;
+      
+      // Log when falling back to all recipes for debugging
+      if (shouldUseAllRecipes) {
+        console.log('Using all recipes due to general terms only:', allSearchTerms);
+      }
+      
+      const allMatchingRecipes = shouldUseAllRecipes
         ? allRecipes 
         : allRecipes.filter((recipe: any) => {
             if (!recipe) return false;
