@@ -6,7 +6,6 @@ import {
   savedRecipes,
   searchHistory,
   chatMessages,
-  guestSessions,
   type User,
   type UpsertUser,
   type Recipe,
@@ -18,8 +17,6 @@ import {
   type InsertSearchHistory,
   type ChatMessage,
   type InsertChatMessage,
-  type GuestSession,
-  type InsertGuestSession,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, like, or, ilike, gt, gte, lt, lte } from "drizzle-orm";
@@ -59,11 +56,6 @@ export interface IStorage {
   // Search history operations
   addSearchHistory(searchHistory: InsertSearchHistory): Promise<void>;
   getUserSearchHistory(userId: string, limit?: number): Promise<SearchHistory[]>;
-
-  // Guest session operations
-  getOrCreateGuestSession(sessionId: string): Promise<GuestSession>;
-  incrementGuestMessageCount(sessionId: string): Promise<GuestSession>;
-  getGuestSession(sessionId: string): Promise<GuestSession | undefined>;
 
   // Chat message operations
   saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
@@ -561,76 +553,6 @@ export class DatabaseStorage implements IStorage {
       return message || null;
     } else {
       return null;
-    }
-  }
-
-  // Guest session operations
-  async getOrCreateGuestSession(sessionId: string): Promise<GuestSession> {
-    try {
-      // First try to get existing session
-      const existing = await this.getGuestSession(sessionId);
-      if (existing) {
-        // Update lastUsedAt
-        await db
-          .update(guestSessions)
-          .set({ lastUsedAt: new Date() })
-          .where(eq(guestSessions.sessionId, sessionId));
-        return existing;
-      }
-
-      // Create new session
-      const newSession: InsertGuestSession = {
-        sessionId,
-        messagesUsed: 0,
-        maxMessages: 5,
-      };
-
-      const [created] = await db
-        .insert(guestSessions)
-        .values(newSession)
-        .returning();
-
-      return created;
-    } catch (error) {
-      console.error('Error creating guest session:', error);
-      throw error;
-    }
-  }
-
-  async incrementGuestMessageCount(sessionId: string): Promise<GuestSession> {
-    try {
-      const [updated] = await db
-        .update(guestSessions)
-        .set({ 
-          messagesUsed: sql`${guestSessions.messagesUsed} + 1`,
-          lastUsedAt: new Date()
-        })
-        .where(eq(guestSessions.sessionId, sessionId))
-        .returning();
-
-      if (!updated) {
-        throw new Error(`Guest session ${sessionId} not found`);
-      }
-
-      return updated;
-    } catch (error) {
-      console.error('Error incrementing guest message count:', error);
-      throw error;
-    }
-  }
-
-  async getGuestSession(sessionId: string): Promise<GuestSession | undefined> {
-    try {
-      const [session] = await db
-        .select()
-        .from(guestSessions)
-        .where(eq(guestSessions.sessionId, sessionId))
-        .limit(1);
-
-      return session;
-    } catch (error) {
-      console.error('Error getting guest session:', error);
-      return undefined;
     }
   }
 }

@@ -97,20 +97,6 @@ export default function Landing() {
             </div>
           </Link>
           
-          <Button 
-            onClick={() => {
-              createGuestSession();
-              window.location.href = '/chat';
-            }}
-            variant="outline"
-            className="w-full py-3 text-base font-medium rounded-2xl hover:scale-[1.02] transition-all duration-300 animate-slide-up"
-            style={{animationDelay: '0.5s'}}
-            data-testid="button-guest"
-          >
-            <i className="fas fa-play-circle mr-3 text-primary"></i>
-            Probar sin registro (5 mensajes)
-          </Button>
-          
           <p className="text-xs text-muted-foreground animate-slide-up" style={{animationDelay: '0.5s'}}>
             Al continuar aceptas nuestros términos y política de privacidad
           </p>
