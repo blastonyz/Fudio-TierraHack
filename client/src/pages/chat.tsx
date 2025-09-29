@@ -81,7 +81,7 @@ interface ChatMessageDB {
 const generateMessageId = () => `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 
 export default function Chat() {
-  const { user, isAuthenticated } = useAuth();
+  const { user, isAuthenticated, isGuest, guestSession, updateGuestSession } = useAuth();
   const { toast } = useToast();
   const [query, setQuery] = useState("");
   const [selectedImages, setSelectedImages] = useState<File[]>([]);
@@ -102,7 +102,7 @@ export default function Chat() {
 
   // Load chat message history - OPTIMIZADO con límite
   const { data: chatHistory, isLoading: loadingHistory, refetch: refetchChat } = useQuery<ChatMessageDB[]>({
-    queryKey: ["/api/chat/messages", (user as any)?.id],
+    queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : guestSession?.sessionId],
     queryFn: async () => {
       // Get auth headers
       const { data: { session } } = await supabase.auth.getSession();
@@ -112,7 +112,11 @@ export default function Chat() {
         authHeaders['x-supabase-user-email'] = session.user.email || '';
       }
       
+      // Para usuarios autenticados no enviamos sessionId, para guests sí
       const queryParams = new URLSearchParams({ limit: '10' });
+      if (isGuest && guestSession?.sessionId) {
+        queryParams.append('sessionId', guestSession.sessionId);
+      }
       
       // OPTIMIZADO: Solo cargar últimos 10 mensajes para inicio rápido
       const response = await fetch(`/api/chat/messages?${queryParams.toString()}`, {
@@ -126,7 +130,7 @@ export default function Chat() {
       
       return response.json();
     },
-    enabled: isAuthenticated && !!user, // Solo cargar para usuarios autenticados
+    enabled: isAuthenticated ? !!user : true, // Esperar a que el usuario esté cargado para usuarios autenticados
     retry: 1,
     staleTime: 30000, // Cache por 30 segundos para evitar recargas innecesarias
   });
@@ -192,10 +196,15 @@ export default function Chat() {
   }, []); // Solo al montar el componente
 
   const searchMutation = useMutation({
-    mutationFn: async ({ query, images, filters }: { query: string; images: File[]; filters: Filters }) => {
+    mutationFn: async ({ query, images, filters, sessionId }: { query: string; images: File[]; filters: Filters; sessionId?: string }) => {
       const formData = new FormData();
       formData.append('query', query);
       formData.append('filters', JSON.stringify(filters));
+      
+      // Add sessionId for guest users
+      if (sessionId) {
+        formData.append('sessionId', sessionId);
+      }
       
       images.forEach((image, index) => {
         formData.append('images', image);
@@ -239,8 +248,9 @@ export default function Chat() {
           data.additionalRecipes.map(r => r.id) : undefined
       }]);
       
-      // Only invalidate user stats - AVOID chat messages invalidation to prevent overwrite
+      // Only invalidate user stats and guest session status - AVOID chat messages invalidation to prevent overwrite
       queryClient.invalidateQueries({ queryKey: ["/api/user/stats"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/guest/session-status"] });
       
       // Posicionar directamente al último mensaje
       setTimeout(() => {
@@ -318,7 +328,15 @@ export default function Chat() {
     
     if (!query.trim() && selectedImages.length === 0) return;
 
-    // Validar límite para invitados
+    // Validar límite para invitados usando el estado del servidor
+    if (isGuest && !canUseChat) {
+      toast({
+        title: "Límite alcanzado",
+        description: "Has usado todos tus 5 mensajes de prueba. Regístrate para continuar.",
+        variant: "destructive",
+      });
+      return;
+    }
 
     // FORCE CLEAR any cached search results before new search
     queryClient.removeQueries({ queryKey: ["/api/search"] });
@@ -332,11 +350,11 @@ export default function Chat() {
     };
     setMessages(prev => [...prev, userMessage]);
 
-
     searchMutation.mutate({ 
       query: query.trim(), 
       images: selectedImages, 
-      filters 
+      filters,
+      sessionId: guestSession?.sessionId // Enviar sessionId para invitados
     });
 
     setQuery("");
@@ -371,7 +389,11 @@ export default function Chat() {
             </div>
             <div>
               <h1 className="text-lg font-bold text-foreground">Fudio</h1>
-              {userStats ? (
+              {isGuest && guestSession ? (
+                <p className="text-xs text-orange-600 leading-none font-medium">
+                  Invitado - {guestSession.messagesUsed}/{guestSession.maxMessages} mensajes
+                </p>
+              ) : userStats ? (
                 <p className="text-xs text-muted-foreground leading-none">
                   {userStats.dailySearchCount}/{userStats.maxDailySearches} búsquedas
                 </p>
@@ -405,6 +427,31 @@ export default function Chat() {
         </div>
       </header>
 
+      {/* Guest Warning Banner */}
+      {isGuest && guestSession && guestSession.messagesUsed >= 3 && (
+        <div className="mx-3 mt-2 glass-card rounded-2xl p-4 border border-orange-200 bg-orange-50/50 dark:bg-orange-950/20 animate-slide-up">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-orange-100 dark:bg-orange-900 rounded-xl flex items-center justify-center">
+              <i className="fas fa-exclamation-triangle text-orange-600 text-sm"></i>
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-medium text-orange-800 dark:text-orange-200">
+                {guestSession.messagesUsed === 5 ? "¡Límite alcanzado!" : "¡Solo te quedan " + (guestSession.maxMessages - guestSession.messagesUsed) + " mensajes!"}
+              </p>
+              <p className="text-xs text-orange-600 dark:text-orange-300">
+                Regístrate para continuar sin límites
+              </p>
+            </div>
+            <Button 
+              onClick={() => window.location.href = "/access"}
+              size="sm"
+              className="bg-orange-600 hover:bg-orange-700 text-white text-xs px-3 py-1"
+            >
+              Registrarse
+            </Button>
+          </div>
+        </div>
+      )}
 
       {/* Chat Container */}
       <main 
@@ -433,16 +480,31 @@ export default function Chat() {
               </div>
               <div className="flex-1">
                 <h3 className="text-lg font-bold text-foreground mb-2">
-                  ¡Hola! Soy Fudio 👋
+                  {isGuest ? "¡Bienvenido a Fudio! 👋" : "¡Hola! Soy Fudio 👋"}
                 </h3>
                 <p className="text-muted-foreground leading-relaxed">
-                  Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas.
+                  {isGuest 
+                    ? "Estás probando Fudio como invitado. Dime qué ingredientes tienes o sube fotos para encontrar recetas perfectas. ¡Tienes 5 mensajes para probar!" 
+                    : "Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas."
+                  }
                 </p>
                 <div className="flex gap-2 mt-2">
                   <span className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">🥕 Ingredientes</span>
                   <span className="px-3 py-1 bg-secondary/10 text-secondary text-xs rounded-full">📷 Fotos</span>
                   <span className="px-3 py-1 bg-accent/10 text-accent text-xs rounded-full">🍽️ Recetas</span>
                 </div>
+                {isGuest && (
+                  <div className="mt-2 p-2 bg-primary/5 rounded-2xl border border-primary/20">
+                    <p className="text-xs text-primary font-medium mb-2">¿Te gusta Fudio?</p>
+                    <Button 
+                      onClick={() => window.location.href = "/access"}
+                      size="sm"
+                      className="w-full bg-primary hover:bg-primary/90 text-white text-xs py-2"
+                    >
+                      Registrarse para acceso completo
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

@@ -6,6 +6,7 @@ import {
   savedRecipes,
   searchHistory,
   chatMessages,
+  guestSessions,
   type User,
   type UpsertUser,
   type Recipe,
@@ -17,6 +18,8 @@ import {
   type InsertSearchHistory,
   type ChatMessage,
   type InsertChatMessage,
+  type GuestSession,
+  type InsertGuestSession,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, like, or, ilike, gt, gte, lt, lte } from "drizzle-orm";
@@ -57,10 +60,15 @@ export interface IStorage {
   addSearchHistory(searchHistory: InsertSearchHistory): Promise<void>;
   getUserSearchHistory(userId: string, limit?: number): Promise<SearchHistory[]>;
 
+  // Guest session operations
+  getOrCreateGuestSession(sessionId: string): Promise<GuestSession>;
+  incrementGuestMessageCount(sessionId: string): Promise<GuestSession>;
+  getGuestSession(sessionId: string): Promise<GuestSession | undefined>;
+
   // Chat message operations
   saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
-  getUserChatMessages(userId: string, limit?: number): Promise<ChatMessage[]>;
-  getLastChatMessage(userId: string): Promise<ChatMessage | null>;
+  getUserChatMessages(userId: string | null, sessionId?: string, limit?: number): Promise<ChatMessage[]>;
+  getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null>;
 }
 
 export interface RecipeFilters {
@@ -104,29 +112,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // First, check if a user with this email already exists
-    const existingUser = await this.getUserByEmail(userData.email);
-    
-    if (existingUser) {
-      // Update existing user with new data (keeping the same ID)
-      const [user] = await db
-        .update(users)
-        .set({
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
           ...userData,
-          id: existingUser.id, // Keep the existing ID to preserve foreign key relationships
           updatedAt: new Date(),
-        })
-        .where(eq(users.id, existingUser.id))
-        .returning();
-      return user;
-    } else {
-      // Create new user
-      const [user] = await db
-        .insert(users)
-        .values(userData)
-        .returning();
-      return user;
-    }
+        },
+      })
+      .returning();
+    return user;
   }
 
   async updateUserPreferences(id: string, preferences: Partial<User>): Promise<User> {
@@ -509,25 +506,132 @@ export class DatabaseStorage implements IStorage {
     return message;
   }
 
-  async getUserChatMessages(userId: string, limit = 10): Promise<ChatMessage[]> {
-    // OPTIMIZADO: Consulta más rápida usando índices específicos para authenticated users
-    return await db
-      .select()
-      .from(chatMessages)
-      .where(eq(chatMessages.userId, userId))
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(limit);
+  async getUserChatMessages(userId: string | null, sessionId?: string, limit = 10): Promise<ChatMessage[]> {
+    // OPTIMIZADO: Consulta más rápida usando índices específicos
+    if (userId) {
+      // Usa idx_chat_user_time para authenticated users
+      return await db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.userId, userId))
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(limit);
+    } else if (sessionId) {
+      // Usa idx_chat_session_time para guest users
+      return await db
+        .select()
+        .from(chatMessages)
+        .where(
+          and(
+            sql`${chatMessages.userId} IS NULL`,
+            eq(chatMessages.sessionId, sessionId)
+          )
+        )
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(limit);
+    } else {
+      return [];
+    }
   }
 
-  async getLastChatMessage(userId: string): Promise<ChatMessage | null> {
-    // OPTIMIZADO: Usa índices para consulta más rápida para authenticated users
-    const [message] = await db
-      .select()
-      .from(chatMessages)
-      .where(eq(chatMessages.userId, userId))
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(1);
-    return message || null;
+  async getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null> {
+    // OPTIMIZADO: Usa índices para consulta más rápida
+    if (userId) {
+      // Usa idx_chat_user_time
+      const [message] = await db
+        .select()
+        .from(chatMessages)
+        .where(eq(chatMessages.userId, userId))
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(1);
+      return message || null;
+    } else if (sessionId) {
+      // Usa idx_chat_session_time
+      const [message] = await db
+        .select()
+        .from(chatMessages)
+        .where(
+          and(
+            sql`${chatMessages.userId} IS NULL`,
+            eq(chatMessages.sessionId, sessionId)
+          )
+        )
+        .orderBy(desc(chatMessages.createdAt))
+        .limit(1);
+      return message || null;
+    } else {
+      return null;
+    }
+  }
+
+  // Guest session operations
+  async getOrCreateGuestSession(sessionId: string): Promise<GuestSession> {
+    try {
+      // First try to get existing session
+      const existing = await this.getGuestSession(sessionId);
+      if (existing) {
+        // Update lastUsedAt
+        await db
+          .update(guestSessions)
+          .set({ lastUsedAt: new Date() })
+          .where(eq(guestSessions.sessionId, sessionId));
+        return existing;
+      }
+
+      // Create new session
+      const newSession: InsertGuestSession = {
+        sessionId,
+        messagesUsed: 0,
+        maxMessages: 5,
+      };
+
+      const [created] = await db
+        .insert(guestSessions)
+        .values(newSession)
+        .returning();
+
+      return created;
+    } catch (error) {
+      console.error('Error creating guest session:', error);
+      throw error;
+    }
+  }
+
+  async incrementGuestMessageCount(sessionId: string): Promise<GuestSession> {
+    try {
+      const [updated] = await db
+        .update(guestSessions)
+        .set({ 
+          messagesUsed: sql`${guestSessions.messagesUsed} + 1`,
+          lastUsedAt: new Date()
+        })
+        .where(eq(guestSessions.sessionId, sessionId))
+        .returning();
+
+      if (!updated) {
+        throw new Error(`Guest session ${sessionId} not found`);
+      }
+
+      return updated;
+    } catch (error) {
+      console.error('Error incrementing guest message count:', error);
+      throw error;
+    }
+  }
+
+  async getGuestSession(sessionId: string): Promise<GuestSession | undefined> {
+    try {
+      const [session] = await db
+        .select()
+        .from(guestSessions)
+        .where(eq(guestSessions.sessionId, sessionId))
+        .limit(1);
+
+      return session;
+    } catch (error) {
+      console.error('Error getting guest session:', error);
+      return undefined;
+    }
   }
 }
 
