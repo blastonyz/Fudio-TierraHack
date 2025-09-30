@@ -104,42 +104,68 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // Check if user exists by email or ID
+    // First check if user exists by email (most reliable)
     const existingByEmail = userData.email ? 
       await this.getUserByEmail(userData.email) : null;
-    const existingById = userData.id ? 
-      await this.getUser(userData.id) : null;
     
-    // If user exists by email, update it with new data
     if (existingByEmail) {
+      // User exists - update ONLY safe fields, NEVER the ID
+      const updateData: Partial<User> = {
+        updatedAt: new Date(),
+      };
+      
+      // Only set defined fields to avoid nulling values
+      if (userData.email !== undefined) updateData.email = userData.email;
+      if (userData.firstName !== undefined) updateData.firstName = userData.firstName;
+      if (userData.lastName !== undefined) updateData.lastName = userData.lastName;
+      if (userData.profileImageUrl !== undefined) updateData.profileImageUrl = userData.profileImageUrl;
+      if (userData.password !== undefined) updateData.password = userData.password;
+      
       const [user] = await db
         .update(users)
-        .set({
-          ...userData,
-          updatedAt: new Date(),
-        })
+        .set(updateData)
         .where(eq(users.id, existingByEmail.id))
         .returning();
       return user;
     }
     
-    // If user exists by ID, update it
+    // Check if user exists by ID
+    const existingById = userData.id ? 
+      await this.getUser(userData.id) : null;
+    
     if (existingById) {
+      // User exists by ID - update safe fields only
+      const updateData: Partial<User> = {
+        updatedAt: new Date(),
+      };
+      
+      if (userData.email !== undefined) updateData.email = userData.email;
+      if (userData.firstName !== undefined) updateData.firstName = userData.firstName;
+      if (userData.lastName !== undefined) updateData.lastName = userData.lastName;
+      if (userData.profileImageUrl !== undefined) updateData.profileImageUrl = userData.profileImageUrl;
+      if (userData.password !== undefined) updateData.password = userData.password;
+      
       const [user] = await db
         .update(users)
-        .set({
-          ...userData,
-          updatedAt: new Date(),
-        })
+        .set(updateData)
         .where(eq(users.id, existingById.id))
         .returning();
       return user;
     }
     
-    // Otherwise, insert new user
+    // User doesn't exist - insert with atomic upsert on email conflict
     const [user] = await db
       .insert(users)
       .values(userData)
+      .onConflictDoUpdate({
+        target: users.email,
+        set: {
+          firstName: sql`EXCLUDED.first_name`,
+          lastName: sql`EXCLUDED.last_name`,
+          profileImageUrl: sql`EXCLUDED.profile_image_url`,
+          updatedAt: new Date(),
+        },
+      })
       .returning();
     return user;
   }
