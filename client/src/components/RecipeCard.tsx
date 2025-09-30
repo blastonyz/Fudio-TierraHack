@@ -75,12 +75,14 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
 
   const handleOpenCreatorProfile = () => {
     if (recipe.creatorInstagram) {
-      // If creatorInstagram already contains the full URL, use it directly
-      if (recipe.creatorInstagram.startsWith('https://')) {
-        window.open(recipe.creatorInstagram, '_blank');
-      } else {
-        // Otherwise, construct the URL
-        window.open(`https://instagram.com/${recipe.creatorInstagram.replace('@', '')}`, '_blank');
+      // Extraer el username usando normalizeHandle
+      const normalizedHandle = normalizeHandle(recipe.creatorInstagram);
+      const username = normalizedHandle.replace('@', '');
+      
+      if (username) {
+        // URL de Instagram que el sistema puede detectar para abrir la app nativa
+        const instagramUrl = `https://www.instagram.com/${username}/`;
+        window.open(instagramUrl, '_blank');
       }
     } else if (recipe.creatorTiktok) {
       window.open(`https://tiktok.com/@${recipe.creatorTiktok.replace('@', '')}`, '_blank');
