@@ -1,0 +1,72 @@
+ INVESTIGACIÓN COMPLETA - REPORTE SIN TOCAR CÓDIGO
+✅ LO QUE ESTÁ FUNCIONANDO:
+Servidor corriendo OK - Puerto 5000 activo sin errores
+Base de datos funcionando perfectamente:
+8 tablas creadas correctamente
+201 recetas en catálogo completo
+4 usuarios registrados
+137 búsquedas históricas registradas
+No hay errores de código - LSP diagnostics limpio (0 errores)
+Búsqueda optimizada - Configurado para buscar en las 201 recetas (100% del catálogo)
+⚠️ PROBLEMA PRINCIPAL ENCONTRADO:
+Falta la variable de entorno SUPABASE_ANON_KEY
+
+Secrets actuales:
+
+✅ GEMINI_API_KEY - Existe
+✅ SUPABASE_URL - Existe
+❌ SUPABASE_ANON_KEY - NO EXISTE ← ESTE ES EL PROBLEMA
+✅ SUPABASE_SERVICE_ROLE_KEY - Existe
+✅ DATABASE_URL - Existe
+¿Por qué esto rompe la autenticación?
+
+En client/src/lib/supabase.ts (línea 4):
+
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'placeholder-key'
+Si falta VITE_SUPABASE_ANON_KEY, está usando 'placeholder-key' que NO es válido, entonces:
+
+El login con Google no puede autenticar correctamente
+Las sesiones no persisten
+Los tokens no se pueden refrescar
+🔍 ANÁLISIS TÉCNICO:
+Configuración actual del sistema:
+
+Frontend usa VITE_SUPABASE_ANON_KEY (cliente)
+Backend usa SUPABASE_SERVICE_ROLE_KEY (servidor)
+Ambos necesitan el ANON_KEY para funcionar correctamente
+El flujo de autenticación:
+
+Usuario hace clic en "Login con Google"
+Frontend intenta conectarse a Supabase con VITE_SUPABASE_ANON_KEY
+Como está usando 'placeholder-key' falso, la autenticación falla
+El usuario no puede iniciar sesión correctamente
+Modo invitado funciona porque:
+
+No depende de Supabase
+Usa localStorage local
+Tiene límite de 5 mensajes
+📊 DATOS DEL PROYECTO:
+Base de datos:
+├── 4 usuarios activos
+├── 201 recetas disponibles  
+├── 137 búsquedas realizadas
+└── Tablas: users, recipes, collections, saved_recipes, 
+            chat_messages, search_history, sessions, collection_recipes
+🎯 SOLUCIÓN (SIN IMPLEMENTAR - SOLO PROPUESTA):
+Opción 1: Agregar el secret que falta (Más simple)
+
+Ve a tu proyecto Supabase
+Copia el "anon public" key
+Agrégalo en Replit Secrets como VITE_SUPABASE_ANON_KEY
+Reinicia el servidor
+Opción 2: Quitar Supabase completamente (Más complejo)
+
+Requeriría reescribir la autenticación
+Usar otro sistema de OAuth
+Más trabajo pero sin dependencia externa
+🤔 MI RECOMENDACIÓN:
+La solución más rápida y segura es agregar el VITE_SUPABASE_ANON_KEY faltante.
+
+Esto NO requiere cambiar código, solo agregar un secret. Todo lo demás ya está configurado correctamente.
+
+¿Quieres que agregue ese secret para arreglar la autenticación, o prefieres otra opción?
