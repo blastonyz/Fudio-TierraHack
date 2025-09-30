@@ -133,20 +133,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Asegurar que filters siempre sea un objeto
       const filters = rawFilters || {};
       
-      // AUTO-APLICAR preferencias del usuario autenticado
-      if (user && user.dietaryRestrictions && user.dietaryRestrictions.length > 0) {
-        // Combinar filtros manuales con preferencias automáticas
-        filters.dietaryRestrictions = [...(filters.dietaryRestrictions || []), ...user.dietaryRestrictions];
-      }
-      
-      if (user && user.maxCookingTime && !filters.timeRange) {
-        // Solo aplicar tiempo máximo si el usuario no especificó filtro manual
-        if (user.maxCookingTime <= 10) filters.timeRange = "lte_10";
-        else if (user.maxCookingTime <= 15) filters.timeRange = "lte_15";  
-        else if (user.maxCookingTime <= 30) filters.timeRange = "min_16_30";
-        else if (user.maxCookingTime <= 45) filters.timeRange = "min_31_45";
-      }
-      
       const imageFiles = req.files as Express.Multer.File[];
 
       let detectedIngredients: string[] = [];
@@ -370,8 +356,48 @@ export async function registerRoutes(app: Express): Promise<Server> {
         : allRecipes.filter((recipe: any) => {
             if (!recipe) return false;
             
+            // BÚSQUEDA ROBUSTA DE INGREDIENTES + TAGS (más flexible)
+            const matchesIngredients = detectedIngredients.length === 0 || 
+              detectedIngredients.some(ing => {
+                // Buscar en ingredientes
+                const hasIngredientMatch = recipe.ingredients?.some((recIng: string) => {
+                  // Normalizar ingrediente de la receta
+                  const normalizedRecipeIng = recIng
+                    .toLowerCase()
+                    .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                  
+                  // Normalizar ingrediente detectado
+                  const normalizedDetectedIng = ing.toLowerCase();
+                  
+                  // Búsqueda bidireccional robusta
+                  const match = normalizedRecipeIng.includes(normalizedDetectedIng) || 
+                               normalizedDetectedIng.includes(normalizedRecipeIng) ||
+                               recIng.toLowerCase().includes(ing.toLowerCase());
+                  
+                  return match;
+                });
+
+                // Buscar también en tags y categorizedTags
+                const hasTagMatch = recipe.tags?.some((tag: string) => 
+                  tag.toLowerCase().includes(ing.toLowerCase()) ||
+                  ing.toLowerCase().includes(tag.toLowerCase())
+                );
+
+                const hasCategorizedTagMatch = recipe.categorizedTags && 
+                  JSON.stringify(recipe.categorizedTags).toLowerCase().includes(ing.toLowerCase());
+                
+                return hasIngredientMatch || hasTagMatch || hasCategorizedTagMatch;
+              });
             
-            // Buscar coincidencias con términos interpretados
+            // NUEVO: Si hay ingredientes detectados, ser MÁS FLEXIBLE con términos
+            if (detectedIngredients.length > 0) {
+              // Si coincide con ingredientes, ya es suficiente
+              return matchesIngredients;
+            }
+            
+            // Si no hay ingredientes, buscar coincidencias con términos
             const matchesTerms = allSearchTerms.length === 0 || allSearchTerms.some(term => {
               const termLower = (term || '').toLowerCase();
               
@@ -388,49 +414,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               return matches;
             });
             
-            // BÚSQUEDA ROBUSTA DE INGREDIENTES + TAGS
-            const matchesIngredients = detectedIngredients.length === 0 || 
-              detectedIngredients.some(ing => {
-                // Buscar en ingredientes
-                const hasIngredientMatch = recipe.ingredients?.some((recIng: string) => {
-                  // Normalizar ingrediente de la receta
-                  const normalizedRecipeIng = recIng
-                    .toLowerCase()
-                    .replace(/[\d.,]+\s*(kg|gr|g|ml|l|taza|cdas?|cdta|cda|unidades?|diente|dientes|pizca)/gi, '') // Quitar cantidades
-                    .replace(/\s+/g, ' ') // Normalizar espacios múltiples
-                    .trim(); // Quitar espacios al inicio/final
-                  
-                  // Normalizar ingrediente detectado
-                  const normalizedDetectedIng = ing.toLowerCase();
-                  
-                  // Búsqueda bidireccional robusta - más simple y efectiva
-                  const match = normalizedRecipeIng.includes(normalizedDetectedIng) || 
-                               normalizedDetectedIng.includes(normalizedRecipeIng) ||
-                               recIng.toLowerCase().includes(ing.toLowerCase());
-                  
-                  return match;
-                });
-
-                // NUEVO: Buscar también en tags y categorizedTags
-                const hasTagMatch = recipe.tags?.some((tag: string) => 
-                  tag.toLowerCase().includes(ing.toLowerCase()) ||
-                  ing.toLowerCase().includes(tag.toLowerCase())
-                );
-
-                const hasCategorizedTagMatch = recipe.categorizedTags && 
-                  JSON.stringify(recipe.categorizedTags).toLowerCase().includes(ing.toLowerCase());
-                
-                return hasIngredientMatch || hasTagMatch || hasCategorizedTagMatch;
-              });
-            
-            // NUEVO: Lógica dual - riguroso para ingredientes específicos
-            if (isSpecificIngredientSearch) {
-              // Modo riguroso: DEBE tener el ingrediente específico
-              return matchesIngredients;
-            } else {
-              // Modo flexible: puede coincidir con términos o ingredientes  
-              return matchesTerms || matchesIngredients;
-            }
+            return matchesTerms;
           });
       
       // ARREGLADO: Scoring menos restrictivo para más variedad
