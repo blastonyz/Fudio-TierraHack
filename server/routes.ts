@@ -94,6 +94,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (isAuthenticated) {
         user = await storage.getUser(userId);
         
+        console.log('[DEBUG SEARCH] Usuario autenticado:', {
+          userId,
+          hasUser: !!user,
+          email: user?.email,
+          dietary: user?.dietaryRestrictions,
+          maxTime: user?.maxCookingTime
+        });
+        
         if (!user) {
           return res.status(404).json({ message: "User not found" });
         }
@@ -113,6 +121,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
             isLimitExceeded: true 
           });
         }
+      } else {
+        console.log('[DEBUG SEARCH] Usuario INVITADO - sin autenticación');
       }
 
       // Parse filters if they come as string (from FormData)
@@ -155,19 +165,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // NUEVO: Interpretación inteligente del mensaje para mejor búsqueda
       let searchTerms: string[] = [];
+      let interpretedTerms: any = null;
+      
       if (originalQuery) {
         normalizedQuery = originalQuery.toLowerCase();
         
-        // Extraer conceptos clave para búsqueda más inteligente
-        const interpretedTerms = await interpretUserQuery(originalQuery);
-        searchTerms = interpretedTerms.searchTerms;
-        if (interpretedTerms.ingredients.length > 0) {
-          detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
+        // Para búsquedas simples (1-2 palabras), usar la query directamente sin interpretar
+        const wordCount = originalQuery.trim().split(/\s+/).length;
+        if (wordCount <= 2) {
+          // Búsqueda simple y directa - usar la query original como ingrediente y término
+          detectedIngredients = [originalQuery.trim().toLowerCase()];
+          searchTerms = [originalQuery.trim().toLowerCase()];
+          interpretedTerms = { intent: 'buscar_recetas' }; // Default intent
+        } else {
+          // Búsquedas complejas - usar interpretación de Gemini
+          interpretedTerms = await interpretUserQuery(originalQuery);
+          searchTerms = interpretedTerms.searchTerms;
+          if (interpretedTerms.ingredients.length > 0) {
+            detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
+          }
         }
         
         
         // NUEVO: Si la consulta necesita aclaración, generar repregunta
-        if (interpretedTerms.intent === 'necesita_aclaracion') {
+        if (interpretedTerms && interpretedTerms.intent === 'necesita_aclaracion') {
           const { generateClarificationQuestion } = await import('./gemini');
           const clarificationResponse = await generateClarificationQuestion(originalQuery);
           
@@ -195,7 +216,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         // NUEVO: Si la consulta está fuera de tema, responder educadamente
-        if (interpretedTerms.intent === 'fuera_de_tema') {
+        if (interpretedTerms && interpretedTerms.intent === 'fuera_de_tema') {
           const offTopicResponse = "Lo siento, soy un asistente especializado en cocina y recetas. No puedo ayudarte con ese tema, pero estaré encantado de ayudarte con cualquier pregunta sobre qué cocinar, recetas, ingredientes o sugerencias culinarias. ¿Hay algo delicioso que te gustaría preparar? 🍽️";
           
           const offTopicMessage = {
@@ -325,6 +346,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
         // Sin límite - buscar en toda la base de datos para mejores resultados
       };
+
+      console.log('[DEBUG FILTERS]', {
+        originalFilters: filters,
+        searchFilters,
+        detectedIngredients
+      });
 
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);
