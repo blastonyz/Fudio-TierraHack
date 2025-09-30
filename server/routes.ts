@@ -94,14 +94,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (isAuthenticated) {
         user = await storage.getUser(userId);
         
-        console.log('[DEBUG SEARCH] Usuario autenticado:', {
-          userId,
-          hasUser: !!user,
-          email: user?.email,
-          dietary: user?.dietaryRestrictions,
-          maxTime: user?.maxCookingTime
-        });
-        
         if (!user) {
           return res.status(404).json({ message: "User not found" });
         }
@@ -121,8 +113,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
             isLimitExceeded: true 
           });
         }
-      } else {
-        console.log('[DEBUG SEARCH] Usuario INVITADO - sin autenticación');
       }
 
       // Parse filters if they come as string (from FormData)
@@ -165,25 +155,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // NUEVO: Interpretación inteligente del mensaje para mejor búsqueda
       let searchTerms: string[] = [];
-      let interpretedTerms: any = null;
-      
       if (originalQuery) {
         normalizedQuery = originalQuery.toLowerCase();
         
-        // Para búsquedas simples (1-2 palabras), usar la query directamente sin interpretar
-        const wordCount = originalQuery.trim().split(/\s+/).length;
-        if (wordCount <= 2) {
-          // Búsqueda simple y directa - usar la query original como ingrediente y término
-          detectedIngredients = [originalQuery.trim().toLowerCase()];
-          searchTerms = [originalQuery.trim().toLowerCase()];
-          interpretedTerms = { intent: 'buscar_recetas' }; // Default intent
-        } else {
-          // Búsquedas complejas - usar interpretación de Gemini
-          interpretedTerms = await interpretUserQuery(originalQuery);
-          searchTerms = interpretedTerms.searchTerms;
-          if (interpretedTerms.ingredients.length > 0) {
-            detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
-          }
+        // Extraer conceptos clave para búsqueda más inteligente
+        const interpretedTerms = await interpretUserQuery(originalQuery);
+        searchTerms = interpretedTerms.searchTerms;
+        if (interpretedTerms.ingredients.length > 0) {
+          detectedIngredients = [...detectedIngredients, ...interpretedTerms.ingredients];
         }
         
         
@@ -341,17 +320,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.error('Error getting total recipes, using fallback:', error);
       }
 
+      // NO pasar ingredientes al storage - filtrado restrictivo
+      // En su lugar, buscar TODAS las recetas y filtrar aquí (más flexible)
       const searchFilters = {
         ...filters,
-        ingredients: detectedIngredients.length > 0 ? detectedIngredients : undefined,
-        // Sin límite - buscar en toda la base de datos para mejores resultados
+        // NO incluir ingredients - demasiado restrictivo
       };
-
-      console.log('[DEBUG FILTERS]', {
-        originalFilters: filters,
-        searchFilters,
-        detectedIngredients
-      });
 
       // Búsqueda optimizada en toda la base de datos
       const allRecipes = await storage.getRecipes(searchFilters);

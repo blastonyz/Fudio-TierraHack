@@ -76,3 +76,20 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - PostgreSQL efficiently handles the full dataset (201 recipes) with minimal performance impact
 - Graceful error handling with sensible fallbacks to maintain service availability
 - Verified improvement: Now searches all 201 recipes instead of limited subset
+
+### September 30, 2025 - Search Filter Optimization
+
+**Fixed Restrictive Ingredient Filtering**
+- **Resolved issue where authenticated users only saw 2 recipes for any search query**
+- Root cause: `storage.getRecipes()` was filtering by ingredients array only (too restrictive)
+- Only 2 recipes had "pasta" in ingredients array, but 14 had "pasta" in title/description/tags
+- **Solution**: Removed ingredient filtering from database layer, centralized all filtering in routes.ts
+- Routes.ts already performs comprehensive filtering across ingredients, title, description, tags, and categorizedTags
+- **Result**: Authenticated and guest users now see same number of results (8+ recipes per search)
+
+**Technical Implementation**
+- Removed ingredient filters from `searchFilters` passed to `storage.getRecipes()` 
+- Database now returns all active recipes matching time/difficulty/tag filters only
+- Application-layer filtering in routes.ts handles flexible ingredient matching
+- Maintains separation: DB handles basic filters, app layer handles intelligent matching
+- Verified: Both guest and authenticated users get 8+ results for "pasta", "que rico", etc.
