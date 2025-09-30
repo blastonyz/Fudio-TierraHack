@@ -104,6 +104,70 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     return truncated.substring(0, lastSpace) + '…';
   };
 
+  const normalizeHandle = (input: string): string => {
+    if (!input) return '';
+    
+    // Lowercase y trim PRIMERO
+    let handle = input.trim().toLowerCase();
+    
+    // Guards: Detectar domain-only (sin path después del dominio) y retornar vacío
+    if (/^(https?:\/\/)?(www\.)?instagram\.com(?:[?#]|$)/.test(handle)) return '';
+    if (/^(https?:\/\/)?(www\.)?tiktok\.com(?:[?#]|$)/.test(handle)) return '';
+    
+    // Eliminar dominios SOLO si tienen path (/)
+    handle = handle.replace(/^(https?:\/\/)?(www\.)?instagram\.com\//, '');
+    handle = handle.replace(/^(https?:\/\/)?(www\.)?tiktok\.com\/@?/, '');
+    
+    // Eliminar cualquier @ al inicio
+    handle = handle.replace(/^@+/, '');
+    
+    // Si está vacío, retornar vacío
+    if (!handle) return '';
+    
+    // Dividir por /, ?, #
+    const parts = handle.split(/[/?#]/);
+    
+    // Manejar URLs de contenido (Instagram y TikTok)
+    if (parts.length > 1 && ['reel', 'p', 'tv', 'stories', 'video'].includes(parts[0])) {
+      // Para stories, el username está en la segunda posición: stories/username/ID
+      if (parts[0] === 'stories' && parts[1]) {
+        handle = parts[1];
+      } else {
+        // Para otros tipos de contenido, no podemos extraer el username
+        return '';
+      }
+    } else {
+      // Tomar solo la primera parte
+      handle = parts[0];
+    }
+    
+    // Limpiar espacios finales
+    handle = handle.trim();
+    
+    // Si está vacío, retornar vacío
+    if (!handle) return '';
+    
+    // Agregar @ y retornar
+    return `@${handle}`;
+  };
+
+  const getCreatorHandle = () => {
+    // Intentar Instagram primero
+    if (recipe.creatorInstagram) {
+      const handle = normalizeHandle(recipe.creatorInstagram);
+      if (handle) return handle;
+    }
+    
+    // Intentar TikTok
+    if (recipe.creatorTiktok) {
+      const handle = normalizeHandle(recipe.creatorTiktok);
+      if (handle) return handle;
+    }
+    
+    // Fallback al nombre del creador
+    return normalizeHandle(recipe.creatorName) || '@creator';
+  };
+
   return (
     <>
     <div 
@@ -158,8 +222,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
             {recipe.title}
           </h3>
           
-          {/* Creator y tiempo - mismo peso visual para armonía */}
-          <div className="mb-2 flex items-center justify-between">
+          {/* Creator */}
+          <div className="mb-2">
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -168,15 +232,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
               className="text-xs font-semibold text-white/90 hover:text-white hover:underline transition-all duration-200"
               data-testid={`link-creator-${recipe.id}`}
             >
-              @{recipe.creatorName}
-              {recipe.creatorInstagram && (
-                <span className="ml-1 text-white/70">({recipe.creatorInstagram.replace('https://www.instagram.com/', '').replace('@', '')})</span>
-              )}
+              {getCreatorHandle()}
             </button>
-            <div className="flex items-center space-x-1">
-              <i className="fas fa-clock text-orange-300/70 text-xs"></i>
-              <span className="text-xs font-semibold text-white/90">{recipe.cookingTimeMinutes}min</span>
-            </div>
           </div>
 
           {/* Mini descripción del plato - Destacada pero compacta */}
