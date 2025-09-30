@@ -104,16 +104,42 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    // Check if user exists by email or ID
+    const existingByEmail = userData.email ? 
+      await this.getUserByEmail(userData.email) : null;
+    const existingById = userData.id ? 
+      await this.getUser(userData.id) : null;
+    
+    // If user exists by email, update it with new data
+    if (existingByEmail) {
+      const [user] = await db
+        .update(users)
+        .set({
+          ...userData,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, existingByEmail.id))
+        .returning();
+      return user;
+    }
+    
+    // If user exists by ID, update it
+    if (existingById) {
+      const [user] = await db
+        .update(users)
+        .set({
+          ...userData,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, existingById.id))
+        .returning();
+      return user;
+    }
+    
+    // Otherwise, insert new user
     const [user] = await db
       .insert(users)
       .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
       .returning();
     return user;
   }
