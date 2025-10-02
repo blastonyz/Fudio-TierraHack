@@ -223,9 +223,16 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
           <h3 className="font-bold text-base text-white line-clamp-2 leading-tight mb-2">
             {recipe.title}
           </h3>
+
+          {/* Mini descripción del plato - Destacada pero compacta */}
+          <div className="mb-2">
+            <p className="text-xs text-white font-bold leading-snug line-clamp-2">
+              {truncateText(recipe.description, 90)}
+            </p>
+          </div>
           
           {/* Creator */}
-          <div className="mb-2">
+          <div>
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -237,29 +244,6 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
               {getCreatorHandle()}
             </button>
           </div>
-
-          {/* Mini descripción del plato - Destacada pero compacta */}
-          <div className="mb-2">
-            <p className="text-xs text-white font-bold leading-snug line-clamp-2">
-              {truncateText(recipe.description, 90)}
-            </p>
-          </div>
-
-          {/* Tags - Más compactos */}
-          {recipe.tags && recipe.tags.length > 0 && (
-            <div className="flex gap-1">
-              {recipe.tags.slice(0, 2).map((tag, index) => (
-                <span key={index} className="px-2 py-0.5 bg-white/20 backdrop-blur-sm text-white text-xs rounded-full font-medium">
-                  #{tag}
-                </span>
-              ))}
-              {recipe.tags.length > 2 && (
-                <span className="px-1.5 py-0.5 bg-white/15 backdrop-blur-sm text-white/70 text-xs rounded-full font-medium">
-                  +{recipe.tags.length - 2}
-                </span>
-              )}
-            </div>
-          )}
 
         </div>
       </div>
