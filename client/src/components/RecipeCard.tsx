@@ -69,9 +69,28 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     
     const url = getVideoUrl(recipe.videoUrl);
     if (url) {
-      // Usar window.location.href en lugar de window.open() para mejor soporte de deep links en móviles
-      // Esto permite que iOS y Android detecten y abran la app nativa de Instagram
-      window.location.href = url;
+      // Detectar si es móvil o PWA para usar el método correcto
+      const userAgent = navigator.userAgent;
+      const isMobileUA = /iPhone|iPad|iPod|Android/i.test(userAgent);
+      
+      // Detectar iPad con iPadOS 13+ que usa user agent de desktop
+      const isIpadOS = navigator.maxTouchPoints > 1 && /Macintosh/i.test(userAgent);
+      
+      // Detectar PWA instalada (múltiples métodos para mayor compatibilidad)
+      const isPWAStandalone = window.matchMedia('(display-mode: standalone)').matches;
+      const isIOSPWA = (navigator as any).standalone === true;
+      const isPWA = isPWAStandalone || isIOSPWA;
+      
+      const isMobileOrPWA = isMobileUA || isIpadOS || isPWA;
+      
+      if (isMobileOrPWA) {
+        // En móviles y PWA: usar window.location.href para activar deep links nativos
+        // Esto permite que iOS y Android detecten y abran la app de Instagram
+        window.location.href = url;
+      } else {
+        // En desktop: usar window.open para abrir en nueva pestaña sin perder la app
+        window.open(url, '_blank');
+      }
     }
   };
 
