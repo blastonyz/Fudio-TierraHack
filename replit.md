@@ -93,3 +93,29 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Application-layer filtering in routes.ts handles flexible ingredient matching
 - Maintains separation: DB handles basic filters, app layer handles intelligent matching
 - Verified: Both guest and authenticated users get 8+ results for "pasta", "que rico", etc.
+
+### October 13, 2025 - Collection Management & Error Handling
+
+**Collection Deletion Feature**
+- **Implemented complete collection deletion functionality with user safety measures**
+- Added delete button to collection view (hidden for virtual "saved" collection)
+- Confirmation dialog prevents accidental deletions
+- Backend validates user ownership before allowing deletion
+- Cascading deletion: removes all collection recipes before deleting collection
+- **Result**: Users can safely delete their own collections with proper confirmation
+
+**Error Handling Improvements**
+- **Fixed error handling in collection creation and deletion mutations**
+- Corrected parsing of API errors from apiRequest format ("STATUS: JSON_TEXT")
+- Premium requirement errors now display correctly to users
+- Actual error messages shown instead of generic fallbacks
+- Robust error extraction with fallback handling for malformed responses
+- **Result**: Users see accurate, helpful error messages when operations fail
+
+**Technical Implementation**
+- Backend: `deleteCollection()` in storage.ts with cascading deletes
+- API: DELETE /api/collections/:id endpoint with ownership validation (404 for unauthorized)
+- Frontend: AlertDialog confirmation, cache invalidation, proper state management
+- Error handling: Try-catch with regex parsing to extract JSON from error strings
+- UI: Delete button with trash icon, Spanish messaging, mobile-optimized dialogs
+- Security: User can only delete their own collections, virtual collections protected
