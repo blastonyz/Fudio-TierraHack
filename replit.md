@@ -94,7 +94,7 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Maintains separation: DB handles basic filters, app layer handles intelligent matching
 - Verified: Both guest and authenticated users get 8+ results for "pasta", "que rico", etc.
 
-### October 13, 2025 - Collection Management & Error Handling
+### October 13, 2025 - Collection Management & Mobile Experience Improvements
 
 **Collection Deletion Feature**
 - **Implemented complete collection deletion functionality with user safety measures**
@@ -112,10 +112,18 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Robust error extraction with fallback handling for malformed responses
 - **Result**: Users see accurate, helpful error messages when operations fail
 
+**Instagram Deep Linking for Mobile (PWA Optimization)**
+- **Fixed Instagram video deep links to open natively on mobile devices and PWAs**
+- Implemented comprehensive platform detection covering:
+  - Standard mobile devices (iPhone, Android)
+  - iPadOS 13+ (detects via maxTouchPoints + Macintosh UA)
+  - Installed PWAs on iOS and Android (multiple detection methods)
+- Mobile/PWA behavior: Uses window.location.href to trigger native Instagram app
+- Desktop behavior: Uses window.open() to preserve multi-tab workflow
+- **Result**: Videos now open directly in Instagram app on mobile, improving user experience
+
 **Technical Implementation**
-- Backend: `deleteCollection()` in storage.ts with cascading deletes
-- API: DELETE /api/collections/:id endpoint with ownership validation (404 for unauthorized)
-- Frontend: AlertDialog confirmation, cache invalidation, proper state management
-- Error handling: Try-catch with regex parsing to extract JSON from error strings
-- UI: Delete button with trash icon, Spanish messaging, mobile-optimized dialogs
+- Collections: Backend deleteCollection() with cascading deletes, DELETE endpoint with ownership validation, AlertDialog confirmation
+- Error handling: Try-catch with regex parsing to extract JSON from apiRequest error format
+- Deep linking: Platform-aware navigation with navigator.userAgent, maxTouchPoints, display-mode media query, and navigator.standalone checks
 - Security: User can only delete their own collections, virtual collections protected
