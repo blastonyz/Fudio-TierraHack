@@ -11,6 +11,8 @@ import FilterModal from "@/components/FilterModal";
 import PhotoUpload from "@/components/PhotoUpload";
 import ChatMessage from "@/components/ChatMessage";
 import ChefThinkingAnimation from "@/components/ChefThinkingAnimation";
+import WelcomeDialog from "@/components/WelcomeDialog";
+import InstallPWAButton from "@/components/InstallPWAButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
@@ -92,8 +94,31 @@ export default function Chat() {
   const [showLimitModal, setShowLimitModal] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [hasInitializedHistory, setHasInitializedHistory] = useState(false);
+  const [showWelcomeDialog, setShowWelcomeDialog] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+
+  // Check if user is new and should see welcome dialog
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      const userId = (user as any).id;
+      const welcomeKey = `fudio_welcome_shown_${userId}`;
+      const hasSeenWelcome = localStorage.getItem(welcomeKey);
+      
+      if (!hasSeenWelcome) {
+        setShowWelcomeDialog(true);
+      }
+    }
+  }, [isAuthenticated, user]);
+
+  const handleWelcomeClose = () => {
+    if (user) {
+      const userId = (user as any).id;
+      const welcomeKey = `fudio_welcome_shown_${userId}`;
+      localStorage.setItem(welcomeKey, 'true');
+    }
+    setShowWelcomeDialog(false);
+  };
 
   const { data: userStats } = useQuery<UserStats>({
     queryKey: ["/api/user/stats"],
@@ -403,6 +428,7 @@ export default function Chat() {
             </div>
           </div>
           <div className="flex items-center space-x-2">
+            <InstallPWAButton />
             <button 
               className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105" 
               onClick={() => setShowFilters(true)}
@@ -625,6 +651,12 @@ export default function Chat() {
       </AlertDialog>
 
       <BottomNavigation currentPage="chat" />
+
+      {/* Welcome Dialog for new users */}
+      <WelcomeDialog 
+        isOpen={showWelcomeDialog} 
+        onClose={handleWelcomeClose} 
+      />
     </div>
   );
 }
