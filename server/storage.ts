@@ -408,6 +408,18 @@ export class DatabaseStorage implements IStorage {
     return newCollection;
   }
 
+  async deleteCollection(collectionId: string): Promise<void> {
+    // Primero eliminar todas las recetas de la colección
+    await db
+      .delete(collectionRecipes)
+      .where(eq(collectionRecipes.collectionId, collectionId));
+    
+    // Luego eliminar la colección
+    await db
+      .delete(collections)
+      .where(eq(collections.id, collectionId));
+  }
+
   async addRecipeToCollection(collectionId: string, recipeId: string): Promise<void> {
     await db
       .insert(collectionRecipes)

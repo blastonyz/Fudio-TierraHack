@@ -9,6 +9,7 @@ import RecipeCard from "@/components/RecipeCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -50,6 +51,7 @@ export default function Collections() {
   const [isCollaborative, setIsCollaborative] = useState(false);
   const [showWeeklyMenuModal, setShowWeeklyMenuModal] = useState(false);
   const [weeklyMenuRequest, setWeeklyMenuRequest] = useState("");
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   const { data: collections, isLoading: collectionsLoading } = useQuery<Collection[]>({
     queryKey: ["/api/collections"],
@@ -66,21 +68,35 @@ export default function Collections() {
 
   const createCollectionMutation = useMutation({
     mutationFn: async ({ name, description, isCollaborative }: { name: string; description?: string; isCollaborative: boolean }) => {
-      const response = await apiRequest('POST', '/api/collections', {
-        name,
-        description,
-        isCollaborative,
-      });
-      
-      if (!response.ok) {
-        const errorData = await response.json();
-        if (errorData.requiresPremium) {
-          throw new Error(`PREMIUM_REQUIRED:${errorData.message}`);
+      try {
+        const response = await apiRequest('POST', '/api/collections', {
+          name,
+          description,
+          isCollaborative,
+        });
+        return await response.json();
+      } catch (error: any) {
+        // apiRequest throws with format "STATUS: JSON_TEXT"
+        // Extract the JSON part to check for requiresPremium
+        const errorMessage = error.message || '';
+        const jsonMatch = errorMessage.match(/^\d+:\s*(\{.*\})\s*$/);
+        
+        if (jsonMatch) {
+          try {
+            const errorData = JSON.parse(jsonMatch[1]);
+            if (errorData.requiresPremium) {
+              throw new Error(`PREMIUM_REQUIRED:${errorData.message}`);
+            }
+            throw new Error(errorData.message || 'Failed to create collection');
+          } catch (parseError) {
+            // If JSON parsing fails, throw original error
+            throw error;
+          }
         }
-        throw new Error(errorData.message || 'Failed to create collection');
+        
+        // If no JSON found, throw original error
+        throw error;
       }
-      
-      return await response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
@@ -106,20 +122,22 @@ export default function Collections() {
         return;
       }
 
-      const errorMessage = (error as Error).message;
-      if (errorMessage.startsWith('PREMIUM_REQUIRED:')) {
-        const premiumMessage = errorMessage.replace('PREMIUM_REQUIRED:', '');
+      const errorMessage = (error as Error).message || '';
+      
+      // Check for premium requirement (403 status)
+      if (errorMessage.includes('Collaborative collections require a premium subscription')) {
         toast({
           title: "Premium Required",
-          description: premiumMessage,
+          description: "Las colecciones colaborativas requieren una suscripción premium.",
           variant: "destructive",
         });
         return;
       }
 
+      // Show the actual error message if available
       toast({
         title: "Error",
-        description: "No se pudo crear la colección.",
+        description: errorMessage || "No se pudo crear la colección.",
         variant: "destructive",
       });
     },
@@ -157,6 +175,60 @@ export default function Collections() {
       toast({
         title: "Error",
         description: "No se pudo generar el menú semanal.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteCollectionMutation = useMutation({
+    mutationFn: async (collectionId: string) => {
+      try {
+        const response = await apiRequest('DELETE', `/api/collections/${collectionId}`);
+        return await response.json();
+      } catch (error: any) {
+        // apiRequest throws with format "STATUS: JSON_TEXT"
+        // Extract the JSON part to get the actual error message
+        const errorMessage = error.message || '';
+        const jsonMatch = errorMessage.match(/^\d+:\s*(\{.*\})\s*$/);
+        
+        if (jsonMatch) {
+          try {
+            const errorData = JSON.parse(jsonMatch[1]);
+            throw new Error(errorData.message || 'Failed to delete collection');
+          } catch (parseError) {
+            // If JSON parsing fails, throw original error
+            throw error;
+          }
+        }
+        
+        // If no JSON found, throw original error
+        throw error;
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/collections"] });
+      setSelectedCollection(null);
+      toast({
+        title: "Éxito",
+        description: "Colección eliminada exitosamente.",
+      });
+    },
+    onError: (error) => {
+      if (isUnauthorizedError(error as Error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+
+      toast({
+        title: "Error",
+        description: (error as Error).message || "No se pudo eliminar la colección.",
         variant: "destructive",
       });
     },
@@ -206,9 +278,15 @@ export default function Collections() {
               )}
               <h1 className="text-lg font-bold text-foreground truncate">{displayName}</h1>
             </div>
-            <button className="p-2 hover:bg-muted/50 rounded-xl transition-all duration-300 hover:scale-105">
-              <i className="fas fa-ellipsis-h text-muted-foreground text-sm"></i>
-            </button>
+            {!isVirtualSaved && (
+              <button 
+                onClick={() => setShowDeleteDialog(true)}
+                className="p-2 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-xl transition-all duration-300 hover:scale-105"
+                data-testid="button-delete-collection"
+              >
+                <i className="fas fa-trash text-red-500 text-sm"></i>
+              </button>
+            )}
           </div>
         </header>
 
@@ -272,6 +350,35 @@ export default function Collections() {
         </main>
 
         <BottomNavigation currentPage="collections" />
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialogContent className="max-w-[90%] sm:max-w-md rounded-2xl">
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar colección?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Esta acción no se puede deshacer. La colección "{displayName}" será eliminada permanentemente.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel data-testid="button-cancel-delete">
+                Cancelar
+              </AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  if (selectedCollection) {
+                    deleteCollectionMutation.mutate(selectedCollection);
+                  }
+                  setShowDeleteDialog(false);
+                }}
+                className="bg-red-500 hover:bg-red-600 text-white"
+                data-testid="button-confirm-delete"
+              >
+                Eliminar
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     );
   }

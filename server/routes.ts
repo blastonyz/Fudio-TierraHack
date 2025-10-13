@@ -951,6 +951,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/collections/:id', requireSupabaseAuth, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const collectionId = req.params.id;
+
+      // Verify user owns collection
+      const collection = await storage.getCollectionById(collectionId);
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+
+      if (collection.userId !== userId) {
+        return res.status(403).json({ message: "Not authorized to delete this collection" });
+      }
+
+      await storage.deleteCollection(collectionId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Delete collection error:", error);
+      res.status(500).json({ message: "Failed to delete collection" });
+    }
+  });
+
   app.get('/api/collections/:id/recipes', requireSupabaseAuth, async (req: any, res) => {
     try {
       const userId = req.user.id;
