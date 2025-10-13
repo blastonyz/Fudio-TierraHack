@@ -69,7 +69,9 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
     
     const url = getVideoUrl(recipe.videoUrl);
     if (url) {
-      window.open(url, '_blank');
+      // Usar window.location.href en lugar de window.open() para mejor soporte de deep links en móviles
+      // Esto permite que iOS y Android detecten y abran la app nativa de Instagram
+      window.location.href = url;
     }
   };
 
