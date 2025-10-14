@@ -127,3 +127,29 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Error handling: Try-catch with regex parsing to extract JSON from apiRequest error format
 - Deep linking: Platform-aware navigation with navigator.userAgent, maxTouchPoints, display-mode media query, and navigator.standalone checks
 - Security: User can only delete their own collections, virtual collections protected
+
+### October 14, 2025 - Welcome Dialog & PWA Install Button Improvements
+
+**Welcome Dialog for New Users**
+- **Implemented welcome dialog that shows once per new authenticated user**
+- Message: "¡Bienvenido a Fudio! 🎉" with clarification "Estás en la versión beta (versión de prueba) de Fudio"
+- Encourages users to share recommendations and questions
+- Per-user tracking: localStorage key scoped to user ID (`fudio_welcome_shown_${userId}`)
+- Dialog only persists flag when user clicks "Continuar" (not on page load)
+- **Result**: Each new user sees welcome message once, with clear beta version explanation
+
+**PWA Install Button Redesign**
+- **Redesigned install button to be subtle and brand-aligned**
+- Changed from large blue-purple gradient to small outline button
+- Uses brand colors: orange-700 text with orange-200 border
+- WCAG AA compliant: orange-700 provides ~4.8:1 contrast ratio on white background
+- Text shortened from "Instalar Ahora" to "Instalar" for brevity
+- Smaller icon (3.5px) and button size (sm variant)
+- Proper dark mode support: orange-300 text with orange-800 border
+- **Result**: Subtle, accessible install button that matches brand aesthetic
+
+**Technical Implementation**
+- Welcome dialog: User-scoped localStorage tracking, deferred flag persistence until dialog dismissal
+- Install button: Outline variant with WCAG AA compliant colors (orange-700/600), dark mode theming
+- Accessibility: Meets WCAG AA contrast requirements in both light and dark modes
+- Mobile-first: Both components optimized for touch interfaces and small screens
