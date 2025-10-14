@@ -21,7 +21,7 @@ export default function WelcomeDialog({ isOpen, onClose }: WelcomeDialogProps) {
           </DialogTitle>
           <DialogDescription className="text-center text-base mt-4 space-y-4">
             <p className="text-foreground font-medium">
-              Estás en la <span className="text-orange-500 font-bold">versión beta</span> de Fudio
+              Estás en la <span className="text-orange-500 font-bold">versión beta (versión de prueba)</span> de Fudio
             </p>
             <p className="text-muted-foreground">
               Esperamos con ansias tus recomendaciones y dudas para mejorar tu experiencia

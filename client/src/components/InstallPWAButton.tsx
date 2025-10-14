@@ -51,11 +51,13 @@ export default function InstallPWAButton() {
   return (
     <Button
       onClick={handleInstallClick}
-      className="bg-gradient-to-r from-blue-500 to-purple-500 hover:from-blue-600 hover:to-purple-600 text-white font-semibold shadow-lg"
+      variant="outline"
+      size="sm"
+      className="text-orange-700 border-orange-200 hover:bg-orange-50 hover:text-orange-800 dark:text-orange-300 dark:border-orange-800 dark:hover:bg-orange-900/40 dark:hover:text-orange-200"
       data-testid="button-install-pwa"
     >
-      <Download className="w-4 h-4 mr-2" />
-      Instalar Ahora
+      <Download className="w-3.5 h-3.5 mr-1.5" />
+      Instalar
     </Button>
   );
 }
