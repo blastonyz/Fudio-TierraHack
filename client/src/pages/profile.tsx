@@ -142,7 +142,7 @@ export default function Profile() {
     try {
       await signOut();
       // Redirigir a la página de bienvenida después del logout
-      window.location.href = "/access";
+      window.location.href = "/landing";
     } catch (error) {
       console.error('Error during logout:', error);
       toast({
