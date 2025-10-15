@@ -153,3 +153,22 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Install button: Outline variant with WCAG AA compliant colors (orange-700/600), dark mode theming
 - Accessibility: Meets WCAG AA contrast requirements in both light and dark modes
 - Mobile-first: Both components optimized for touch interfaces and small screens
+
+### October 15, 2025 - Logout Flow Improvement
+
+**Fixed Auto-Redirect After Logout**
+- **Resolved issue where users were forced to re-login immediately after logout**
+- Problem: /access page was automatically starting Google OAuth on load
+- Users couldn't stay logged out or choose a different Google account
+- **Solution**: Changed /access to show explicit "Iniciar sesión con Google" button
+- Users must now click button to start OAuth flow
+- Google's account chooser appears when user initiates login
+- **Result**: Users can logout and stay logged out, then choose any Google account when ready to login again
+
+**Technical Implementation**
+- Removed auto-start OAuth useEffect from /access page
+- Added handleGoogleLogin function triggered by button click only
+- Button shows loading state during OAuth initialization
+- Includes Google logo and clear Spanish text
+- Dark mode support with gradient background
+- Maintains all existing error handling and security measures
