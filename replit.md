@@ -189,3 +189,17 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Android intent URL: Targets com.instagram.android package with HTTPS scheme
 - iOS Universal Links: Relies on native iOS behavior to detect and open app
 - Desktop fallback: window.open maintains multi-tab workflow
+
+**Logout Redirect to Landing Page**
+- **Changed logout destination from login page to welcome page**
+- Problem: After logout, users went directly to /access (login page) which felt abrupt
+- **Solution**: Redirect to /landing (welcome page with "Comenzar a cocinar")
+- Users now see the friendly welcome screen after logout
+- Can choose when to login again via "Continuar con Google" button
+- **Result**: More natural and welcoming post-logout experience
+
+**Technical Implementation**
+- Modified handleLogout in profile.tsx to redirect to /landing instead of /access
+- Landing page is publicly accessible and doesn't force authentication
+- Maintains all error handling and session cleanup
+- No authentication loops or navigation issues introduced
