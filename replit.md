@@ -172,3 +172,20 @@ The frontend is optimized for mobile devices with a maximum width container, tou
 - Includes Google logo and clear Spanish text
 - Dark mode support with gradient background
 - Maintains all existing error handling and security measures
+
+**Instagram Deep Link Enhancement**
+- **Fixed Instagram videos opening in web browser instead of native app**
+- Problem: Android users had to manually click "Open in app" after page loaded
+- **Solution**: Implemented platform-specific deep linking
+- Android: Uses intent:// URL format to open Instagram app directly
+  - Format: `intent://instagram.com/reel/{ID}#Intent;package=com.instagram.android;scheme=https;end`
+- iOS/iPadOS: Uses Universal Links (standard HTTPS URLs) for automatic app detection
+- Desktop: Unchanged, opens in new browser tab
+- **Result**: Videos now open directly in Instagram app on mobile with one click
+
+**Technical Implementation**
+- Platform detection: Android via user agent, iOS/iPadOS via user agent and maxTouchPoints
+- Reel ID extraction: Handles both full URLs and just IDs, validates against placeholders
+- Android intent URL: Targets com.instagram.android package with HTTPS scheme
+- iOS Universal Links: Relies on native iOS behavior to detect and open app
+- Desktop fallback: window.open maintains multi-tab workflow
