@@ -47,8 +47,8 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
   };
 
   const handleOpenVideo = () => {
-    // Construir la URL completa de Instagram automáticamente
-    const getVideoUrl = (videoId: string) => {
+    // Extraer el ID del reel y validar
+    const getReelData = (videoId: string) => {
       // No abrir si es placeholder
       if (videoId.includes('PLACEHOLDER') || videoId.includes('placeholder')) {
         toast({
@@ -59,38 +59,38 @@ export default function RecipeCard({ recipe }: RecipeCardProps) {
         return null;
       }
 
-      // Si ya es una URL completa, usarla tal como está
+      // Extraer el ID del reel de la URL o usar directamente si es solo el ID
+      let reelId = videoId;
       if (videoId.startsWith('https://')) {
-        return videoId;
+        const match = videoId.match(/reel\/([A-Za-z0-9_-]+)/);
+        reelId = match ? match[1] : videoId;
       }
-      // Si es solo el ID, construir la URL
-      return `https://www.instagram.com/reel/${videoId}`;
+
+      return {
+        reelId,
+        webUrl: `https://www.instagram.com/reel/${reelId}`
+      };
     };
     
-    const url = getVideoUrl(recipe.videoUrl);
-    if (url) {
-      // Detectar si es móvil o PWA para usar el método correcto
-      const userAgent = navigator.userAgent;
-      const isMobileUA = /iPhone|iPad|iPod|Android/i.test(userAgent);
-      
-      // Detectar iPad con iPadOS 13+ que usa user agent de desktop
-      const isIpadOS = navigator.maxTouchPoints > 1 && /Macintosh/i.test(userAgent);
-      
-      // Detectar PWA instalada (múltiples métodos para mayor compatibilidad)
-      const isPWAStandalone = window.matchMedia('(display-mode: standalone)').matches;
-      const isIOSPWA = (navigator as any).standalone === true;
-      const isPWA = isPWAStandalone || isIOSPWA;
-      
-      const isMobileOrPWA = isMobileUA || isIpadOS || isPWA;
-      
-      if (isMobileOrPWA) {
-        // En móviles y PWA: usar window.location.href para activar deep links nativos
-        // Esto permite que iOS y Android detecten y abran la app de Instagram
-        window.location.href = url;
-      } else {
-        // En desktop: usar window.open para abrir en nueva pestaña sin perder la app
-        window.open(url, '_blank');
-      }
+    const reelData = getReelData(recipe.videoUrl);
+    if (!reelData) return;
+
+    const userAgent = navigator.userAgent;
+    const isAndroid = /Android/i.test(userAgent);
+    const isIOS = /iPhone|iPad|iPod/i.test(userAgent);
+    const isIpadOS = navigator.maxTouchPoints > 1 && /Macintosh/i.test(userAgent);
+    
+    if (isAndroid) {
+      // Android: usar intent URL para abrir directamente en la app de Instagram
+      const intentUrl = `intent://instagram.com/reel/${reelData.reelId}#Intent;package=com.instagram.android;scheme=https;end`;
+      window.location.href = intentUrl;
+    } else if (isIOS || isIpadOS) {
+      // iOS/iPadOS: usar window.location.href para activar Universal Links
+      // iOS automáticamente detecta y ofrece abrir en la app de Instagram
+      window.location.href = reelData.webUrl;
+    } else {
+      // Desktop: abrir en nueva pestaña
+      window.open(reelData.webUrl, '_blank');
     }
   };
 
