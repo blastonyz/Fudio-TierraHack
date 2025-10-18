@@ -46,6 +46,7 @@ function Router() {
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
         <Route path="/access" component={AccessPage} />
+        <Route path="/landing" component={Landing} />
         
         {/* Main app routes - redirigir según autenticación */}
         <Route path="/" component={isAuthenticated ? Chat : Landing} />

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -22,6 +23,7 @@ interface UserStats {
 export default function Profile() {
   const { user, signOut } = useAuth();
   const { toast } = useToast();
+  const [, setLocation] = useLocation();
   
   const [dietaryRestrictions, setDietaryRestrictions] = useState<string[]>((user as any)?.dietaryRestrictions || []);
   const [allergies, setAllergies] = useState<string[]>((user as any)?.allergies || []);
@@ -142,7 +144,7 @@ export default function Profile() {
     try {
       await signOut();
       // Redirigir a la página de bienvenida después del logout
-      window.location.href = "/landing";
+      setLocation("/landing");
     } catch (error) {
       console.error('Error during logout:', error);
       toast({
