@@ -47,3 +47,35 @@ Fudio utilizes a React with TypeScript frontend, built as a Single Page Applicat
 - **TanStack Query**: Data fetching and caching.
 - **Drizzle ORM**: Type-safe database operations.
 - **Multer**: Node.js middleware for file uploads.
+
+## Recent Updates (October 2025)
+
+### Direct Google OAuth from Landing Page
+- **Eliminated double-click login flow - now one click goes directly to Google**
+- Problem: Landing page "Continuar con Google" only navigated to /access, then user had to click again
+- Solution: Landing page button now directly initiates Google OAuth via Supabase
+- Same handleGoogleLogin logic from /access now lives in /landing
+- Shows loading state ("Iniciando sesión...") immediately when clicked
+- Result: One-click authentication experience from welcome page
+
+### Logout Redirect to Landing Page
+- **Changed logout destination from login page to welcome page**
+- Problem: After logout, users went directly to /access (login page) which felt abrupt
+- Solution: Redirect to /landing (welcome page with "Comenzar a cocinar")
+- Users now see the friendly welcome screen after logout
+- Can choose when to login again via "Continuar con Google" button
+- Result: More natural and welcoming post-logout experience
+
+### Fixed 404 Error on Logout and PWA Meta Tag Warning
+- **Fixed 404 error when logging out - now properly navigates to landing page**
+- Problem 1: After logout, users got "404 Page Not Found" instead of welcome screen
+- Problem 2: Console showed deprecation warning for apple-mobile-web-app-capable meta tag
+- Solution for 404: 
+  - Added explicit `/landing` route to App.tsx router
+  - Changed logout from `window.location.href = "/landing"` to client-side `setLocation("/landing")`
+  - Client-side navigation via wouter eliminates full page reload that caused 404
+- Solution for meta tag warning:
+  - Added `mobile-web-app-capable` meta tag for Chrome (eliminates warning)
+  - Kept `apple-mobile-web-app-capable` meta tag for iOS Safari (maintains PWA functionality)
+  - Both tags present ensures cross-browser PWA compatibility
+- Result: Clean logout flow to welcome page, no 404s, no console warnings
