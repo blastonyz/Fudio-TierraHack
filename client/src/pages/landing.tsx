@@ -48,40 +48,34 @@ export default function Landing() {
         </div>
 
         {/* Features */}
-        <div className="space-y-3">
-          <div className="glass-card rounded-2xl p-3 border border-primary/20 animate-slide-up" style={{animationDelay: '0.1s'}}>
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-to-r from-orange-100 to-orange-50 border border-orange-200/50 rounded-xl flex items-center justify-center shadow-sm">
-                <i className="fas fa-camera text-orange-600 text-sm"></i>
-              </div>
-              <div className="text-left">
-                <h3 className="font-semibold text-sm text-card-foreground">Sube fotos</h3>
-                <p className="text-xs text-muted-foreground">De tu heladera o ingredientes</p>
-              </div>
+        <div className="glass-card rounded-2xl p-4 border border-orange-200/30 animate-slide-up space-y-4" style={{animationDelay: '0.1s'}}>
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-r from-orange-100 to-orange-50 border border-orange-200/50 rounded-xl flex items-center justify-center shadow-sm">
+              <i className="fas fa-camera text-orange-600 text-sm"></i>
+            </div>
+            <div className="text-left">
+              <h3 className="font-semibold text-sm text-card-foreground">Sube fotos</h3>
+              <p className="text-xs text-muted-foreground">De tu heladera o ingredientes</p>
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-3 border border-secondary/20 animate-slide-up" style={{animationDelay: '0.2s'}}>
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-secondary/10 rounded-xl flex items-center justify-center">
-                <i className="fas fa-comments text-secondary text-sm"></i>
-              </div>
-              <div className="text-left">
-                <h3 className="font-semibold text-sm text-card-foreground">Conversa con IA</h3>
-                <p className="text-xs text-muted-foreground">Dile qué quieres cocinar</p>
-              </div>
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-secondary/10 rounded-xl flex items-center justify-center">
+              <i className="fas fa-comments text-secondary text-sm"></i>
+            </div>
+            <div className="text-left">
+              <h3 className="font-semibold text-sm text-card-foreground">Conversa con IA</h3>
+              <p className="text-xs text-muted-foreground">Dile qué quieres cocinar</p>
             </div>
           </div>
 
-          <div className="glass-card rounded-2xl p-3 border border-accent/20 animate-slide-up" style={{animationDelay: '0.3s'}}>
-            <div className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center">
-                <i className="fas fa-bookmark text-accent text-sm"></i>
-              </div>
-              <div className="text-left">
-                <h3 className="font-semibold text-sm text-card-foreground">Guarda recetas</h3>
-                <p className="text-xs text-muted-foreground">Organiza en colecciones</p>
-              </div>
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-accent/10 rounded-xl flex items-center justify-center">
+              <i className="fas fa-bookmark text-accent text-sm"></i>
+            </div>
+            <div className="text-left">
+              <h3 className="font-semibold text-sm text-card-foreground">Guarda recetas</h3>
+              <p className="text-xs text-muted-foreground">Organiza en colecciones</p>
             </div>
           </div>
         </div>
