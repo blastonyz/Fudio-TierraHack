@@ -558,13 +558,18 @@ export default function Chat() {
       <div className="fixed bottom-12 left-0 right-0 px-3 py-1 bg-white/95 backdrop-blur-sm border-t border-border/20">
         <div className="max-w-md mx-auto">
           <form onSubmit={handleSubmit} className="flex items-stretch space-x-2">
-            <div className="flex-1 relative bg-white border border-border/40 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
+            <div className="flex-1 relative bg-white border-2 border-orange-300 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300">
+              {/* Search icon */}
+              <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-orange-500">
+                <i className="fas fa-search text-sm"></i>
+              </div>
+              
               <Input
                 type="text"
                 placeholder="Ingredientes o foto..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                className="border-0 bg-transparent px-3 py-3 pr-16 text-sm placeholder:text-muted-foreground/60 focus-visible:ring-0 focus-visible:ring-offset-0 rounded-2xl"
+                className="border-0 bg-transparent pl-10 pr-16 py-3 text-sm placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0 rounded-2xl"
                 data-testid="input-search-query"
               />
               
