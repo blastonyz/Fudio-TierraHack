@@ -79,3 +79,14 @@ Fudio utilizes a React with TypeScript frontend, built as a Single Page Applicat
   - Kept `apple-mobile-web-app-capable` meta tag for iOS Safari (maintains PWA functionality)
   - Both tags present ensures cross-browser PWA compatibility
 - Result: Clean logout flow to welcome page, no 404s, no console warnings
+
+### Improved Search Bar Visibility
+- **Made the search bar more noticeable without drastically changing UX/UI**
+- Problem: Users had difficulty finding the search bar because it blended too much with the background
+- Solution:
+  - Added orange border (border-2 border-orange-300) for better contrast and brand alignment
+  - Increased placeholder text opacity for better readability (removed /60 opacity)
+  - Added magnifying glass icon on the left side as universal search indicator
+  - Adjusted padding (pl-10 for icon, pr-16 for camera button) to prevent overlap
+- Result: Search bar is now significantly more visible and discoverable while maintaining the clean, minimal design
+- Testing: Verified with Playwright e2e tests in guest mode - all UI elements visible and interactive
