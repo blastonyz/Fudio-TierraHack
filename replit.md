@@ -90,3 +90,15 @@ Fudio utilizes a React with TypeScript frontend, built as a Single Page Applicat
   - Adjusted padding (pl-10 for icon, pr-16 for camera button) to prevent overlap
 - Result: Search bar is now significantly more visible and discoverable while maintaining the clean, minimal design
 - Testing: Verified with Playwright e2e tests in guest mode - all UI elements visible and interactive
+
+### Simplified Landing Page Features Section
+- **Streamlined features display to be more visual and minimal**
+- Problem: Previous design had 3 vertical rows with icons and descriptive text that took up too much space
+- Solution:
+  - Replaced with 3 large icons centered horizontally: camera (photo upload), chat (AI conversation), shopping cart (save recipes)
+  - Removed all descriptive text for cleaner look
+  - Increased icon size (w-14 h-14) for better visual impact
+  - Added aria-labels for accessibility: "Sube fotos de ingredientes", "Conversa con IA", "Guarda recetas"
+  - Used role="img" on containers and aria-hidden="true" on FontAwesome icons to prevent screen reader duplication
+- Result: More modern, minimal design that communicates features visually while maintaining full accessibility
+- Accessibility: Complies with WCAG standards through proper ARIA labeling
