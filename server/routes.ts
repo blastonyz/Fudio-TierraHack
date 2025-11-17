@@ -111,7 +111,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       try {
         // Verificar si es usuario autenticado o invitado
 
-        console.log(req);
+        console.log(req.body);
 
         const isAuthenticated = !!req.user;
         const userId = isAuthenticated ? req.user.id : null;
@@ -1336,12 +1336,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       } catch (error) {
         console.error("Shopping list generation error:", error);
         if (error instanceof z.ZodError) {
-          return res
-            .status(400)
-            .json({
-              message: "Invalid shopping list request",
-              errors: error.errors,
-            });
+          return res.status(400).json({
+            message: "Invalid shopping list request",
+            errors: error.errors,
+          });
         }
         res.status(500).json({ message: "Failed to generate shopping list" });
       }
