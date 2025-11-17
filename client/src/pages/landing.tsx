@@ -76,19 +76,9 @@ export default function Landing() {
 
         {/* CTA */}
         <div className="space-y-4 pt-4">
-          {/* Título elegante y compacto */}
-          <div className="flex flex-col items-center animate-slide-up" style={{animationDelay: '0.35s'}}>
-            {/* Contenedor principal del título */}
-            <div className="relative">
-              {/* Glow sutil pero visible */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-orange-400/40 via-red-400/40 to-pink-400/40 blur-lg rounded-lg animate-pulse-glow opacity-80"></div>
-              
-              {/* Texto principal optimizado */}
-              <h2 className="relative px-4 py-1 text-xl font-medium tracking-wide bg-gradient-to-r from-orange-700 via-red-600 to-pink-600 bg-clip-text text-transparent animate-text-shine bg-size-200">
-                Comenzar a cocinar
-              </h2>
-            </div>
-          </div>
+          <p className="text-sm text-muted-foreground text-center">
+            Continuar con Google
+          </p>
           
           <div className="relative p-[2px] rounded-2xl bg-gradient-to-r from-blue-500 via-purple-500 via-pink-500 to-orange-500 bg-[length:200%_200%] animate-gradient-shift">
             <Button 
