@@ -57,9 +57,6 @@ export default function Landing() {
           <h2 className="text-2xl font-bold text-foreground leading-tight">
             Cocina mejor,<br />gana recompensas
           </h2>
-          <p className="text-base text-muted-foreground max-w-sm mx-auto leading-relaxed">
-            Descubre recetas personalizadas con IA, completa tus platos y conecta con creadores de contenido
-          </p>
         </div>
 
         {/* Beneficios Cards */}
