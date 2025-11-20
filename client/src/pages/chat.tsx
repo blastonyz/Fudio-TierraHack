@@ -508,26 +508,40 @@ export default function Chat() {
                 <h3 className="text-lg font-bold text-foreground mb-2">
                   {isGuest ? "¡Bienvenido a Fudio! 👋" : "¡Hola! Soy Fudio 👋"}
                 </h3>
-                <p className="text-muted-foreground leading-relaxed">
+                <p className="text-sm text-muted-foreground leading-relaxed mb-3">
                   {isGuest 
-                    ? "Estás probando Fudio como invitado. Dime qué ingredientes tienes o sube fotos para encontrar recetas perfectas. ¡Tienes 5 mensajes para probar!" 
+                    ? "Usa Fudio para descubrir recetas con IA. Completa recetas con éxito, gana recompensas por comer mejor y conecta con creadores de contenido." 
                     : "Dime qué tienes en la heladera o qué te apetece cocinar. También puedes subir fotos de tus ingredientes para recetas personalizadas."
                   }
                 </p>
-                <div className="flex gap-2 mt-2">
-                  <span className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full">🥕 Ingredientes</span>
-                  <span className="px-3 py-1 bg-secondary/10 text-secondary text-xs rounded-full">📷 Fotos</span>
-                  <span className="px-3 py-1 bg-accent/10 text-accent text-xs rounded-full">🍽️ Recetas</span>
+                {isGuest && (
+                  <div className="bg-gradient-to-r from-orange-50 to-amber-50 dark:from-orange-950/30 dark:to-amber-950/30 rounded-2xl p-3 mb-3 border border-orange-200/50 dark:border-orange-800/50">
+                    <p className="text-xs font-semibold text-orange-800 dark:text-orange-200 mb-1">
+                      ✨ Modo Invitado: 5 búsquedas gratis
+                    </p>
+                    <p className="text-xs text-orange-600 dark:text-orange-300">
+                      Escribe qué ingredientes tienes o sube fotos para empezar
+                    </p>
+                  </div>
+                )}
+                <div className="flex gap-2 mt-2 flex-wrap">
+                  <span className="px-3 py-1 bg-primary/10 text-primary text-xs rounded-full font-medium">🥕 Ingredientes</span>
+                  <span className="px-3 py-1 bg-secondary/10 text-secondary text-xs rounded-full font-medium">📷 Fotos</span>
+                  <span className="px-3 py-1 bg-accent/10 text-accent text-xs rounded-full font-medium">🍽️ Recetas</span>
                 </div>
                 {isGuest && (
-                  <div className="mt-2 p-2 bg-primary/5 rounded-2xl border border-primary/20">
-                    <p className="text-xs text-primary font-medium mb-2">¿Te gusta Fudio?</p>
+                  <div className="mt-3 p-3 bg-gradient-to-r from-orange-500/10 to-red-500/10 rounded-2xl border border-orange-300/50 dark:border-orange-700/50">
+                    <p className="text-xs font-medium text-foreground mb-2 flex items-center gap-1">
+                      <i className="fas fa-trophy text-amber-500"></i>
+                      ¿Te gusta Fudio?
+                    </p>
                     <Button 
                       onClick={() => window.location.href = "/access"}
                       size="sm"
-                      className="w-full bg-primary hover:bg-primary/90 text-white text-xs py-2"
+                      className="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white text-xs py-2"
+                      data-testid="button-guest-register"
                     >
-                      Registrarse para acceso completo
+                      Registrarse para acceso ilimitado
                     </Button>
                   </div>
                 )}
