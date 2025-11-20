@@ -102,3 +102,41 @@ Fudio utilizes a React with TypeScript frontend, built as a Single Page Applicat
   - Used role="img" on containers and aria-hidden="true" on FontAwesome icons to prevent screen reader duplication
 - Result: More modern, minimal design that communicates features visually while maintaining full accessibility
 - Accessibility: Complies with WCAG standards through proper ARIA labeling
+
+## Recent Updates (November 2025)
+
+### Complete Landing Page Redesign with Guest Mode Priority
+- **Redesigned landing page to emphasize value proposition and guest access**
+- Problem: Users had to register before trying Fudio, creating friction and reducing conversions
+- Solution:
+  - Complete redesign of landing.tsx with warm welcome and clear value communication
+  - New hero section: "Cocina mejor, gana recompensas" with emphasis on recipes, rewards, and creator connection
+  - Three benefit cards highlighting:
+    1. **Recetas con IA**: Upload photos or describe ingredients for instant personalized recipes
+    2. **Gana recompensas**: Complete recipes successfully and earn points for eating better
+    3. **Conecta con creadores**: Interact with chefs and content creators
+  - Primary CTA: "Empezar a cocinar" button creates guest session (5 free searches) and navigates directly to /chat
+  - Secondary CTA: "Continuar con Google" moved below divider as optional registration path
+  - Clear messaging: "5 búsquedas gratis • Sin registro necesario"
+- Result: Frictionless onboarding - users can try Fudio immediately without authentication
+- Impact: Improved conversion funnel by allowing users to experience value before committing to registration
+
+### Enhanced Guest Mode Welcome Experience
+- **Improved chat.tsx welcome message for guest users**
+- Problem: Guest users didn't clearly understand their trial limits or Fudio's value proposition
+- Solution:
+  - Updated welcome banner with value-focused messaging: "Usa Fudio para descubrir recetas con IA. Completa recetas con éxito, gana recompensas por comer mejor y conecta con creadores de contenido."
+  - Added prominent badge: "✨ Modo Invitado: 5 búsquedas gratis"
+  - Clear instructions: "Escribe qué ingredientes tienes o sube fotos para empezar"
+  - Enhanced registration CTA with trophy icon and gradient styling
+  - Improved visual hierarchy with better spacing and color-coded sections
+- Result: Guest users immediately understand trial limits, value proposition, and how to get started
+- UX Flow: Landing → "Empezar a cocinar" → Chat with clear guest welcome → Try features → Convert to registered user
+
+### Technical Implementation Details
+- Guest session management via localStorage (client/src/hooks/useAuth.ts)
+- Guest sessions track: isGuest flag, messagesUsed counter, maxMessages limit (5)
+- Navigation handled by wouter's useLocation hook for client-side routing
+- Warning banners appear after 3+ guest searches to encourage registration
+- Google OAuth remains available as upgrade path from guest mode
+- Guest sessions cleared automatically when user signs in with Google
