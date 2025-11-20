@@ -30,6 +30,7 @@ export const users = pgTable(
     id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
     email: varchar("email").unique(),
     password: varchar("password"), // For internal auth system
+    walletAddress: varchar("wallet_address").unique(), // For Web3 wallet auth
     firstName: varchar("first_name"),
     lastName: varchar("last_name"),
     profileImageUrl: varchar("profile_image_url"),
@@ -152,12 +153,54 @@ export const chatMessages = pgTable(
   ],
 );
 
+// Weekly challenges table
+export const challenges = pgTable(
+  "challenges",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    title: text("title").notNull(),
+    description: text("description").notNull(),
+    type: varchar("type").notNull(), // 'cook_recipes', 'try_new', 'consecutive_days', 'use_ingredients', 'save_recipes'
+    targetValue: integer("target_value").notNull(), // Número objetivo (ej: cocinar 5 recetas)
+    rewardPoints: integer("reward_points").notNull().default(100),
+    rewardBadge: varchar("reward_badge"), // Nombre del badge/insignia
+    startDate: timestamp("start_date").notNull(),
+    endDate: timestamp("end_date").notNull(),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (table) => [
+    index("idx_challenges_active").on(table.isActive, table.startDate, table.endDate),
+  ],
+);
+
+// User challenges progress table
+export const userChallenges = pgTable(
+  "user_challenges",
+  {
+    id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+    userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+    challengeId: varchar("challenge_id").notNull().references(() => challenges.id, { onDelete: 'cascade' }),
+    currentProgress: integer("current_progress").notNull().default(0),
+    isCompleted: boolean("is_completed").notNull().default(false),
+    completedAt: timestamp("completed_at"),
+    startedAt: timestamp("started_at").defaultNow(),
+    metadata: jsonb("metadata"), // Para guardar datos adicionales como recetas cocinadas, días consecutivos, etc.
+  },
+  (table) => [
+    index("idx_user_challenges_user").on(table.userId),
+    index("idx_user_challenges_challenge").on(table.challengeId),
+    index("idx_user_challenges_completed").on(table.userId, table.isCompleted),
+  ],
+);
+
 // Relations
 export const usersRelations = relations(users, ({ many }) => ({
   collections: many(collections),
   savedRecipes: many(savedRecipes),
   searchHistory: many(searchHistory),
   chatMessages: many(chatMessages),
+  userChallenges: many(userChallenges),
 }));
 
 export const recipesRelations = relations(recipes, ({ many }) => ({
@@ -192,6 +235,21 @@ export const savedRecipesRelations = relations(savedRecipes, ({ one }) => ({
   recipe: one(recipes, {
     fields: [savedRecipes.recipeId],
     references: [recipes.id],
+  }),
+}));
+
+export const challengesRelations = relations(challenges, ({ many }) => ({
+  userChallenges: many(userChallenges),
+}));
+
+export const userChallengesRelations = relations(userChallenges, ({ one }) => ({
+  user: one(users, {
+    fields: [userChallenges.userId],
+    references: [users.id],
+  }),
+  challenge: one(challenges, {
+    fields: [userChallenges.challengeId],
+    references: [challenges.id],
   }),
 }));
 
@@ -331,3 +389,7 @@ export type SearchHistory = typeof searchHistory.$inferSelect;
 export type InsertSearchHistory = z.infer<typeof insertSearchHistorySchema>;
 export type ChatMessage = typeof chatMessages.$inferSelect;
 export type InsertChatMessage = z.infer<typeof insertChatMessageSchema>;
+export type Challenge = typeof challenges.$inferSelect;
+export type InsertChallenge = typeof challenges.$inferInsert;
+export type UserChallenge = typeof userChallenges.$inferSelect;
+export type InsertUserChallenge = typeof userChallenges.$inferInsert;

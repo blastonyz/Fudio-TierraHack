@@ -4,9 +4,7 @@ import { storage } from "./storage";
 import {
   isAuthenticated,
   optionalAuth,
-  syncSupabaseUser,
-} from "./supabaseAuth";
-import { optionalSupabaseAuth, requireSupabaseAuth } from "./internalAuth";
+} from "./walletAuth";
 import {
   detectIngredientsFromImages,
   normalizeIngredientSynonyms,
@@ -67,13 +65,10 @@ const shoppingListSchema = z.object({
 export async function registerRoutes(app: Express): Promise<Server> {
   // Legacy endpoints removed - only Google OAuth via Supabase is supported now
 
-  // Auth endpoint - only for Supabase authenticated users
-  app.get("/api/auth/user", requireSupabaseAuth, async (req: any, res) => {
+  // Auth endpoint - only for wallet authenticated users
+  app.get("/api/auth/user", isAuthenticated, async (req: any, res) => {
     try {
-      const supabaseUser = req.user;
-
-      // Sync Supabase user with our database
-      const user = await syncSupabaseUser(supabaseUser);
+      const user = req.user;
       res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
@@ -84,7 +79,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // User preferences
   app.put(
     "/api/user/preferences",
-    requireSupabaseAuth,
+    isAuthenticated,
     async (req: any, res) => {
       try {
         const userId = req.user.id;
@@ -105,7 +100,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Recipe search (text + optional images) - Permite tanto usuarios autenticados como invitados
   app.post(
     "/api/search",
-    optionalSupabaseAuth,
+    optionalAuth,
     upload.array("images", 3),
     async (req: any, res) => {
       try {
@@ -766,7 +761,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get recipes by IDs (for "Ver más" functionality)
   app.post(
     "/api/recipes/by-ids",
-    optionalSupabaseAuth,
+    optionalAuth,
     async (req: any, res) => {
       try {
         const isAuthenticated = !!req.user;
@@ -799,7 +794,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Load more recipes (pagination)
-  app.post("/api/search/more", requireSupabaseAuth, async (req: any, res) => {
+  app.post("/api/search/more", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const { query, filters, detectedIngredients, offset = 5 } = req.body;
@@ -838,7 +833,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Save/unsave recipe
   app.post(
     "/api/recipes/:id/save",
-    requireSupabaseAuth,
+    isAuthenticated,
     async (req: any, res) => {
       try {
         const userId = req.user.id;
@@ -855,7 +850,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete(
     "/api/recipes/:id/save",
-    requireSupabaseAuth,
+    isAuthenticated,
     async (req: any, res) => {
       try {
         const userId = req.user.id;
@@ -871,7 +866,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Get saved recipes
-  app.get("/api/recipes/saved", requireSupabaseAuth, async (req: any, res) => {
+  app.get("/api/recipes/saved", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const savedRecipes = await storage.getUserSavedRecipes(userId);
@@ -1075,7 +1070,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Collections
-  app.get("/api/collections", requireSupabaseAuth, async (req: any, res) => {
+  app.get("/api/collections", isAuthenticated, async (req: any, res) => {
     try {
       const isAuthenticated = !!req.user;
       if (!isAuthenticated) {
@@ -1091,7 +1086,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post("/api/collections", requireSupabaseAuth, async (req: any, res) => {
+  app.post("/api/collections", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const collectionData = collectionSchema.parse(req.body);
@@ -1126,7 +1121,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.delete(
     "/api/collections/:id",
-    requireSupabaseAuth,
+    isAuthenticated,
     async (req: any, res) => {
       try {
         const userId = req.user.id;
@@ -1155,7 +1150,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get(
     "/api/collections/:id/recipes",
-    requireSupabaseAuth,
+    isAuthenticated,
     async (req: any, res) => {
       try {
         const userId = req.user.id;
@@ -1186,7 +1181,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post(
     "/api/collections/:id/recipes/:recipeId",
-    requireSupabaseAuth,
+    isAuthenticated,
     async (req: any, res) => {
       try {
         const userId = req.user.id;
@@ -1209,7 +1204,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Weekly menu generation
-  app.post("/api/weekly-menu", requireSupabaseAuth, async (req: any, res) => {
+  app.post("/api/weekly-menu", isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.id;
       const user = await storage.getUser(userId);
@@ -1262,7 +1257,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Get user stats
-  app.get("/api/user/stats", optionalSupabaseAuth, async (req: any, res) => {
+  app.get("/api/user/stats", optionalAuth, async (req: any, res) => {
     try {
       const isAuthenticated = !!req.user;
       if (!isAuthenticated) {
@@ -1347,7 +1342,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   );
 
   // Get chat message history - For both authenticated and guest users
-  app.get("/api/chat/messages", optionalSupabaseAuth, async (req: any, res) => {
+  app.get("/api/chat/messages", optionalAuth, async (req: any, res) => {
     try {
       const isAuthenticated = !!req.user;
       const userId = isAuthenticated ? req.user.id : null;
@@ -1366,6 +1361,122 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Chat messages error:", error);
       res.status(500).json({ message: "Failed to get chat messages" });
+    }
+  });
+
+  // ======================
+  // CHALLENGES ROUTES
+  // ======================
+
+  // Get active challenges
+  app.get("/api/challenges", async (req, res) => {
+    try {
+      const activeChallenges = await storage.getActiveChallenges();
+      return res.json(activeChallenges);
+    } catch (error: any) {
+      console.error("Error fetching challenges:", error);
+      return res.status(500).json({ message: "Error fetching challenges" });
+    }
+  });
+
+  // Get user's challenges with progress
+  app.get("/api/challenges/user", optionalAuth, async (req: any, res) => {
+    try {
+      const isAuthenticated = !!req.user;
+      
+      if (!isAuthenticated) {
+        return res.json([]);
+      }
+
+      const userId = req.user.id;
+      const userChallenges = await storage.getUserChallenges(userId);
+
+      // Also get active challenges not started yet
+      const activeChallenges = await storage.getActiveChallenges();
+      const startedChallengeIds = new Set(userChallenges.map((uc) => uc.challengeId));
+      
+      const notStartedChallenges = activeChallenges
+        .filter((c) => !startedChallengeIds.has(c.id))
+        .map((challenge) => ({
+          challenge,
+          currentProgress: 0,
+          isCompleted: false,
+          startedAt: null,
+          completedAt: null,
+        }));
+
+      return res.json([...userChallenges, ...notStartedChallenges]);
+    } catch (error: any) {
+      console.error("Error fetching user challenges:", error);
+      return res.status(500).json({ message: "Error fetching user challenges" });
+    }
+  });
+
+  // Start a challenge
+  app.post("/api/challenges/:challengeId/start", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { challengeId } = req.params;
+
+      const userChallenge = await storage.startChallenge(userId, challengeId);
+      return res.json(userChallenge);
+    } catch (error: any) {
+      console.error("Error starting challenge:", error);
+      return res.status(500).json({ message: "Error starting challenge" });
+    }
+  });
+
+  // Update challenge progress
+  app.post("/api/challenges/:challengeId/progress", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.id;
+      const { challengeId } = req.params;
+      const { progress, metadata } = req.body;
+
+      const userChallenge = await storage.updateChallengeProgress(
+        userId,
+        challengeId,
+        progress,
+        metadata
+      );
+
+      return res.json(userChallenge);
+    } catch (error: any) {
+      console.error("Error updating challenge progress:", error);
+      return res.status(500).json({ message: "Error updating progress" });
+    }
+  });
+
+  // Create a new challenge (admin only)
+  app.post("/api/challenges", isAuthenticated, async (req: any, res) => {
+    try {
+      const {
+        title,
+        description,
+        type,
+        targetValue,
+        rewardPoints,
+        rewardBadge,
+        startDate,
+        endDate,
+      } = req.body;
+
+      const challenge = await storage.createChallenge({
+        title,
+        description,
+        type,
+        targetValue,
+        rewardPoints,
+        rewardBadge,
+        startDate: new Date(startDate),
+        endDate: new Date(endDate),
+        isActive: true,
+      });
+
+      return res.json(challenge);
+    } catch (error: any) {
+      console.error("Error creating challenge:", error);
+      return res.status(500).json({ message: "Error creating challenge" });
     }
   });
 

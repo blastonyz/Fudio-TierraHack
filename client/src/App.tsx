@@ -17,6 +17,7 @@ const Register = lazy(() => import("@/pages/register"));
 const Collections = lazy(() => import("@/pages/collections"));
 const Profile = lazy(() => import("@/pages/profile"));
 const ShoppingList = lazy(() => import("@/pages/shopping-list"));
+const Challenges = lazy(() => import("@/pages/challenges"));
 const NotFound = lazy(() => import("@/pages/not-found"));
 
 // Componente de carga simple
@@ -56,6 +57,7 @@ function Router() {
         <Route path="/collections" component={isAuthenticated ? Collections : Landing} />
         <Route path="/profile" component={isAuthenticated ? Profile : Landing} />
         <Route path="/shopping-list" component={isAuthenticated ? ShoppingList : Landing} />
+        <Route path="/challenges" component={Challenges} />
         
         {/* Catch all - must be last */}
         <Route component={NotFound} />

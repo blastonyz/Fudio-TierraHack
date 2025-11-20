@@ -1,5 +1,4 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
-import { supabase } from "./supabase";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
@@ -8,12 +7,23 @@ async function throwIfResNotOk(res: Response) {
   }
 }
 
+async function getWalletAddress(): Promise<string | null> {
+  if (typeof window !== 'undefined' && window.ethereum) {
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+      return accounts.length > 0 ? accounts[0] : null;
+    } catch (error) {
+      return null;
+    }
+  }
+  return null;
+}
+
 async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data: { session } } = await supabase.auth.getSession();
-  if (session?.user) {
+  const walletAddress = await getWalletAddress();
+  if (walletAddress) {
     return {
-      'x-supabase-user-id': session.user.id,
-      'x-supabase-user-email': session.user.email || '',
+      'x-wallet-address': walletAddress,
     };
   }
   
