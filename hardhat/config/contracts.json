@@ -1,0 +1,46 @@
+{
+  "contracts": [
+    {
+      "name": "Token",
+      "file": "Token.sol",
+      "description": "ERC20 Token principal del proyecto",
+      "constructor": {
+        "initialSupply": "1000000"
+      }
+    },
+    {
+      "name": "ChefCollectionNft",
+      "file": "ChefCollectionNft.sol",
+      "description": "Colección de NFTs del Chef",
+      "constructor": {
+        "name": "Chef Collection",
+        "symbol": "CHEF"
+      }
+    },
+    {
+      "name": "ReceipteCompletionNFT",
+      "file": "ReceipteCompletionNFT.sol",
+      "description": "NFT de Receta Completada",
+      "constructor": {
+        "name": "Recipe NFT",
+        "symbol": "RCPT"
+      }
+    }
+  ],
+  "networks": {
+    "localhost": {
+      "rpc": "http://127.0.0.1:8545",
+      "chainId": 31337
+    },
+    "sepolia": {
+      "rpc": "https://eth-sepolia.g.alchemy.com/v2/YOUR_API_KEY",
+      "chainId": 11155111,
+      "explorer": "https://sepolia.etherscan.io"
+    },
+    "polygon": {
+      "rpc": "https://polygon-rpc.com",
+      "chainId": 137,
+      "explorer": "https://polygonscan.com"
+    }
+  }
+}
