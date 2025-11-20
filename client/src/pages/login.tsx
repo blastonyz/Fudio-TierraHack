@@ -1,45 +1,25 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useAuth } from "@/hooks/useAuth";
 import { Link, useLocation } from "wouter";
-import { Separator } from "@/components/ui/separator";
+import { Wallet, ChefHat } from "lucide-react";
 
 export default function LoginPage() {
   const [, navigate] = useLocation();
-  const { signIn, signInWithGoogle, isLoading } = useAuth();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const { connectWallet, isConnectingWallet, walletError, isLoading } = useAuth();
   const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
 
-  const handleEmailLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email || !password) return;
-
-    setLoading(true);
+  const handleWalletConnect = async () => {
     setError("");
-
-    const { error } = await signIn(email, password);
     
-    if (error) {
-      setError(error.message);
-    } else {
+    const result = await connectWallet();
+    
+    if (result.error) {
+      setError(result.error);
+    } else if (result.address) {
       navigate("/");
-    }
-    
-    setLoading(false);
-  };
-
-  const handleGoogleLogin = async () => {
-    setError("");
-    const { error } = await signInWithGoogle();
-    
-    if (error) {
-      setError(error.message);
     }
   };
 
@@ -56,98 +36,48 @@ export default function LoginPage() {
       <Card className="w-full max-w-md shadow-xl">
         <CardHeader className="text-center">
           <div className="w-16 h-16 food-gradient rounded-2xl flex items-center justify-center mx-auto mb-4">
-            <i className="fas fa-utensils text-white text-2xl"></i>
+            <ChefHat className="text-white w-8 h-8" />
           </div>
           <CardTitle className="text-2xl font-bold">Bienvenido a Fudio</CardTitle>
           <CardDescription>
-            Inicia sesión para acceder a todas las funciones
+            Conecta tu wallet para acceder
           </CardDescription>
         </CardHeader>
         
         <CardContent className="space-y-4">
-          {error && (
+          {(error || walletError) && (
             <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
+              <AlertDescription>{error || walletError}</AlertDescription>
             </Alert>
           )}
 
-          {/* Google Login */}
-          <Button
-            type="button"
-            variant="outline"
-            className="w-full h-12 text-sm font-medium"
-            onClick={handleGoogleLogin}
-            data-testid="button-google-login"
-          >
-            <i className="fab fa-google mr-3 text-red-500"></i>
-            Continuar con Google
-          </Button>
-
-          <div className="relative">
-            <Separator />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="bg-white px-2 text-xs text-muted-foreground">O continúa con email</span>
-            </div>
-          </div>
-
-          {/* Email Login Form */}
-          <form onSubmit={handleEmailLogin} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="tu@email.com"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                data-testid="input-email"
-                className="h-12"
-              />
-            </div>
-            
-            <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                data-testid="input-password"
-                className="h-12"
-              />
-            </div>
-
+          {/* Wallet Connect */}
+          <div className="space-y-4">
             <Button
-              type="submit"
-              className="w-full h-12 bg-primary hover:bg-primary/90 text-white font-medium"
-              disabled={loading || !email || !password}
-              data-testid="button-login"
+              type="button"
+              className="w-full h-14 text-base font-semibold bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white"
+              onClick={handleWalletConnect}
+              disabled={isConnectingWallet}
+              data-testid="button-wallet-connect"
             >
-              {loading ? (
+              {isConnectingWallet ? (
                 <div className="flex items-center">
-                  <div className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin mr-2"></div>
-                  Iniciando sesión...
+                  <div className="w-5 h-5 border-2 border-white/20 border-t-white rounded-full animate-spin mr-2"></div>
+                  Conectando...
                 </div>
               ) : (
-                "Iniciar Sesión"
+                <>
+                  <Wallet className="w-5 h-5 mr-2" />
+                  Conectar Wallet
+                </>
               )}
             </Button>
-          </form>
+            
+            <p className="text-xs text-center text-muted-foreground">
+              Necesitas tener MetaMask u otra wallet Web3 instalada
+            </p>
+          </div>
         </CardContent>
-
-        <CardFooter className="text-center">
-          <p className="text-sm text-muted-foreground">
-            ¿No tienes cuenta?{" "}
-            <Link href="/access">
-              <Button variant="link" className="p-0 h-auto font-medium text-primary" data-testid="link-register">
-                Crear cuenta
-              </Button>
-            </Link>
-          </p>
-        </CardFooter>
       </Card>
     </div>
   );

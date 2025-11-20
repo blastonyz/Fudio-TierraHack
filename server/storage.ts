@@ -6,6 +6,8 @@ import {
   savedRecipes,
   searchHistory,
   chatMessages,
+  challenges,
+  userChallenges,
   type User,
   type UpsertUser,
   type Recipe,
@@ -17,15 +19,21 @@ import {
   type InsertSearchHistory,
   type ChatMessage,
   type InsertChatMessage,
+  type Challenge,
+  type InsertChallenge,
+  type UserChallenge,
+  type InsertUserChallenge,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, desc, asc, sql, inArray, like, or, ilike, gt, gte, lt, lte } from "drizzle-orm";
 
 export interface IStorage {
-  // User operations (supports both Replit Auth and internal auth)
+  // User operations (supports both Replit Auth, internal auth, and wallet auth)
   getUser(id: string): Promise<User | undefined>;
   getUserByEmail(email: string): Promise<User | undefined>;
+  getUserByWalletAddress(walletAddress: string): Promise<User | undefined>;
   createInternalUser(user: { email: string; password: string }): Promise<User>;
+  createUserWithWallet(walletAddress: string): Promise<User>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUserPreferences(id: string, preferences: Partial<User>): Promise<User>;
   incrementDailySearchCount(id: string): Promise<void>;
@@ -61,6 +69,18 @@ export interface IStorage {
   saveChatMessage(message: InsertChatMessage): Promise<ChatMessage>;
   getUserChatMessages(userId: string | null, sessionId?: string, limit?: number): Promise<ChatMessage[]>;
   getLastChatMessage(userId?: string | null, sessionId?: string | null): Promise<ChatMessage | null>;
+
+  // Challenge operations
+  getActiveChallenges(): Promise<Challenge[]>;
+  getChallengeById(id: string): Promise<Challenge | undefined>;
+  createChallenge(challenge: InsertChallenge): Promise<Challenge>;
+  
+  // User challenge operations
+  getUserChallenges(userId: string): Promise<(UserChallenge & { challenge: Challenge })[]>;
+  getUserChallengeProgress(userId: string, challengeId: string): Promise<UserChallenge | undefined>;
+  startChallenge(userId: string, challengeId: string): Promise<UserChallenge>;
+  updateChallengeProgress(userId: string, challengeId: string, progress: number, metadata?: any): Promise<UserChallenge>;
+  completeChallenge(userId: string, challengeId: string): Promise<UserChallenge>;
 }
 
 export interface RecipeFilters {
@@ -89,6 +109,21 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByEmail(email: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async getUserByWalletAddress(walletAddress: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.walletAddress, walletAddress));
+    return user;
+  }
+
+  async createUserWithWallet(walletAddress: string): Promise<User> {
+    const [user] = await db.insert(users).values({
+      walletAddress,
+      email: null,
+      firstName: null,
+      lastName: null,
+    }).returning();
     return user;
   }
 
@@ -618,6 +653,137 @@ export class DatabaseStorage implements IStorage {
     } else {
       return null;
     }
+  }
+
+  // Challenge operations
+  async getActiveChallenges(): Promise<Challenge[]> {
+    const now = new Date();
+    return await db
+      .select()
+      .from(challenges)
+      .where(
+        and(
+          eq(challenges.isActive, true),
+          lte(challenges.startDate, now),
+          gte(challenges.endDate, now)
+        )
+      )
+      .orderBy(challenges.startDate);
+  }
+
+  async getChallengeById(id: string): Promise<Challenge | undefined> {
+    const [challenge] = await db
+      .select()
+      .from(challenges)
+      .where(eq(challenges.id, id));
+    return challenge;
+  }
+
+  async createChallenge(challenge: InsertChallenge): Promise<Challenge> {
+    const [newChallenge] = await db
+      .insert(challenges)
+      .values(challenge)
+      .returning();
+    return newChallenge;
+  }
+
+  // User challenge operations
+  async getUserChallenges(userId: string): Promise<(UserChallenge & { challenge: Challenge })[]> {
+    const userChallengesData = await db
+      .select()
+      .from(userChallenges)
+      .leftJoin(challenges, eq(userChallenges.challengeId, challenges.id))
+      .where(eq(userChallenges.userId, userId))
+      .orderBy(desc(userChallenges.startedAt));
+
+    return userChallengesData.map((row) => ({
+      ...row.user_challenges,
+      challenge: row.challenges!,
+    }));
+  }
+
+  async getUserChallengeProgress(userId: string, challengeId: string): Promise<UserChallenge | undefined> {
+    const [userChallenge] = await db
+      .select()
+      .from(userChallenges)
+      .where(
+        and(
+          eq(userChallenges.userId, userId),
+          eq(userChallenges.challengeId, challengeId)
+        )
+      );
+    return userChallenge;
+  }
+
+  async startChallenge(userId: string, challengeId: string): Promise<UserChallenge> {
+    // Check if already started
+    const existing = await this.getUserChallengeProgress(userId, challengeId);
+    if (existing) {
+      return existing;
+    }
+
+    const [userChallenge] = await db
+      .insert(userChallenges)
+      .values({
+        userId,
+        challengeId,
+        currentProgress: 0,
+        isCompleted: false,
+      })
+      .returning();
+    return userChallenge;
+  }
+
+  async updateChallengeProgress(
+    userId: string,
+    challengeId: string,
+    progress: number,
+    metadata?: any
+  ): Promise<UserChallenge> {
+    // Get challenge to check if it should be completed
+    const challenge = await this.getChallengeById(challengeId);
+    const shouldComplete = challenge && progress >= challenge.targetValue;
+
+    const updateData: any = {
+      currentProgress: progress,
+      ...(metadata && { metadata }),
+    };
+
+    if (shouldComplete) {
+      updateData.isCompleted = true;
+      updateData.completedAt = new Date();
+    }
+
+    const [updated] = await db
+      .update(userChallenges)
+      .set(updateData)
+      .where(
+        and(
+          eq(userChallenges.userId, userId),
+          eq(userChallenges.challengeId, challengeId)
+        )
+      )
+      .returning();
+
+    return updated;
+  }
+
+  async completeChallenge(userId: string, challengeId: string): Promise<UserChallenge> {
+    const [completed] = await db
+      .update(userChallenges)
+      .set({
+        isCompleted: true,
+        completedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(userChallenges.userId, userId),
+          eq(userChallenges.challengeId, challengeId)
+        )
+      )
+      .returning();
+
+    return completed;
   }
 }
 

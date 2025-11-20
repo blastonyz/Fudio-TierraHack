@@ -1,11 +1,24 @@
 import { useLocation } from "wouter";
 
 interface BottomNavigationProps {
-  currentPage: string;
+  currentPage?: string;
 }
 
-export default function BottomNavigation({ currentPage }: BottomNavigationProps) {
-  const [, setLocation] = useLocation();
+export default function BottomNavigation({ currentPage }: BottomNavigationProps = {}) {
+  const [location, setLocation] = useLocation();
+  
+  // Auto-detect current page from URL if not provided
+  const getCurrentPage = () => {
+    if (currentPage) return currentPage;
+    if (location === "/" || location === "/chat") return "chat";
+    if (location.startsWith("/collections")) return "collections";
+    if (location.startsWith("/shopping-list")) return "shopping-list";
+    if (location.startsWith("/challenges")) return "challenges";
+    if (location.startsWith("/profile")) return "profile";
+    return "chat";
+  };
+
+  const activePage = getCurrentPage();
 
   const navItems = [
     {
@@ -19,6 +32,12 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
       label: "Colecciones",
       icon: "fas fa-folder-open",
       path: "/collections",
+    },
+    {
+      id: "challenges",
+      label: "Desafíos",
+      icon: "fas fa-trophy",
+      path: "/challenges",
     },
     {
       id: "shopping-list",
@@ -43,14 +62,14 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
               key={item.id}
               onClick={() => setLocation(item.path)}
               className={`relative flex flex-col items-center space-y-0.5 transition-all duration-200 p-1 rounded ${
-                currentPage === item.id
+                activePage === item.id
                   ? "text-primary"
                   : "text-muted-foreground hover:text-foreground"
               }`}
               data-testid={`nav-${item.id}`}
             >
               {/* Active indicator - muy sutil */}
-              {currentPage === item.id && (
+              {activePage === item.id && (
                 <div className="absolute -top-0.5 w-4 h-0.5 bg-primary rounded-full"></div>
               )}
               
@@ -59,7 +78,7 @@ export default function BottomNavigation({ currentPage }: BottomNavigationProps)
               </div>
               
               <span className={`text-[10px] leading-none transition-all duration-200 ${
-                currentPage === item.id ? "text-primary font-medium" : "font-normal"
+                activePage === item.id ? "text-primary font-medium" : "font-normal"
               }`}>
                 {item.label}
               </span>

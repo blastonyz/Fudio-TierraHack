@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { supabase } from "@/lib/supabase";
 import BottomNavigation from "@/components/BottomNavigation";
 import RecipeCard from "@/components/RecipeCard";
 import FilterModal from "@/components/FilterModal";
@@ -16,6 +15,27 @@ import InstallPWAButton from "@/components/InstallPWAButton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+
+// Helper function to get wallet address
+async function getWalletAddress(): Promise<string | null> {
+  if (typeof window !== 'undefined' && window.ethereum) {
+    try {
+      const accounts = await window.ethereum.request({ method: 'eth_accounts' });
+      return accounts.length > 0 ? accounts[0] : null;
+    } catch (error) {
+      return null;
+    }
+  }
+  return null;
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const walletAddress = await getWalletAddress();
+  if (walletAddress) {
+    return { 'x-wallet-address': walletAddress };
+  }
+  return {};
+}
 
 interface Recipe {
   id: string;
@@ -130,12 +150,7 @@ export default function Chat() {
     queryKey: ["/api/chat/messages", isAuthenticated ? (user as any)?.id : 'guest-session'],
     queryFn: async () => {
       // Get auth headers
-      const { data: { session } } = await supabase.auth.getSession();
-      const authHeaders: Record<string, string> = {};
-      if (session?.user) {
-        authHeaders['x-supabase-user-id'] = session.user.id;
-        authHeaders['x-supabase-user-email'] = session.user.email || '';
-      }
+      const authHeaders = await getAuthHeaders();
       
       // Para usuarios autenticados no enviamos sessionId, para guests sí
       const queryParams = new URLSearchParams({ limit: '10' });
@@ -231,12 +246,7 @@ export default function Chat() {
       });
 
       // Get auth headers manually for FormData requests
-      const { data: { session } } = await supabase.auth.getSession();
-      const authHeaders: Record<string, string> = {};
-      if (session?.user) {
-        authHeaders['x-supabase-user-id'] = session.user.id;
-        authHeaders['x-supabase-user-email'] = session.user.email || '';
-      }
+      const authHeaders = await getAuthHeaders();
 
       const response = await fetch('/api/search', {
         method: 'POST',
